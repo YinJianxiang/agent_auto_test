@@ -1,0 +1,1083 @@
+{
+  "schema_version": 1,
+  "scan_id": "dasheng-browser-20260923060219",
+  "scan_mode": "full-safe",
+  "entry_url": "http://192.168.0.215/newdz/home",
+  "captured_at": "2026-09-23T06:02:19.368Z",
+  "actor": {
+    "label": "当前已登录账号",
+    "role": "unknown",
+    "credentials_captured": false
+  },
+  "coverage": {
+    "status_counts": {
+      "observed": 24,
+      "blocked-404": 150,
+      "error": 1
+    },
+    "route_results": [
+      {
+        "route": "accountauthorize",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/accountauthorize",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "accountcontrol",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/accountcontrol",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/accountAvatar",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/accountAvatar",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/accountsetup",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/accountsetup",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/adconfig",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/adconfig",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/adrecord",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/adrecord",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/adrule",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/adrule",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/autorule",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/adrule",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/autoruleot",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/autoruleot",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/bidstrategy",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/bidstrategy",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/mainbody",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/mainbody",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/materialconfig",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/materialconfig",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/projectdelete",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/projectdelete",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/projectdeleteout",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/projectdeleteout",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/strategy-library",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/projectdeleteout",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/textconfig",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/textconfig",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/textmanage",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/textmanage",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adcreate/textpacket",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adcreate/textpacket",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adlist/client",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adlist/client",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adlist/microgame",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adlist/microgame",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adlist/standard",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adlist/standard",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adlist/standard-cps",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adlist/standard",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adlist/universal",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adlist/universal",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adlist-gdt",
+        "status": "observed",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adlist-gdt",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "adlist-kuaishou",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/adlist-kuaishou",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "admonitorbyte/record",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/admonitorbyte/record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "admonitorbyte/rule",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/admonitorbyte/rule",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "asset-repository/animation-element-repository",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/admonitorbyte/rule",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "asset-repository/external-asset-repository",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/asset-repository/external-asset-repository",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "asset-repository/general-repository",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/asset-repository/general-repository",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "asset-repository/material-repository",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/asset-repository/material-repository",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "asset-repository/picture-element-repository",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/asset-repository/material-repository",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "asset-repository/quality-material-library",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/asset-repository/quality-material-library",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "asset-repository/script-element-repository",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/asset-repository/quality-material-library",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "asset-repository/video-element-repository",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/asset-repository/quality-material-library",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "asset-repository/video-scale-up-repository",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/asset-repository/quality-material-library",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "auto-material-task-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/auto-material-task-manager",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "booklist/bookstrategy",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/auto-material-task-manager",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "booklist/bookstrategyadx",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/auto-material-task-manager",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "booklist/bookstrategyot",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/booklist/bookstrategyot",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "booklist/bookstrategyperson",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/booklist/bookstrategyot",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "booklist/clientvideostrategyot",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/booklist/clientvideostrategyot",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "booklist/videostrategyot",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/booklist/videostrategyot",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "bytedance-universal-dashboard",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/booklist/videostrategyot",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-process-manage",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/booklist/videostrategyot",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/account",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/account",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/ad-config",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/ad-config",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/ad-record",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/ad-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/autoruleot",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/autoruleot",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/bid-strategy",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/bid-strategy",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/booklist/booklist",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/bid-strategy",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/booklist/clientvideostrategyot",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/booklist/clientvideostrategyot",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/material-config",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/material-config",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/text-config",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/text-config",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/text-manage",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/text-config",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "byte-zhiqing-auto/text-packet",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/text-packet",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "client-bookdashboard",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/text-packet",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "client-dashboard",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/text-packet",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "client-material-auto-supplement",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/byte-zhiqing-auto/text-packet",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "dashboard",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/dashboard",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "dingpan-dashboard",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/dingpan-dashboard",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "dingpan-dashboard-2",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/dingpan-dashboard-2",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "distribution-drama",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/distribution-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "dramaRename/mgr",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/dramaRename/mgr",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "dramaRename/uread",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/dramaRename/uread",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "dyincrease",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/dyincrease",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "erasesubtitles",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "externally-sourced-material/esm-download",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-auto/account",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-auto/ad-config",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-auto/ad-record",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-auto/bid-strategy",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-auto/material-config",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-auto/targeting",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-auto/targeting-template",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-auto/text-config",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-auto/text-packet",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-auto/videolist",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/erasesubtitles",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-dingpan-dashboard-2",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-dingpan-dashboard-2",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-media/boost",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/boost",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-media/boost-record",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/boost-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-media/control",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/control",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-media/control-record",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/control-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "gdt-media/infra-cleanup",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/control-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "general-ai-tool/picture-generate-picture",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/control-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "guangdiantong-asset",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/control-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "guangdiantong-asset-account",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/control-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "guangdiantong-free-video",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/control-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "guangdiantong-landpage",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/control-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "guangdiantong-paid-video",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/control-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "hema-dashboard",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/gdt-media/control-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "highlight-extract",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/highlight-extract",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "iframe-pages/AI-front-sticker-material",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/highlight-extract",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "iframe-pages/host-page",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/highlight-extract",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "invideo-hot-list",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/highlight-extract",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kanban",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/highlight-extract",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kanban-free-video",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/highlight-extract",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kanban-hit-ranking-dy",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/highlight-extract",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kanban-material",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/highlight-extract",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kanban-roi-dy",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/highlight-extract",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-auto/account",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-auto/account",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-auto/ad-config",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-auto/ad-config",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-auto/ad-record",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-auto/ad-record",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-auto/ad-rule",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-auto/ad-rule",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-auto/bid-strategy",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-auto/bid-strategy",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-auto/drama-rename",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-auto/drama-rename",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-auto/material-config",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-auto/material-config",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-auto/text-config",
+        "status": "error",
+        "error": "playwright.evaluate exceeded its deadline"
+      },
+      {
+        "route": "kuaishou-auto/text-packet",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-auto/text-packet",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-auto/videolist",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-auto/videolist",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-dashboard-free-video",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-dashboard-free-video",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-dashboard-video",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-dashboard-video",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-distribution-drama",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-distribution-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "kuaishou-self-made-drama",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "label-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "label-manager/animation-label-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "label-manager/novel-label-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "label-manager/picture-label-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "label-manager/video-label-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "label-manager/video-scale-up-label-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/kuaishou-self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "landpage",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/landpage",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "Layout",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/landpage",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "market-agent/chat",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/market-agent/chat",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "market-agent/engine",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/market-agent/engine",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "material-platform",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/market-agent/engine",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "material-platform/origin-material",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/market-agent/engine",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "material-platform/playlet-manage",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/market-agent/engine",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "material-platform/preroll-produce",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/market-agent/engine",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "material-platform/template-config",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/market-agent/engine",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "material-product-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/market-agent/engine",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "material-task-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/material-task-manager",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "miniprogram",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/miniprogram",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "newdz/401",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/401",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "newdz/404",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/404",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "novel-ai-creation",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/home",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "operate-record",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/home",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "operate-record/animation-repository-record",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/home",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "operate-record/picture-repository-record",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/home",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "operate-record/playlet-repository-record",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/home",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "original-text-rewritten",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/original-text-rewritten",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "origin-mix-clip",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/original-text-rewritten",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "picture-ai-tool",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/original-text-rewritten",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "picture-ai-tool/picture-material-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/original-text-rewritten",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "picture-ai-tool/picture-process",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/original-text-rewritten",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "picture-ai-tool/picture-task-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/original-text-rewritten",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "picture-ai-tool/picture-template-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/original-text-rewritten",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "plansys",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/plansys",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "playlet-material-automation",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/plansys",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "playlet-material-automation/playlet-auto-iteration",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/plansys",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "playlet-material-iteration",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/plansys",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "playlet-template",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/plansys",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "playlet-video-account-material",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/plansys",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "posters-make-tool",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/plansys",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "product-info",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/plansys",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "production-template/automated-strategy-template",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/production-template/automated-strategy-template",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "production-template/font-template-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/production-template/automated-strategy-template",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "production-template/label-management",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/production-template/label-management",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "production-template/template-management",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/production-template/template-management",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "products",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/products",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "ProjectWorkflow",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/products",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "script-creation",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/script-creation",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "script-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/script-manager",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "self-made-drama",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "shortvideo",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "shortvideo/wx-video-list",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "universal-material-auto-supplement",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/self-made-drama",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "videochannel",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/videochannel",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "video-material-table",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/videochannel",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "video-material-task-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/videochannel",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "voice-over",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/videochannel",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "work-flow",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/videochannel",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "work-flow/prompt-manager",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/videochannel",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "work-flow/work-flow-table",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/videochannel",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "work-flow/workflow-task",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/videochannel",
+        "title": "点众智投系统"
+      },
+      {
+        "route": "work-flow/workflow-template",
+        "status": "blocked-404",
+        "url": "http://192.168.0.215/newdz/home#/newdz/videochannel",
+        "title": "点众智投系统"
+      }
+    ],
+    "limits": [
+      "路由候选从前端构建产物提取，包含部分不可达或非页面组件候选；实际结果已按页面状态分类。",
+      "未执行保存、删除、审核、启停、投放、上传、授权和导出动作。"
+    ]
+  },
+  "statistics": {
+    "pages": 175,
+    "navigation_edges": 5932,
+    "controls": 174962,
+    "tables": 8861,
+    "dialogs": 0,
+    "api_mappings": 0,
+    "errors": 0
+  }
+}

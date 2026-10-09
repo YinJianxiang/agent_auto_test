@@ -1,0 +1,65 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const { ROOT, writeDocument, sha256File, readDocument } = require('../tools/common');
+const { createTestTask } = require('../tools/test-task-state');
+const { createRun } = require('../tools/run-state');
+const { renderRunReport } = require('../tools/run-report');
+
+function input() {
+  return { reportFile:path.join(ROOT,'.test-workbench','example','report.md'),
+    run:{ run_id:'R',status:'running',results:{},data_fixtures:{status:'error'} },
+    task:{ title:'Report task',selection:{mode:'all'} },
+    source:{ metadata:{ scope:'test scope',metric_source:{field_mapping_assumption:'not verified'} },cases:[
+      { case_id:'A',title:'A',steps:['open'],expected:'value',actions:[{action:'goto',url:'data:text/html,A'}] },
+      { case_id:'B',title:'B',steps:['open'],expected:'value',actions:[] }] },
+    summary:{outcome:'ERROR',counts:{PASS:0,FAIL:0,ERROR:0,BLOCKED:1,NO_DATA:0,SKIPPED:0,NOT_RUN:1,IN_PROGRESS:0},case_outcomes:{A:'BLOCKED',B:'NOT_RUN'}} };
+}
+test('report separates unexecuted, blocked, cleanup error and unverified business scope',()=>{
+  const data=input();data.run.results.A={attempts:[{outcome:'BLOCKED',completed_at:'now',actual:'no data',evidence:['../../outside.png']}]};
+  const report=renderRunReport(data);
+  assert.match(report,/B — 未执行/);
+  assert.match(report,/A — 阻塞/);
+  assert.match(report,/数据清理：\*\*执行错误/);
+  assert.match(report,/业务规则覆盖率：未评估/);
+  assert.match(report,/数据映射假设/);
+  assert.doesNotMatch(report,/outside.png/);
+  delete data.run.data_fixtures;
+  data.task.data_fixtures=[{id:'f'}];
+  assert.match(renderRunReport(data),/尚未记录，不能确认已清理/);
+});
+test('report escapes table/html content and known credential values',()=>{
+  const data=input();const old=process.env.REPORT_TEST_SECRET;process.env.REPORT_TEST_SECRET='private-example';
+  try {
+    data.task.title='<script>|[link](x) private-example';
+    const report=renderRunReport(data);
+    assert.doesNotMatch(report,/<script>|private-example|\[link\]/);
+    assert.match(report,/&lt;script&gt;/);
+  } finally { if(old===undefined)delete process.env.REPORT_TEST_SECRET;else process.env.REPORT_TEST_SECRET=old; }
+});
+test('standard CLI writes a readable failure report with exact mismatch and screenshot',async()=>{
+  const key=randomUUID();
+  const file=path.join(ROOT,'.test-workbench','report-tests',key,'cases.json');
+  writeDocument(file,{ metadata:{scope:'Local synthetic table only'},cases:[{case_id:'M',title:'金额检查',steps:['打开本地表格','校验金额'],expected:'金额等于2',actions:[
+    {action:'goto',url:'data:text/html,<table><thead><tr><th>ID</th><th>Amount</th></tr></thead><tbody><tr><td>a</td><td>1</td></tr></tbody></table>'},
+    {action:'expect-table-records',selector:'table',keyColumns:['ID'],records:[{ID:'a',Amount:2}]}]}]});
+  const task=createTestTask({schema_version:1,test_task_id:`REPORT-${key}`,title:'Local report test',status:'planned',
+    case_source:{kind:'file',ref:path.relative(ROOT,file),revision:`sha256:${sha256File(file)}`},selection:{mode:'all'},environment_ref:'test-210',
+    actors:{primary:{account_profile:'anonymous'}},execution_policy:{allowed:[],forbidden:[]},data_refs:[]});
+  const run=createRun({taskFile:task.file});
+  let result;
+  try { await promisify(execFile)(process.execPath,[path.join(ROOT,'tools/playwright-cli.js'),'--run',run.file],{windowsHide:true});assert.fail('negative control must fail'); }
+  catch(error){assert.equal(error.code,1);result=JSON.parse(error.stdout);}
+  const report=fs.readFileSync(result.report_file,'utf8');
+  assert.match(report,/本次结果：失败/);
+  assert.match(report,/Amount \| 2 \| 1 \| 失败/);
+  assert.match(report,/失败位置：第 2 步/);
+  assert.match(report,/Local synthetic table only/);
+  assert.match(report,/\[证据 1\]/);
+  assert.equal(readDocument(run.file).results.M.attempts[0].actual.comparison.actual,'1');
+});

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "purpose": "Local assertion verification only; not a deployed business test",
+    "source_case": "cases/generated/tapd-1166882899001024836.json#TAPD-1166882899001024836-UI-002",
+    "requirement": "IAA: cost > 10 AND ROI > 0.2; IAP: cost > 10 AND ROI > 0.4",
+    "limitations": "Thresholds are taken from the existing authored case, not re-confirmed against the original TAPD document. No deployment, database or production selector binding."
+  },
+  "cases": [{
+    "case_id": "MATERIAL-RULE-LOCAL-001",
+    "title": "测出条件严格边界与AND关系（本地断言验证）",
+    "steps": ["加载包含固定边界样本的本地页面", "按素材ID核对完整结果及IAA/IAP判断"],
+    "expected": "等于消耗或ROI阈值不测出；两条件同时大于阈值才测出；缺行、重复、空结果及指标错误不得通过",
+    "actions": [{
+      "action": "expect-table-records",
+      "selector": "#material-results",
+      "keyColumns": ["素材 ID"],
+      "records": [
+        {"素材 ID":"M01","消耗":9.99,"ROI":0.5,"IAA 测出":"否","IAP 测出":"否"},
+        {"素材 ID":"M02","消耗":10,"ROI":0.5,"IAA 测出":"否","IAP 测出":"否"},
+        {"素材 ID":"M03","消耗":10.01,"ROI":0.19,"IAA 测出":"否","IAP 测出":"否"},
+        {"素材 ID":"M04","消耗":10.01,"ROI":0.2,"IAA 测出":"否","IAP 测出":"否"},
+        {"素材 ID":"M05","消耗":10.01,"ROI":0.21,"IAA 测出":"是","IAP 测出":"否"},
+        {"素材 ID":"M06","消耗":10.01,"ROI":0.39,"IAA 测出":"是","IAP 测出":"否"},
+        {"素材 ID":"M07","消耗":10.01,"ROI":0.4,"IAA 测出":"是","IAP 测出":"否"},
+        {"素材 ID":"M08","消耗":10.01,"ROI":0.41,"IAA 测出":"是","IAP 测出":"是"}
+      ]
+    }],
+    "metadata": {"verification_scope":"local-fixture", "require_system_classification":false}
+  }]
+}

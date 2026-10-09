@@ -1,0 +1,16 @@
+{
+  "baseURL": "http://192.168.0.215:12121/market-admin/",
+  "database_mode": "read-write",
+  "database": {
+    "hostFromEnv": "DB_HOST", "portFromEnv": "DB_PORT", "databaseFromEnv": "DB_NAME",
+    "userFromEnv": "DB_USER", "passwordFromEnv": "DB_PASSWORD"
+  },
+  "fixture_policy": {
+    "enabled": true, "environment": "test",
+    "target": { "host": "192.168.1.42", "port": 3306, "database": "market" },
+    "tables": { "report": { "name": "ad_book_needle_report", "lease_column": "deploy_group" } }
+  },
+  "systems": {
+    "drama": { "entrySelector": "a.J_menuItem[href*=\"/newdz/\"]", "baseURL": "http://192.168.0.215/newdz/home" }
+  }
+}

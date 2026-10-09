@@ -1,0 +1,43 @@
+﻿{
+    "schema_version":  1,
+    "test_task_id":  "TEST-TASK-KANBAN-PLAYWRIGHT-SMOKE-20260921",
+    "title":  "投放过程管理Playwright转换验证",
+    "status":  "planned",
+    "case_source":  {
+                        "kind":  "file",
+                        "ref":  "cases/executable/tapd-1166882899001024836-playwright-50-20260921.json",
+                        "revision":  "sha256:aa54a691e807c0f9c30ba61f68e5ead55e82e8562f17b791cdf96aa9a690bc58"
+                    },
+    "selection":  {
+                      "mode":  "ids",
+                      "case_ids":  [
+                                       "KD-NAV-003",
+                                       "KD-FLT-032",
+                                       "KD-DATA-053",
+                                       "KD-EXP-055",
+                                       "KD-ERR-072"
+                                   ]
+                  },
+    "environment_ref":  "test-210",
+    "actors":  {
+                   "primary":  {
+                                   "account_profile":  "market-admin-test"
+                               }
+               },
+    "execution_policy":  {
+                             "default":  "read-only",
+                             "allowed":  [
+                                             "ui-write",
+                                             "frontend-mock",
+                                             "fault-injection",
+                                             "file-read"
+                                         ],
+                             "forbidden":  [
+                                               "direct-db-write",
+                                               "production-publish"
+                                           ]
+                         },
+    "data_refs":  [
+
+                  ]
+}

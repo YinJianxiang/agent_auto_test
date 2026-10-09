@@ -1,0 +1,15 @@
+﻿schema_version: 1
+project_id: agent-auto-test
+directories:
+  cases: cases
+  environments: environments
+  tasks: .test-workbench/tasks
+  runs: .test-workbench/runs
+  evidence: .test-workbench/evidence
+defaults:
+  environment: test-210
+  database_mode: read-write
+test_task_schema_version: 1
+run_schema_version: 1
+execution_backend: playwright
+project_config: projects/market-system/system-catalog.yaml

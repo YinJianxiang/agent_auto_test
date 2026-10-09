@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "case_id": "extended_api_mock_db",
+      "title": "API、Mock 和只读数据库查询示例",
+      "steps": [
+        "查询数据库确认测试账户存在",
+        "Mock 页面资料接口",
+        "调用测试 API",
+        "打开页面验证 Mock 数据"
+      ],
+      "expected": "数据库和 API 断言通过，页面显示 Mock User",
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT account FROM ad_tt_auto_delivery_account WHERE account = ?",
+          "params": [
+            "${ENV:TEST_ACCOUNT_ID}"
+          ],
+          "expect": {
+            "rowCount": 1
+          },
+          "saveAs": "accountResult"
+        },
+        {
+          "action": "mock-response",
+          "url": "**/api/profile",
+          "method": "GET",
+          "status": 200,
+          "json": {
+            "name": "Mock User"
+          },
+          "times": 1
+        },
+        {
+          "action": "api-request",
+          "method": "GET",
+          "url": "/api/health",
+          "expect": {
+            "status": 200
+          },
+          "saveAs": "healthResult"
+        },
+        {
+          "action": "goto",
+          "url": "/profile"
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "Mock User",
+          "screenshot": true
+        }
+      ]
+    },
+    {
+      "case_id": "extended_db_write",
+      "title": "受控数据库写入示例",
+      "steps": [
+        "更新测试账户标签",
+        "查询数据库确认更新结果"
+      ],
+      "expected": "写入影响 1 行，随后只读查询返回更新后的标签",
+      "actions": [
+        {
+          "action": "db-write",
+          "sql": "UPDATE ad_tt_auto_delivery_account SET classify_labels = ? WHERE account = ?",
+          "params": [
+            "重点账户",
+            "${ENV:TEST_ACCOUNT_ID}"
+          ],
+          "expect": {
+            "affectedRows": 1
+          },
+          "saveAs": "updateResult"
+        },
+        {
+          "action": "db-query",
+          "sql": "SELECT classify_labels FROM ad_tt_auto_delivery_account WHERE account = ?",
+          "params": [
+            "${ENV:TEST_ACCOUNT_ID}"
+          ],
+          "expect": {
+            "rowCount": 1,
+            "firstRow": {
+              "classify_labels": "重点账户"
+            }
+          },
+          "saveAs": "updatedAccount"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+﻿{
+  "schema_version": 1,
+  "cases": [
+    {
+      "case_id": "contract_case_001",
+      "title": "Contract case",
+      "steps": ["open page"],
+      "expected": "page is visible",
+      "actions": [{"action":"goto","url":"data:text/html,<h1>Contract</h1>"}]
+    }
+  ]
+}

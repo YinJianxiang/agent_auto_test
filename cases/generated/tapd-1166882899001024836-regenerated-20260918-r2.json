@@ -1,0 +1,383 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "source": "https://www.tapd.cn/tapd_fe/66882899/story/detail/1166882899001024836",
+    "requirement_title": "????-??????",
+    "generated_at": "2026-09-18",
+    "generation_mode": "requirement-to-executable-actions-v2.1",
+    "execution_scope": "??????? + Market Admin UI ???? + API/Mock action ????",
+    "database_policy": "read-only",
+    "database_snapshot": "2026-09-16",
+    "notes": [
+      "??????? mysql_test MCP ?????? SELECT/SHOW ??? SQL",
+      "UI ???????????????????????",
+      "API ???????? fixture server?Mock ?????????",
+      "R2 ????????? /market-admin/ ???????????????? goto /"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "TAPD-1166882899001024836-DB-001",
+      "title": "???????????????",
+      "steps": [
+        "?? ad_book_needle_report ???",
+        "?????????????????R3 ??"
+      ],
+      "expected": "????? 18 ??????????",
+      "boundaries": [
+        "??? information_schema",
+        "????? DDL/DML"
+      ],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT COUNT(*) AS required_column_count FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='ad_book_needle_report' AND column_name IN ('cdate','user_name','deploy_group','book_id','user_create_needle_material_count','needle_material_count','dym_material_count','drama_type','iaa_cbo_plan_num','iaa_cbo_consume','iaa_cbo_income','iap_cbo_plan_num','iap_cbo_consume','iap_cbo_income','r3_plan_num','r3_consume','r3_total_income','r3_aweme_id_num')",
+          "expect": {
+            "scalar": 18
+          },
+          "saveAs": "schemaCheck"
+        }
+      ]
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-DB-002",
+      "title": "???????????????????",
+      "steps": [
+        "????????",
+        "???????????",
+        "????????????????"
+      ],
+      "expected": "??????????????????????????? ID?",
+      "boundaries": [
+        "????????? cdate",
+        "????"
+      ],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT cdate,user_name,deploy_group,book_id,drama_type,needle_material_count,dym_material_count FROM ad_book_needle_report WHERE cdate=(SELECT MAX(cdate) FROM ad_book_needle_report) ORDER BY deploy_group,user_name,book_id",
+          "expect": {
+            "minRows": 1
+          },
+          "saveAs": "latestSnapshot"
+        }
+      ]
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-DB-003",
+      "title": "??????????????",
+      "steps": [
+        "?? 2026-09-16 ????????????",
+        "? R3 ???????????",
+        "?????? IAA/IAP/R3 ??"
+      ],
+      "expected": "???????????????????????",
+      "boundaries": [
+        "???????",
+        "?????"
+      ],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT cdate,user_name,deploy_group,book_id,user_create_needle_material_count,needle_material_count,dym_material_count,iaa_cbo_consume,iaa_cbo_income,iap_cbo_consume,iap_cbo_income,r3_consume,r3_total_income FROM ad_book_needle_report WHERE cdate=? AND deploy_group=? AND book_id=? AND user_name<>'-1' ORDER BY r3_total_income DESC LIMIT 1",
+          "params": [
+            "2026-09-16",
+            "GZ",
+            "41000340407"
+          ],
+          "expect": {
+            "rowCount": 1,
+            "firstRow": {
+              "user_create_needle_material_count": 33,
+              "needle_material_count": 100,
+              "dym_material_count": 40,
+              "iaa_cbo_consume": 333,
+              "iaa_cbo_income": 555,
+              "iap_cbo_consume": 333,
+              "iap_cbo_income": 222,
+              "r3_consume": 333,
+              "r3_total_income": 5600
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-DB-004",
+      "title": "?????????????",
+      "steps": [
+        "?????????????",
+        "????????"
+      ],
+      "expected": "???????? 0?",
+      "boundaries": [
+        "NULL ?????",
+        "??????????"
+      ],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT COUNT(*) AS invalid_count FROM ad_book_needle_report WHERE user_create_needle_material_count<0 OR needle_material_count<0 OR dym_material_count<0 OR iaa_cbo_consume<0 OR iaa_cbo_income<0 OR iap_cbo_consume<0 OR iap_cbo_income<0 OR r3_consume<0 OR r3_total_income<0",
+          "expect": {
+            "scalar": 0
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-DB-005",
+      "title": "IAA/IAP ????????????",
+      "steps": [
+        "??????",
+        "?????? ROI ?? IAA/IAP ????",
+        "???????????"
+      ],
+      "expected": "IAA ????>10?ROI>0.2?IAP ????>10?ROI>0.4???????????",
+      "boundaries": [
+        "????????????",
+        "????????"
+      ],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT user_name,deploy_group,book_id,CASE WHEN iaa_cbo_consume>10 AND iaa_cbo_income/NULLIF(iaa_cbo_consume,0)>0.2 THEN 1 ELSE 0 END AS iaa_hit,CASE WHEN iap_cbo_consume>10 AND iap_cbo_income/NULLIF(iap_cbo_consume,0)>0.4 THEN 1 ELSE 0 END AS iap_hit FROM ad_book_needle_report WHERE cdate=? AND deploy_group=? AND book_id=? AND user_name<>'-1' ORDER BY r3_total_income DESC LIMIT 1",
+          "params": [
+            "2026-09-16",
+            "GZ",
+            "41000340407"
+          ],
+          "expect": {
+            "rowCount": 1,
+            "firstRow": {
+              "iaa_hit": 1,
+              "iap_hit": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-API-001",
+      "title": "API Request action ?????????",
+      "steps": [
+        "?? Playwright BrowserContext ?? GET ??",
+        "?????? JSON ??",
+        "??????? action ??"
+      ],
+      "expected": "?? fixture API ?? HTTP 200 ? ok=true?",
+      "boundaries": [
+        "??? GET ??",
+        "????????"
+      ],
+      "actions": [
+        {
+          "action": "api-request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18765/health",
+          "expect": {
+            "status": 200,
+            "ok": true,
+            "json": {
+              "ok": true,
+              "service": "agent-auto-test"
+            }
+          },
+          "saveAs": "healthResponse"
+        }
+      ]
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-MOCK-001",
+      "title": "Mock Response action ?????????",
+      "steps": [
+        "?????? Mock",
+        "??? Mock ? URL",
+        "?????? Mock ??"
+      ],
+      "expected": "???????????? mock-ok?",
+      "boundaries": [
+        "Mock ???? BrowserContext ??",
+        "???????"
+      ],
+      "actions": [
+        {
+          "action": "mock-response",
+          "pattern": "**/mock/health",
+          "method": "GET",
+          "status": 200,
+          "headers": {
+            "content-type": "text/html; charset=utf-8"
+          },
+          "body": "<html><body>mock-ok</body></html>",
+          "times": 1
+        },
+        {
+          "action": "goto",
+          "url": "http://agent-auto-test.local/mock/health",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "mock-ok",
+          "screenshot": true
+        }
+      ]
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-UI-001",
+      "title": "Market Admin ????????????",
+      "steps": [
+        "?????",
+        "????????",
+        "????????????????????"
+      ],
+      "expected": "??????????????",
+      "boundaries": [
+        "?????",
+        "???????",
+        "????????????????"
+      ],
+      "actions": [
+        {
+          "action": "goto",
+          "url": "login",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#username",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_USER",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#password",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_PASSWORD",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#validCode",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_CODE",
+          "timeout": 10000
+        },
+        {
+          "action": "click",
+          "selector": "#submitbtn",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-url",
+          "includes": "/market-admin/"
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "??????",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "??",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "??????",
+          "timeout": 10000,
+          "screenshot": true
+        }
+      ]
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-UI-002",
+      "title": "??????????????????",
+      "steps": [
+        "?? Market Admin",
+        "????????",
+        "??????????????????"
+      ],
+      "expected": "??&?????????????????????????????",
+      "boundaries": [
+        "????????",
+        "????????????"
+      ],
+      "actions": [
+        {
+          "action": "goto",
+          "url": "login",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#username",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_USER",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#password",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_PASSWORD",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#validCode",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_CODE",
+          "timeout": 10000
+        },
+        {
+          "action": "click",
+          "selector": "#submitbtn",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "??&????",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "??",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "??",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "??????",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "??",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "??",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "??",
+          "timeout": 10000,
+          "screenshot": true
+        }
+      ]
+    }
+  ]
+}

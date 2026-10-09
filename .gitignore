@@ -1,0 +1,27 @@
+﻿# Local framework state
+.test-workbench/
+.playwright-cli/
+.playwright-mcp/
+.auth/
+output/
+.artifacts/
+
+# Dependencies
+node_modules/
+
+# Local temp dumps and screenshots
+tmp_*
+tmp-*
+account-current.png
+account-initial.png
+
+# Local secrets
+.env
+*.local
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/

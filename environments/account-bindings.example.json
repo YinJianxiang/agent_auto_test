@@ -1,0 +1,11 @@
+﻿{
+  "schemaVersion": 1,
+  "accounts": {
+    "primary": {
+      "storageStateEnv": "PLAYWRIGHT_STORAGE_STATE_PRIMARY"
+    },
+    "secondary": {
+      "storageStateEnv": "PLAYWRIGHT_STORAGE_STATE_SECONDARY"
+    }
+  }
+}

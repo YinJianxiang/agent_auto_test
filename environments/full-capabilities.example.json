@@ -1,0 +1,13 @@
+{
+  "baseURL": "http://127.0.0.1:3000",
+  "database_mode": "read-write",
+  "database": {
+    "driver": "mysql",
+    "hostFromEnv": "TEST_DB_HOST",
+    "portFromEnv": "TEST_DB_PORT",
+    "userFromEnv": "TEST_DB_USER",
+    "passwordFromEnv": "TEST_DB_PASSWORD",
+    "databaseFromEnv": "TEST_DB_NAME",
+    "queryTimeout": 30000
+  }
+}

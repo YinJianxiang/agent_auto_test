@@ -1,0 +1,29 @@
+﻿{
+    "name":  "agent-auto-test",
+    "version":  "0.1.0",
+    "private":  true,
+    "description":  "Task-scoped Playwright test orchestration framework",
+    "type":  "commonjs",
+    "scripts":  {
+                    "tasks":  "node tools/test-task-cli.js",
+                    "runs":  "node tools/run-cli.js",
+                    "fixtures": "node tools/fixture-cli.js",
+                    "execute":  "node tools/playwright-cli.js",
+                    "test:drama": "node scripts/create-drama-fixture-task.js --execute",
+                    "test:drama:metrics": "node scripts/create-drama-fixture-task.js --execute --metrics",
+                    "test:drama:usage": "node scripts/create-drama-fixture-task.js --execute --usage",
+                    "test":  "node --test --test-isolation=none test/*.test.js",
+                    "cases":  "node tools/case-cli.js",
+                    "requirements":  "node tools/requirement-cli.js",
+                    "generate-cases":  "node tools/case-generator.js",
+                    "sources":  "node tools/source-intelligence.js",
+                    "knowledge":  "node tools/business-knowledge.js",
+                    "browser-index":  "node tools/browser-scan-index.js"
+                },
+    "dependencies":  {
+                         "mysql2":  "^3.24.4",
+                         "playwright":  "^1.55.0",
+                         "xlsx":  "^0.18.5",
+                         "yaml":  "^2.8.1"
+                     }
+}

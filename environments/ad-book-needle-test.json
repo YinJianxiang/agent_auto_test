@@ -1,0 +1,12 @@
+﻿{
+  "baseURL": "http://192.168.0.215:12121/market-admin/",
+  "database": {
+    "driver": "mysql",
+    "hostFromEnv": "TEST_DB_HOST",
+    "portFromEnv": "TEST_DB_PORT",
+    "userFromEnv": "TEST_DB_USER",
+    "passwordFromEnv": "TEST_DB_PASSWORD",
+    "databaseFromEnv": "TEST_DB_NAME",
+    "queryTimeout": 30000
+  }
+}

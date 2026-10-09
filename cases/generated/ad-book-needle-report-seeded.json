@@ -1,0 +1,95 @@
+﻿{
+  "schema_version": 1,
+  "metadata": {
+    "source": "database:ad_book_needle_report",
+    "generation_mode": "seeded-database-validation-plus-playwright",
+    "execution_scope": "测试库写入由独立可回收 seed 执行；Playwright 用例只读校验数据库与页面菜单",
+    "test_date": "2026-09-18",
+    "user_prefix": "AT_TEST_AD_BOOK_NEEDLE_20260918_",
+    "known_gaps": [
+      "当前测试环境未发现需求中的投放过程管理/字节/测出素材明细菜单，因此页面可见性用例预期用于暴露未部署状态"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "AD-BOOK-NEEDLE-DB-001",
+      "title": "ad_book_needle_report 测试数据完整写入",
+      "steps": [
+        "查询测试日期和测试用户前缀对应的报表记录",
+        "确认四条测试记录均已写入",
+        "确认命中场景的核心字段值正确"
+      ],
+      "expected": "数据库返回 4 条测试记录，命中场景包含 GZ、41000301963、IAA 消耗 100 和收入 30。",
+      "boundaries": ["只读取 AT_TEST_AD_BOOK_NEEDLE_20260918_ 前缀的数据", "不修改业务数据"],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT cdate,user_name,deploy_group,book_id,iaa_cbo_consume,iaa_cbo_income,iap_cbo_consume,iap_cbo_income FROM ad_book_needle_report WHERE cdate=? AND user_name LIKE ? ORDER BY user_name",
+          "params": ["2026-09-18", "AT_TEST_AD_BOOK_NEEDLE_20260918_%"],
+          "expect": {
+            "rowCount": 4,
+            "containsRow": {
+              "user_name": "AT_TEST_AD_BOOK_NEEDLE_20260918_HIT",
+              "deploy_group": "GZ",
+              "book_id": "41000301963",
+              "iaa_cbo_consume": 100,
+              "iaa_cbo_income": 30
+            }
+          },
+          "screenshot": true
+        }
+      ]
+    },
+    {
+      "case_id": "AD-BOOK-NEEDLE-DB-002",
+      "title": "IAA/IAP 严格阈值与 ROI 计算",
+      "steps": [
+        "查询每条测试数据的 IAA/IAP 消耗和收入",
+        "验证消耗必须严格大于 10",
+        "验证 IAA ROI 必须严格大于 0.2，IAP ROI 必须严格大于 0.4"
+      ],
+      "expected": "边界记录 10/2 和 10/4 不命中；10.01 低 ROI 记录不命中；PASS 记录命中两类条件。",
+      "boundaries": ["消耗等于 10 不应命中", "ROI 等于阈值不应命中", "消耗超过 10 但 ROI 不达标不应命中"],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT user_name,iaa_cbo_consume,iaa_cbo_income,ROUND(iaa_cbo_income/iaa_cbo_consume,4) AS iaa_roi,CASE WHEN iaa_cbo_consume>10 AND iaa_cbo_income/iaa_cbo_consume>0.2 THEN 1 ELSE 0 END AS iaa_hit,iap_cbo_consume,iap_cbo_income,ROUND(iap_cbo_income/iap_cbo_consume,4) AS iap_roi,CASE WHEN iap_cbo_consume>10 AND iap_cbo_income/iap_cbo_consume>0.4 THEN 1 ELSE 0 END AS iap_hit FROM ad_book_needle_report WHERE cdate=? AND user_name LIKE ? ORDER BY user_name",
+          "params": ["2026-09-18", "AT_TEST_AD_BOOK_NEEDLE_20260918_%"],
+          "expect": {
+            "rowCount": 4,
+            "containsRow": {
+              "user_name": "AT_TEST_AD_BOOK_NEEDLE_20260918_BOUNDARY",
+              "iaa_roi": 0.2,
+              "iaa_hit": 0,
+              "iap_roi": 0.4,
+              "iap_hit": 0
+            }
+          },
+          "screenshot": true
+        }
+      ]
+    },
+    {
+      "case_id": "AD-BOOK-NEEDLE-UI-003",
+      "title": "投放过程管理菜单与测出素材明细页面可见",
+      "steps": [
+        "登录市场管理测试环境",
+        "检查页面菜单是否包含投放过程管理、字节和测出素材明细"
+      ],
+      "expected": "页面菜单可见需求中的投放过程管理 > 字节 > 测出素材明细入口。",
+      "boundaries": ["若页面未部署则记录失败，不将数据库数据校验误判为失败"],
+      "actions": [
+        { "action": "goto", "url": "login" },
+        { "action": "fill", "selector": "#username", "valueFromEnv": "MARKET_ADMIN_LOGIN_USER" },
+        { "action": "fill", "selector": "#password", "valueFromEnv": "MARKET_ADMIN_LOGIN_PASSWORD" },
+        { "action": "fill", "selector": "#validCode", "valueFromEnv": "MARKET_ADMIN_LOGIN_CODE" },
+        { "action": "click", "selector": "#submitbtn" },
+        { "action": "expect-url", "includes": "/market-admin/" },
+        { "action": "goto", "url": "/" },
+        { "action": "expect-text", "selector": "body", "text": "投放过程管理" },
+        { "action": "expect-text", "selector": "body", "text": "字节" },
+        { "action": "expect-text", "selector": "body", "text": "测出素材明细", "screenshot": true }
+      ]
+    }
+  ]
+}

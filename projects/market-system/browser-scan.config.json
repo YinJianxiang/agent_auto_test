@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "project_id": "market-system",
+  "scan_mode": "full-safe",
+  "entry_url": "http://192.168.0.215/market-admin/",
+  "allowed_origins": [
+    "http://192.168.0.215",
+    "http://192.168.0.215:12121"
+  ],
+  "route_allow_patterns": [
+    "^/market-admin(?:/|$)",
+    "^/newdz(?:/|$)",
+    "^#/newdz(?:/|$)"
+  ],
+  "limits": {
+    "max_pages": 500,
+    "max_depth": 10,
+    "navigation_wait_ms": 1200,
+    "page_timeout_ms": 20000
+  },
+  "capture": {
+    "navigation": true,
+    "headings": true,
+    "controls": true,
+    "forms": true,
+    "tables": true,
+    "dialogs": true,
+    "visible_links": true,
+    "network_resources": true,
+    "console_errors": true,
+    "screenshots": false,
+    "business_rows": false,
+    "credentials": false,
+    "cookies": false,
+    "tokens": false
+  },
+  "interaction_policy": {
+    "click_navigation": true,
+    "expand_menus": true,
+    "open_read_only_dialogs": true,
+    "submit_forms": false,
+    "click_mutation_actions": false,
+    "click_export_actions": false,
+    "upload_files": false,
+    "mutation_keywords": [
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "??",
+      "????"
+    ]
+  },
+  "selector_policy": {
+    "preferred": [
+      "data-testid",
+      "aria-label",
+      "label",
+      "placeholder",
+      "business-text"
+    ],
+    "unstable": [
+      "dynamic-id",
+      "nth-child",
+      "generated-class"
+    ]
+  },
+  "output_root": "projects/market-system/browser-scan"
+}

@@ -1,0 +1,1049 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "source": "https://www.tapd.cn/tapd_fe/66882899/story/detail/1166882899001024836",
+    "requirement_title": "字节渠道-过程管理需求",
+    "generated_at": "2026-09-20T07:10:16.266Z",
+    "generation_mode": "generic-harness-coverage-aware",
+    "target_system": "dasheng",
+    "system_classification": {
+      "target_system": "cross-system",
+      "system_label": "跨系统流程",
+      "confidence": 0.99,
+      "scores": {
+        "market-admin": 100,
+        "dasheng": 230
+      },
+      "evidence": {
+        "market-admin": [
+          {
+            "type": "explicit",
+            "rule": "market admin",
+            "weight": 100
+          }
+        ],
+        "dasheng": [
+          {
+            "type": "explicit",
+            "rule": "大圣系统",
+            "weight": 100
+          },
+          {
+            "type": "explicit",
+            "rule": "大圣投放系统",
+            "weight": 100
+          },
+          {
+            "type": "feature",
+            "id": "process-management",
+            "label": "投放过程管理",
+            "weight": 30
+          }
+        ]
+      },
+      "reasons": [
+        "同一需求命中多个系统的显式品牌或路由证据",
+        "命中系统功能：投放过程管理"
+      ],
+      "navigation_strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。",
+      "navigation_plan": {
+        "entry_system": "market-admin",
+        "target_system": "cross-system",
+        "handoff_required": true,
+        "bootstrap_actions": [
+          {
+            "action": "goto-system",
+            "system": "cross-system"
+          }
+        ],
+        "strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。"
+      },
+      "requires_manual_confirmation": false,
+      "catalog_file": "D:\\Project\\agent-auto-test\\projects\\market-system\\system-catalog.yaml"
+    },
+    "database_policy": "read-only",
+    "notes": [
+      "UI 用例先登录旧 Market Admin，再从动态菜单入口进入大圣系统",
+      "目标路由由大圣菜单接口确认，不再在旧首页做全文误判",
+      "数据库仅执行 SELECT/SHOW 类只读查询"
+    ],
+    "coverage_plan": {
+      "dimensions": [
+        {
+          "id": "navigation",
+          "label": "导航与入口",
+          "status": "planned",
+          "evidence": [
+            "登录 Market Admin",
+            "通过大圣投放系统入口进入新系统",
+            "大圣系统-字节菜单包含测出素材明细",
+            "登录 Market Admin",
+            "检查三级菜单测出素材明细"
+          ],
+          "case_count": 5
+        },
+        {
+          "id": "structure",
+          "label": "页面结构与字段",
+          "status": "planned",
+          "evidence": [
+            "验证过程管理报表数据库字段完整性",
+            "大圣系统-字节投放过程管理页面与三个报表",
+            "打开字节投放过程管理页面"
+          ],
+          "case_count": 3
+        },
+        {
+          "id": "filters",
+          "label": "筛选、排序与分页",
+          "status": "planned",
+          "evidence": [
+            "检查筛选项及三个报表"
+          ],
+          "case_count": 1
+        },
+        {
+          "id": "data-consistency",
+          "label": "UI/API/数据库一致性",
+          "status": "planned",
+          "evidence": [
+            "验证过程管理报表数据库字段完整性",
+            "验证 IAA/IAP 测出阈值计算口径",
+            "验证 API Request action 可执行"
+          ],
+          "case_count": 3
+        },
+        {
+          "id": "export",
+          "label": "导出与文件内容",
+          "status": "uncovered",
+          "evidence": [],
+          "case_count": 0
+        },
+        {
+          "id": "mutation",
+          "label": "新增、编辑与删除操作",
+          "status": "uncovered",
+          "evidence": [],
+          "case_count": 0
+        },
+        {
+          "id": "permissions",
+          "label": "权限与角色",
+          "status": "uncovered",
+          "evidence": [],
+          "case_count": 0
+        },
+        {
+          "id": "negative",
+          "label": "空数据、异常与边界",
+          "status": "uncovered",
+          "evidence": [],
+          "case_count": 0
+        }
+      ],
+      "summary": {
+        "total_dimensions": 8,
+        "planned_dimensions": 4,
+        "uncovered_dimensions": 4,
+        "coverage_ratio": 0.5
+      }
+    },
+    "source_revision": "sha256:ffef9ad91cd0e6c15b467c1a06b8db7e6e73abad334421e8afaf4988f7346bbf",
+    "generated_by": "tools/case-generator.js"
+  },
+  "cases": [
+    {
+      "case_id": "TAPD-1166882899001024836-DB-001",
+      "title": "验证过程管理报表数据库字段完整性",
+      "steps": [
+        "?? ad_book_needle_report ???",
+        "?????????????????R3 ??"
+      ],
+      "expected": "????? 18 ??????????",
+      "boundaries": [
+        "??? information_schema",
+        "????? DDL/DML"
+      ],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT COUNT(*) AS required_column_count FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='ad_book_needle_report' AND column_name IN ('cdate','user_name','deploy_group','book_id','user_create_needle_material_count','needle_material_count','dym_material_count','drama_type','iaa_cbo_plan_num','iaa_cbo_consume','iaa_cbo_income','iap_cbo_plan_num','iap_cbo_consume','iap_cbo_income','r3_plan_num','r3_consume','r3_total_income','r3_aweme_id_num')",
+          "expect": {
+            "scalar": 18
+          },
+          "saveAs": "schemaCheck"
+        }
+      ],
+      "metadata": {
+        "require_system_classification": true,
+        "target_system": "dasheng",
+        "system_classification": {
+          "target_system": "cross-system",
+          "system_label": "跨系统流程",
+          "confidence": 0.99,
+          "scores": {
+            "market-admin": 100,
+            "dasheng": 230
+          },
+          "evidence": {
+            "market-admin": [
+              {
+                "type": "explicit",
+                "rule": "market admin",
+                "weight": 100
+              }
+            ],
+            "dasheng": [
+              {
+                "type": "explicit",
+                "rule": "大圣系统",
+                "weight": 100
+              },
+              {
+                "type": "explicit",
+                "rule": "大圣投放系统",
+                "weight": 100
+              },
+              {
+                "type": "feature",
+                "id": "process-management",
+                "label": "投放过程管理",
+                "weight": 30
+              }
+            ]
+          },
+          "reasons": [
+            "同一需求命中多个系统的显式品牌或路由证据",
+            "命中系统功能：投放过程管理"
+          ],
+          "navigation_strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。",
+          "navigation_plan": {
+            "entry_system": "market-admin",
+            "target_system": "cross-system",
+            "handoff_required": true,
+            "bootstrap_actions": [
+              {
+                "action": "goto-system",
+                "system": "cross-system"
+              }
+            ],
+            "strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。"
+          },
+          "requires_manual_confirmation": false,
+          "catalog_file": "D:\\Project\\agent-auto-test\\projects\\market-system\\system-catalog.yaml"
+        },
+        "coverage_dimensions": [
+          "navigation",
+          "structure",
+          "filters",
+          "data-consistency"
+        ]
+      }
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-DB-002",
+      "title": "验证最新日期的过程管理数据可查询",
+      "steps": [
+        "????????",
+        "???????????",
+        "????????????????"
+      ],
+      "expected": "??????????????????????????? ID?",
+      "boundaries": [
+        "????????? cdate",
+        "????"
+      ],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT cdate,user_name,deploy_group,book_id,drama_type,needle_material_count,dym_material_count FROM ad_book_needle_report WHERE cdate=(SELECT MAX(cdate) FROM ad_book_needle_report) ORDER BY deploy_group,user_name,book_id",
+          "expect": {
+            "minRows": 1
+          },
+          "saveAs": "latestSnapshot"
+        }
+      ],
+      "metadata": {
+        "require_system_classification": true,
+        "target_system": "dasheng",
+        "system_classification": {
+          "target_system": "cross-system",
+          "system_label": "跨系统流程",
+          "confidence": 0.99,
+          "scores": {
+            "market-admin": 100,
+            "dasheng": 230
+          },
+          "evidence": {
+            "market-admin": [
+              {
+                "type": "explicit",
+                "rule": "market admin",
+                "weight": 100
+              }
+            ],
+            "dasheng": [
+              {
+                "type": "explicit",
+                "rule": "大圣系统",
+                "weight": 100
+              },
+              {
+                "type": "explicit",
+                "rule": "大圣投放系统",
+                "weight": 100
+              },
+              {
+                "type": "feature",
+                "id": "process-management",
+                "label": "投放过程管理",
+                "weight": 30
+              }
+            ]
+          },
+          "reasons": [
+            "同一需求命中多个系统的显式品牌或路由证据",
+            "命中系统功能：投放过程管理"
+          ],
+          "navigation_strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。",
+          "navigation_plan": {
+            "entry_system": "market-admin",
+            "target_system": "cross-system",
+            "handoff_required": true,
+            "bootstrap_actions": [
+              {
+                "action": "goto-system",
+                "system": "cross-system"
+              }
+            ],
+            "strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。"
+          },
+          "requires_manual_confirmation": false,
+          "catalog_file": "D:\\Project\\agent-auto-test\\projects\\market-system\\system-catalog.yaml"
+        },
+        "coverage_dimensions": [
+          "navigation",
+          "structure",
+          "filters",
+          "data-consistency"
+        ]
+      }
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-DB-003",
+      "title": "验证指定短剧的过程管理指标快照",
+      "steps": [
+        "?? 2026-09-16 ????????????",
+        "? R3 ???????????",
+        "?????? IAA/IAP/R3 ??"
+      ],
+      "expected": "???????????????????????",
+      "boundaries": [
+        "???????",
+        "?????"
+      ],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT cdate,user_name,deploy_group,book_id,user_create_needle_material_count,needle_material_count,dym_material_count,iaa_cbo_consume,iaa_cbo_income,iap_cbo_consume,iap_cbo_income,r3_consume,r3_total_income FROM ad_book_needle_report WHERE cdate=? AND deploy_group=? AND book_id=? AND user_name<>'-1' ORDER BY r3_total_income DESC LIMIT 1",
+          "params": [
+            "2026-09-16",
+            "GZ",
+            "41000340407"
+          ],
+          "expect": {
+            "rowCount": 1,
+            "firstRow": {
+              "user_create_needle_material_count": 33,
+              "needle_material_count": 100,
+              "dym_material_count": 40,
+              "iaa_cbo_consume": 333,
+              "iaa_cbo_income": 555,
+              "iap_cbo_consume": 333,
+              "iap_cbo_income": 222,
+              "r3_consume": 333,
+              "r3_total_income": 5600
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "require_system_classification": true,
+        "target_system": "dasheng",
+        "system_classification": {
+          "target_system": "cross-system",
+          "system_label": "跨系统流程",
+          "confidence": 0.99,
+          "scores": {
+            "market-admin": 100,
+            "dasheng": 230
+          },
+          "evidence": {
+            "market-admin": [
+              {
+                "type": "explicit",
+                "rule": "market admin",
+                "weight": 100
+              }
+            ],
+            "dasheng": [
+              {
+                "type": "explicit",
+                "rule": "大圣系统",
+                "weight": 100
+              },
+              {
+                "type": "explicit",
+                "rule": "大圣投放系统",
+                "weight": 100
+              },
+              {
+                "type": "feature",
+                "id": "process-management",
+                "label": "投放过程管理",
+                "weight": 30
+              }
+            ]
+          },
+          "reasons": [
+            "同一需求命中多个系统的显式品牌或路由证据",
+            "命中系统功能：投放过程管理"
+          ],
+          "navigation_strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。",
+          "navigation_plan": {
+            "entry_system": "market-admin",
+            "target_system": "cross-system",
+            "handoff_required": true,
+            "bootstrap_actions": [
+              {
+                "action": "goto-system",
+                "system": "cross-system"
+              }
+            ],
+            "strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。"
+          },
+          "requires_manual_confirmation": false,
+          "catalog_file": "D:\\Project\\agent-auto-test\\projects\\market-system\\system-catalog.yaml"
+        },
+        "coverage_dimensions": [
+          "navigation",
+          "structure",
+          "filters",
+          "data-consistency"
+        ]
+      }
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-DB-004",
+      "title": "验证过程管理核心数值不存在负数",
+      "steps": [
+        "?????????????",
+        "????????"
+      ],
+      "expected": "???????? 0?",
+      "boundaries": [
+        "NULL ?????",
+        "??????????"
+      ],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT COUNT(*) AS invalid_count FROM ad_book_needle_report WHERE user_create_needle_material_count<0 OR needle_material_count<0 OR dym_material_count<0 OR iaa_cbo_consume<0 OR iaa_cbo_income<0 OR iap_cbo_consume<0 OR iap_cbo_income<0 OR r3_consume<0 OR r3_total_income<0",
+          "expect": {
+            "scalar": 0
+          }
+        }
+      ],
+      "metadata": {
+        "require_system_classification": true,
+        "target_system": "dasheng",
+        "system_classification": {
+          "target_system": "cross-system",
+          "system_label": "跨系统流程",
+          "confidence": 0.99,
+          "scores": {
+            "market-admin": 100,
+            "dasheng": 230
+          },
+          "evidence": {
+            "market-admin": [
+              {
+                "type": "explicit",
+                "rule": "market admin",
+                "weight": 100
+              }
+            ],
+            "dasheng": [
+              {
+                "type": "explicit",
+                "rule": "大圣系统",
+                "weight": 100
+              },
+              {
+                "type": "explicit",
+                "rule": "大圣投放系统",
+                "weight": 100
+              },
+              {
+                "type": "feature",
+                "id": "process-management",
+                "label": "投放过程管理",
+                "weight": 30
+              }
+            ]
+          },
+          "reasons": [
+            "同一需求命中多个系统的显式品牌或路由证据",
+            "命中系统功能：投放过程管理"
+          ],
+          "navigation_strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。",
+          "navigation_plan": {
+            "entry_system": "market-admin",
+            "target_system": "cross-system",
+            "handoff_required": true,
+            "bootstrap_actions": [
+              {
+                "action": "goto-system",
+                "system": "cross-system"
+              }
+            ],
+            "strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。"
+          },
+          "requires_manual_confirmation": false,
+          "catalog_file": "D:\\Project\\agent-auto-test\\projects\\market-system\\system-catalog.yaml"
+        },
+        "coverage_dimensions": [
+          "navigation",
+          "structure",
+          "filters",
+          "data-consistency"
+        ]
+      }
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-DB-005",
+      "title": "验证 IAA/IAP 测出阈值计算口径",
+      "steps": [
+        "??????",
+        "?????? ROI ?? IAA/IAP ????",
+        "???????????"
+      ],
+      "expected": "IAA ????>10?ROI>0.2?IAP ????>10?ROI>0.4???????????",
+      "boundaries": [
+        "????????????",
+        "????????"
+      ],
+      "actions": [
+        {
+          "action": "db-query",
+          "sql": "SELECT user_name,deploy_group,book_id,CASE WHEN iaa_cbo_consume>10 AND iaa_cbo_income/NULLIF(iaa_cbo_consume,0)>0.2 THEN 1 ELSE 0 END AS iaa_hit,CASE WHEN iap_cbo_consume>10 AND iap_cbo_income/NULLIF(iap_cbo_consume,0)>0.4 THEN 1 ELSE 0 END AS iap_hit FROM ad_book_needle_report WHERE cdate=? AND deploy_group=? AND book_id=? AND user_name<>'-1' ORDER BY r3_total_income DESC LIMIT 1",
+          "params": [
+            "2026-09-16",
+            "GZ",
+            "41000340407"
+          ],
+          "expect": {
+            "rowCount": 1,
+            "firstRow": {
+              "iaa_hit": 1,
+              "iap_hit": 1
+            }
+          }
+        }
+      ],
+      "metadata": {
+        "require_system_classification": true,
+        "target_system": "dasheng",
+        "system_classification": {
+          "target_system": "cross-system",
+          "system_label": "跨系统流程",
+          "confidence": 0.99,
+          "scores": {
+            "market-admin": 100,
+            "dasheng": 230
+          },
+          "evidence": {
+            "market-admin": [
+              {
+                "type": "explicit",
+                "rule": "market admin",
+                "weight": 100
+              }
+            ],
+            "dasheng": [
+              {
+                "type": "explicit",
+                "rule": "大圣系统",
+                "weight": 100
+              },
+              {
+                "type": "explicit",
+                "rule": "大圣投放系统",
+                "weight": 100
+              },
+              {
+                "type": "feature",
+                "id": "process-management",
+                "label": "投放过程管理",
+                "weight": 30
+              }
+            ]
+          },
+          "reasons": [
+            "同一需求命中多个系统的显式品牌或路由证据",
+            "命中系统功能：投放过程管理"
+          ],
+          "navigation_strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。",
+          "navigation_plan": {
+            "entry_system": "market-admin",
+            "target_system": "cross-system",
+            "handoff_required": true,
+            "bootstrap_actions": [
+              {
+                "action": "goto-system",
+                "system": "cross-system"
+              }
+            ],
+            "strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。"
+          },
+          "requires_manual_confirmation": false,
+          "catalog_file": "D:\\Project\\agent-auto-test\\projects\\market-system\\system-catalog.yaml"
+        },
+        "coverage_dimensions": [
+          "navigation",
+          "structure",
+          "filters",
+          "data-consistency"
+        ]
+      }
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-API-001",
+      "title": "验证 API Request action 可执行",
+      "steps": [
+        "?? Playwright BrowserContext ?? GET ??",
+        "?????? JSON ??",
+        "??????? action ??"
+      ],
+      "expected": "?? fixture API ?? HTTP 200 ? ok=true?",
+      "boundaries": [
+        "??? GET ??",
+        "????????"
+      ],
+      "actions": [
+        {
+          "action": "api-request",
+          "method": "GET",
+          "url": "http://127.0.0.1:18765/health",
+          "expect": {
+            "status": 200,
+            "ok": true,
+            "json": {
+              "ok": true,
+              "service": "agent-auto-test"
+            }
+          },
+          "saveAs": "healthResponse"
+        }
+      ],
+      "metadata": {
+        "require_system_classification": true,
+        "target_system": "dasheng",
+        "system_classification": {
+          "target_system": "cross-system",
+          "system_label": "跨系统流程",
+          "confidence": 0.99,
+          "scores": {
+            "market-admin": 100,
+            "dasheng": 230
+          },
+          "evidence": {
+            "market-admin": [
+              {
+                "type": "explicit",
+                "rule": "market admin",
+                "weight": 100
+              }
+            ],
+            "dasheng": [
+              {
+                "type": "explicit",
+                "rule": "大圣系统",
+                "weight": 100
+              },
+              {
+                "type": "explicit",
+                "rule": "大圣投放系统",
+                "weight": 100
+              },
+              {
+                "type": "feature",
+                "id": "process-management",
+                "label": "投放过程管理",
+                "weight": 30
+              }
+            ]
+          },
+          "reasons": [
+            "同一需求命中多个系统的显式品牌或路由证据",
+            "命中系统功能：投放过程管理"
+          ],
+          "navigation_strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。",
+          "navigation_plan": {
+            "entry_system": "market-admin",
+            "target_system": "cross-system",
+            "handoff_required": true,
+            "bootstrap_actions": [
+              {
+                "action": "goto-system",
+                "system": "cross-system"
+              }
+            ],
+            "strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。"
+          },
+          "requires_manual_confirmation": false,
+          "catalog_file": "D:\\Project\\agent-auto-test\\projects\\market-system\\system-catalog.yaml"
+        },
+        "coverage_dimensions": [
+          "navigation",
+          "structure",
+          "filters",
+          "data-consistency"
+        ]
+      }
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-MOCK-001",
+      "title": "验证 Mock Response action 可执行",
+      "steps": [
+        "?????? Mock",
+        "??? Mock ? URL",
+        "?????? Mock ??"
+      ],
+      "expected": "???????????? mock-ok?",
+      "boundaries": [
+        "Mock ???? BrowserContext ??",
+        "???????"
+      ],
+      "actions": [
+        {
+          "action": "mock-response",
+          "pattern": "**/mock/health",
+          "method": "GET",
+          "status": 200,
+          "headers": {
+            "content-type": "text/html; charset=utf-8"
+          },
+          "body": "<html><body>mock-ok</body></html>",
+          "times": 1
+        },
+        {
+          "action": "goto",
+          "url": "http://agent-auto-test.local/mock/health",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "mock-ok",
+          "screenshot": true
+        }
+      ],
+      "metadata": {
+        "require_system_classification": true,
+        "target_system": "dasheng",
+        "system_classification": {
+          "target_system": "cross-system",
+          "system_label": "跨系统流程",
+          "confidence": 0.99,
+          "scores": {
+            "market-admin": 100,
+            "dasheng": 230
+          },
+          "evidence": {
+            "market-admin": [
+              {
+                "type": "explicit",
+                "rule": "market admin",
+                "weight": 100
+              }
+            ],
+            "dasheng": [
+              {
+                "type": "explicit",
+                "rule": "大圣系统",
+                "weight": 100
+              },
+              {
+                "type": "explicit",
+                "rule": "大圣投放系统",
+                "weight": 100
+              },
+              {
+                "type": "feature",
+                "id": "process-management",
+                "label": "投放过程管理",
+                "weight": 30
+              }
+            ]
+          },
+          "reasons": [
+            "同一需求命中多个系统的显式品牌或路由证据",
+            "命中系统功能：投放过程管理"
+          ],
+          "navigation_strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。",
+          "navigation_plan": {
+            "entry_system": "market-admin",
+            "target_system": "cross-system",
+            "handoff_required": true,
+            "bootstrap_actions": [
+              {
+                "action": "goto-system",
+                "system": "cross-system"
+              }
+            ],
+            "strategy": "按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。"
+          },
+          "requires_manual_confirmation": false,
+          "catalog_file": "D:\\Project\\agent-auto-test\\projects\\market-system\\system-catalog.yaml"
+        },
+        "coverage_dimensions": [
+          "navigation",
+          "structure",
+          "filters",
+          "data-consistency"
+        ]
+      }
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-UI-001",
+      "title": "大圣系统-字节投放过程管理页面与三个报表",
+      "steps": [
+        "登录 Market Admin",
+        "通过大圣投放系统入口进入新系统",
+        "打开字节投放过程管理页面",
+        "检查筛选项及三个报表"
+      ],
+      "expected": "进入 /newdz/processmanage/bytedance/kanban，页面显示选剧&素材生产、测剧、追剧及对应字段",
+      "boundaries": [
+        "不在旧 Market Admin 首页搜索报表文字",
+        "不执行导出或手动添加短剧"
+      ],
+      "metadata": {
+        "require_system_classification": true,
+        "target_system": "dasheng",
+        "system_classification": {
+          "target_system": "dasheng",
+          "confidence": 0.98,
+          "reasons": [
+            "需求截图品牌为“点众智投系统”",
+            "旧 Market Admin 菜单中的“大圣投放系统”入口指向 /newdz/home",
+            "大圣菜单接口已返回 /newdz/processmanage/bytedance/kanban"
+          ],
+          "navigation_strategy": "登录 Market Admin 后，通过“大圣投放系统”动态入口进入 /newdz，再访问目标 hash 路由",
+          "requires_manual_confirmation": false
+        },
+        "coverage_dimensions": [
+          "navigation",
+          "structure",
+          "filters",
+          "data-consistency"
+        ]
+      },
+      "actions": [
+        {
+          "action": "goto-system",
+          "system": "market-admin",
+          "path": "login",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#username",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_USER",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#password",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_PASSWORD",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#validCode",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_CODE",
+          "timeout": 10000
+        },
+        {
+          "action": "click",
+          "selector": "#submitbtn",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-url",
+          "includes": "/market-admin/",
+          "timeout": 10000
+        },
+        {
+          "action": "goto-system",
+          "system": "dasheng",
+          "path": "#/newdz/processmanage/bytedance/kanban",
+          "waitMs": 4000,
+          "timeout": 30000
+        },
+        {
+          "action": "expect-url",
+          "includes": "/newdz/processmanage/bytedance/kanban",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-visible",
+          "selector": "a[href=\"#/newdz/processmanage/bytedance/kanban\"]",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "投放过程管理",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "选剧&素材生产",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "测剧",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "追剧",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "针尖素材量",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "IAA-cbo 消耗",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "R3 基建量",
+          "timeout": 10000,
+          "screenshot": true
+        }
+      ]
+    },
+    {
+      "case_id": "TAPD-1166882899001024836-UI-002",
+      "title": "大圣系统-字节菜单包含测出素材明细",
+      "steps": [
+        "登录 Market Admin",
+        "进入大圣投放系统",
+        "打开投放过程管理 > 字节",
+        "检查三级菜单测出素材明细"
+      ],
+      "expected": "字节二级菜单下同时显示投放过程管理和测出素材明细",
+      "boundaries": [
+        "只验证菜单和页面可达性",
+        "不猜测未登记的直接路由"
+      ],
+      "metadata": {
+        "require_system_classification": true,
+        "target_system": "dasheng",
+        "system_classification": {
+          "target_system": "dasheng",
+          "confidence": 0.98,
+          "reasons": [
+            "需求截图品牌为“点众智投系统”",
+            "旧 Market Admin 菜单中的“大圣投放系统”入口指向 /newdz/home",
+            "大圣菜单接口已返回 /newdz/processmanage/bytedance/kanban"
+          ],
+          "navigation_strategy": "登录 Market Admin 后，通过“大圣投放系统”动态入口进入 /newdz，再访问目标 hash 路由",
+          "requires_manual_confirmation": false
+        },
+        "coverage_dimensions": [
+          "navigation",
+          "structure",
+          "filters",
+          "data-consistency"
+        ]
+      },
+      "actions": [
+        {
+          "action": "goto-system",
+          "system": "market-admin",
+          "path": "login",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#username",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_USER",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#password",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_PASSWORD",
+          "timeout": 10000
+        },
+        {
+          "action": "fill",
+          "selector": "#validCode",
+          "valueFromEnv": "MARKET_ADMIN_LOGIN_CODE",
+          "timeout": 10000
+        },
+        {
+          "action": "click",
+          "selector": "#submitbtn",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-url",
+          "includes": "/market-admin/",
+          "timeout": 10000
+        },
+        {
+          "action": "goto-system",
+          "system": "dasheng",
+          "path": "#/newdz/processmanage/bytedance/kanban",
+          "waitMs": 4000,
+          "timeout": 30000
+        },
+        {
+          "action": "expect-url",
+          "includes": "/newdz/processmanage/bytedance/kanban",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "字节",
+          "timeout": 10000
+        },
+        {
+          "action": "expect-text",
+          "selector": "body",
+          "text": "测出素材明细",
+          "timeout": 10000,
+          "screenshot": true
+        }
+      ]
+    }
+  ]
+}

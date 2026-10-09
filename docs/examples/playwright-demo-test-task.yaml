@@ -1,0 +1,28 @@
+﻿{
+  "schema_version": 1,
+  "test_task_id": "TEST-TASK-PLAYWRIGHT-DEMO",
+  "title": "Playwright Demo",
+  "status": "planned",
+  "case_source": {
+    "kind": "file",
+    "ref": "cases/executable/playwright-demo.json",
+    "revision": "sha256:243a1bc8be0283a44e9b5a3584440df8b819e2cfed7a9fc2494e8840d8ae76ce"
+  },
+  "selection": {
+    "mode": "all",
+    "case_ids": []
+  },
+  "environment_ref": "test-210",
+  "actors": {
+    "primary": {
+      "account_profile": "anonymous"
+    }
+  },
+  "execution_policy": {
+    "default": "read-only",
+    "allowed": ["ui-write"],
+    "forbidden": ["direct-db-write", "production-publish"]
+  },
+  "data_refs": []
+}
+

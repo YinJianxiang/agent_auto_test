@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {"case_id":"A","title":"Local A","steps":["Open local page"],"expected":"A visible","actions":[{"action":"goto","url":"data:text/html,<h1>A</h1>"},{"action":"expect-text","selector":"h1","text":"A"}]},
+    {"case_id":"B","title":"Local B","steps":["Open local page"],"expected":"B visible","actions":[{"action":"goto","url":"data:text/html,<h1>B</h1>"},{"action":"expect-text","selector":"h1","text":"B"}]}
+  ]
+}
