@@ -205,4 +205,19 @@ params:
 
 预期记录必须来自独立规则和已知数据。该动作读取当前DOM，不自动等待业务查询完成；调用前应确认对应请求和渲染完成。合并单元格、虚拟滚动、跨页数据、百分比/单位转换需专门适配。局部列可比对，但各预期记录必须包含相同字段，主键不可为空。空结果应单独使用空态断言。
 
-本地验证示例与限制见 [七条用例核对](../seven-case-assertion-audit.md)。
+本地验证示例与限制见 [七条用例核对](../archive/assessments/seven-case-assertion-audit.md)。
+
+下载结果可用 `expect-file-records` 逐主键核对真实工作簿内容，复用表格记录断言，不能只凭文件存在或行数相同判通过：
+
+```json
+{
+  "action": "expect-file-records",
+  "fileFrom": "downloadResult",
+  "keyColumns": ["剧目ID"],
+  "records": [{"剧目ID":"41000000561", "过审素材数":2}]
+}
+```
+
+`fileFrom` 对应前面下载动作的 `saveAs`。工作簿第一行为列名，默认读取首个工作表，也可通过 `sheet` 指定。预期行数、主键集合和指定字段均独立核对；顺序不同可以匹配，错主键或错数值会失败。该动作需要 `file-read` 能力。
+
+多标签页面的隐藏输入框可能与当前页面同名。日历动作 `set-date-range` 的 `selector.start_css` 和 `selector.end_css` 可显式指定活动输入框，例如 `input[placeholder="开始日期"]:visible`；未指定时保留按placeholder定位的原行为。calendar模式仍通过真实日历点击提交，不移除readonly属性。

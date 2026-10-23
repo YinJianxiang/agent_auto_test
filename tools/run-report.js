@@ -28,6 +28,7 @@ function evidenceLink(ref, reportFile, title) {
 
 function renderRunReport({ run, task, source, summary, reportFile }) {
   const cases = selectCases(source,task.selection);
+  const verification = require('./business-verification').assessRun(source, cases, run);
   const executable = cases.filter((c)=>!executableIssues(c).length && !actionValidationIssues(c.actions).length
     && (!task.case_dispositions?.[c.case_id] || task.case_dispositions[c.case_id].disposition === 'selected')).length;
   const lines = ['# 测试结果', '', `任务：${safeText(task.title || task.test_task_id)}`, '',
@@ -37,29 +38,65 @@ function renderRunReport({ run, task, source, summary, reportFile }) {
     `| ${source.cases.length} | ${cases.length} | ${executable} | ${cases.length-summary.counts.NOT_RUN-summary.counts.IN_PROGRESS} | ${summary.counts.IN_PROGRESS} | ${summary.counts.NOT_RUN} |`, '',
     '| 通过 | 失败 | 执行错误 | 缺数据 | 阻塞 | 跳过 |', '|---:|---:|---:|---:|---:|---:|',
     `| ${['PASS','FAIL','ERROR','NO_DATA','BLOCKED','SKIPPED'].map((s)=>summary.counts[s]).join(' | ')} |`, '',
-    '业务规则覆盖率：未评估。用例可执行、用例通过均不代表需求完整覆盖。', '',
+    verification.rule_coverage ? `规则清单内：计划映射 ${verification.rule_coverage.planned}/${verification.rule_coverage.total}；实际验证 ${verification.rule_coverage.verified}/${verification.rule_coverage.total}。需求清单完整性：${verification.rule_coverage.inventory_complete ? '已核对正文、外链与图片清单' : '尚未确认，以上比例不代表整个需求覆盖率'}。`
+      : '业务规则覆盖率：未评估。用例可执行、用例通过均不代表需求完整覆盖。', '',
     `数据清理：**${run.data_fixtures ? (labels[run.data_fixtures.status] || safeText(run.data_fixtures.status)) : task.data_fixtures?.length ? '尚未记录，不能确认已清理' : '未使用框架造数'}**。`];
+  if (summary.resource_cleanup_status && summary.resource_cleanup_status !== 'not-required') {
+    const resourceLabels = { cleaned:'已清理并核验', preserved:'按配置保留', 'cleanup-failed':'清理失败', 'reconcile-required':'待核实' };
+    lines.push('', `业务创建记录：**${resourceLabels[summary.resource_cleanup_status] || safeText(summary.resource_cleanup_status)}**；遗留 ${summary.resource_leftovers?.length || 0} 条。`);
+  }
   if (run.cursor?.reconcile_required) lines.push('', '**中断后的业务影响尚需核对，不可直接续跑。**');
   for (const ref of [run.data_fixtures?.manifest, ...(run.data_fixtures?.manifests || [])]) {
     const link=evidenceLink(ref,reportFile,'查看数据清理记录'); if (link) lines.push('',link);
   }
   const metadata=source.metadata || {};
+  const provenance = metadata.requirement_contract && require('./requirement-contract').contractIssues(metadata.requirement_contract);
+  const review=metadata.requirement_contract ? { status: provenance.length ? 'stale'
+    : metadata.requirement_contract.rules.some(rule => rule.status !== 'confirmed') ? 'needs-review' : 'contract-reviewed',
+    blocked: provenance.length > 0, note: provenance.length ? provenance.join('; ')
+      : '规则出处与确认记录已载入；是否通过依据本次独立断言证据，未确认规则保留待补。' }
+    : require('./rule-trace').executionReview(metadata);
+  const reviewLabels={'contract-reviewed':'已配置规则确认记录','not-evaluated':'未配置规则追溯','needs-review':'新用例待规则审核','historical-evidence-only':'仅有历史映射','stale':'版本已变化，需复核','invalid':'追溯引用无效'};
+  lines.push('',`**业务审核状态：${reviewLabels[review.status]}。** ${safeText(review.note)}`);
+  if(review.stale?.length)lines.push('',`需复核文件：${review.stale.map(safeText).join('；')}`);
+  if(review.blocked)lines.push('', '当前规则复核未通过，不能依据历史PASS认定当前业务验收通过。');
   if (metadata.requirement_id) lines.push('',`需求编号：${safeText(metadata.requirement_id)}`);
   if (metadata.scope) lines.push('',`验证范围：${safeText(metadata.scope)}`);
   const rules=metadata.metric_source;
   if (rules?.field_mapping_assumption) lines.push('',`**数据映射假设：${safeText(rules.field_mapping_assumption)}。此探测不是上游业务验收。**`);
   if (metadata.boundary_observation) lines.push('', '**本次包含边界观察，执行通过不表示边界业务口径已确认。**');
   if (rules?.unresolved?.length) lines.push('',`未覆盖或待核实：${rules.unresolved.map(safeText).join('；')}`);
+  if (verification.rule_coverage) {
+    lines.push('', `业务验证统计：通过 ${verification.counts.passed}；部分通过 ${verification.counts.partial}；断言失败 ${verification.counts.failed}；证据不完整 ${verification.counts.unverified}；未执行 ${verification.counts['not-run']}；未评估 ${verification.counts['not-evaluated']}。`);
+    lines.push('', '| 需求规则 | 计划用例 | 实际验证 |', '|---|---|---|');
+    for (const rule of verification.rule_coverage.rules) lines.push(`| ${safeText(rule.id)} | ${safeText(rule.links.map(link => link.case_id).join('、') || '未映射')} | ${rule.verified ? '有有效独立断言证据' : '未完整验证'} |`);
+  }
   for (const c of cases) {
     const latest=run.results?.[c.case_id]?.attempts?.at(-1);
     lines.push('',`## ${safeText(c.title)} — ${labels[summary.case_outcomes[c.case_id]]}`, '',
       `用例：${safeText(c.case_id)}`, '', `预期：${safeText(c.expected || '未提供')}`);
+    const business = verification.cases[c.case_id];
+    lines.push('', `业务验证：${safeText(business.status)}；${safeText(business.reason)}`);
     if (c.steps?.length) lines.push('',`测试内容：${c.steps.map(safeText).join(' → ')}`);
     if (!latest) { lines.push('', '实际：尚未执行，没有通过证据。'); continue; }
     const actual=latest.actual;
+    const designSteps=require('./test-design').stepResults(c,latest);
+    if (designSteps.length) {
+      lines.push('', '| 设计步骤 | 验证目标 | 独立预期 | 动作（从1开始） | 结果 | 证据数 |','|---|---|---|---|---|---|');
+      for(const step of designSteps) lines.push(`| ${safeText(step.step_id)} | ${safeText(step.purpose)} | ${safeText(step.expected)} | ${step.action_indices.map(i=>i+1).join(', ')} | ${step.status} | ${step.evidence.length} |`);
+    }
+    if (actual?.business_resources) {
+      const cleanupLabels = { cleaned:'已清理并核验', preserved:'按配置保留', 'reconcile-required':'创建结果待核实', 'cleanup-failed':'清理失败', created:'已创建，待清理', 'creation-uncertain':'创建结果待核实', deleting:'删除中，待核实' };
+      lines.push('', `业务数据清理：${cleanupLabels[actual.business_resources.status] || safeText(actual.business_resources.status)}。`);
+      for (const resource of actual.business_resources.resources || []) lines.push('', `- ${safeText(resource.kind)} / ${safeText(resource.id ?? '创建结果待核实')}：${cleanupLabels[resource.status] || safeText(resource.status)}`);
+      if (actual.cleanup_error) lines.push('', `清理异常：${safeText(actual.cleanup_error)}`);
+    }
     if (!latest.completed_at) lines.push('', '实际：尝试尚未结束，不能按最终结果判断。');
     else lines.push('', `实际：${safeText(typeof actual === 'string' ? actual : actual?.message === 'All actions completed successfully' ? '配置的操作和断言全部执行通过。' : actual?.message || labels[latest.outcome])}`);
     if (Number.isInteger(actual?.failed_step)) lines.push('',`失败位置：第 ${actual.failed_step+1} 步（${safeText(actual.failed_action)}）。`);
+    if (actual?.failure_phase === 'cleanup') lines.push('', '失败位置：业务记录清理阶段。页面步骤已完成，清理尚未通过。');
+    if (['navigation', 'page-ready'].includes(actual?.failure_phase)) lines.push('', '失败阶段：导航或页面就绪前置条件。业务功能未验证，不能据此判定产品缺陷。');
+    else if (actual?.failure_phase === 'business') lines.push('', '失败阶段：目标页面上的业务步骤；仍需依据断言与数据证据分析根因。');
     const checks=(actual?.action_results || []).flatMap((r)=>r.comparisons || []);
     if (actual?.comparison) checks.push({ ...actual.comparison, failed:true });
     if (checks.length) {
@@ -67,7 +104,11 @@ function renderRunReport({ run, task, source, summary, reportFile }) {
       for (const check of checks) lines.push(`| ${safeText(check.key)} | ${safeText(check.column)} | ${safeText(check.expected)} | ${safeText(check.actual)} | ${check.failed?'失败':'匹配'} |`);
     }
     if (latest.outcome==='FAIL' && !actual?.comparison) lines.push('', '该历史记录未保存结构化差异，请查看上面的错误原文及截图。');
-    const links=(latest.evidence || []).map((ref,i)=>evidenceLink(ref,reportFile,`证据 ${i+1}`)).filter(Boolean);
+    const links=(latest.evidence || []).map((ref,i)=>{
+      const step=latest.actual?.step_evidence?.find(item=>item.file===ref);
+      const label=step ? (step.kind==='final'?'结束截图':`第 ${step.index+1} 步${step.kind==='failure'?'失败':'截图'}（${safeText(step.action)}）`) : `证据 ${i+1}`;
+      return evidenceLink(ref,reportFile,label);
+    }).filter(Boolean);
     lines.push('',links.length?links.join(' · '):'没有可用的本地证据文件。');
   }
   lines.push('',`Run：${safeText(run.run_id)}；状态更新时间：${safeText(run.updated_at)}`, '');
@@ -81,6 +122,7 @@ function writeRunReport(runFile) {
   const summary=summarizeRun(run);
   const reportFile=path.join(path.dirname(path.resolve(runFile)),'report.md');
   atomicWrite(reportFile,renderRunReport({ run,task,source,summary,reportFile }));
+  require('./common').writeDocument(path.join(path.dirname(reportFile), 'verification.json'), summary.business_verification);
   return reportFile;
 }
 module.exports = { writeRunReport, renderRunReport };

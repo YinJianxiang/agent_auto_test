@@ -1,0 +1,9 @@
+{
+  "baseURL":"http://192.168.0.215:12121/market-admin/",
+  "database_mode":"read-write",
+  "database":{"hostFromEnv":"DB_HOST","portFromEnv":"DB_PORT","databaseFromEnv":"DB_NAME","userFromEnv":"DB_USER","passwordFromEnv":"DB_PASSWORD","dateStrings":true},
+  "fixture_policy":{"enabled":true,"environment":"test","target":{"host":"192.168.1.42","port":3306,"database":"market"},"tables":{
+    "day":{"name":"ad_advertiser_dash_base_metrics_v2_day","lease_column":"dept_name"},
+    "hour":{"name":"ad_advertiser_dash_base_metrics_v2_hour","lease_column":"dept_name"}
+  }}
+}

@@ -1,0 +1,11 @@
+{
+  "review_date": "2026-10-15",
+  "platform": "bytedance-ad-control-only",
+  "source_root": "D:/Project/ad_control_skill",
+  "catalog_recorded_source_sha256": "1c4e7a22aa76510892774eceeaa571a269128f6e4d36419e61ba7d44149394b3",
+  "current_source_sha256": "6663eb1fcb69d990a70804ac7ef25d6dab8757c4545028d32d44af0fb49bda15",
+  "catalog_status": "stale",
+  "authorization_status": "not-revalidated; knowledge skill states whitelist empty",
+  "scope": "Read-only knowledge organization; no rule creation, DB access, trigger, cleanup or authorization writeback.",
+  "formula_status": "candidate-or-pending; not executable authorization"
+}

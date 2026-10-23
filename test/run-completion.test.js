@@ -87,4 +87,12 @@ test('real browser runner preserves partial status then completes remaining case
   const final = await executeRun({ runFile: file, caseId: 'B' });
   assert.equal(final.status, 'completed');
   assert.equal(final.summary.outcome, 'PASS');
+  const saved=loadRun(file);
+  for(const id of ['A','B']) {
+    const attempt=saved.results[id].attempts.at(-1);
+    assert.equal(attempt.actual.step_evidence.at(-1).kind,'final');
+    assert.ok(attempt.evidence.at(-1).endsWith('.final.png'));
+    assert.equal(new Set(attempt.evidence).size,attempt.evidence.length);
+    assert.ok(attempt.evidence.every(ref=>require('node:fs').existsSync(path.join(ROOT,ref))));
+  }
 });

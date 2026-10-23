@@ -1,0 +1,6 @@
+schema_version: 1
+project_id: example
+project_config: projects/example/system-catalog.yaml
+defaults:
+  environment: local-demo
+  database_mode: read-only

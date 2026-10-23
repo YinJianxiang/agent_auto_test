@@ -1,0 +1,5 @@
+const fs=require('fs'),base='.test-workbench/experiments/client-dashboard-25722/',read=p=>JSON.parse(fs.readFileSync(p)),fullRef=read(base+'version-full-before-free-ad.json'),targetRef=read(base+'version-run-reference.json'),d=read(fullRef.root+'/results.json'),target=read(targetRef.root+'/results.json');
+if(!fs.existsSync(fullRef.root+'/results-before-free-ad-recheck.json'))fs.copyFileSync(fullRef.root+'/results.json',fullRef.root+'/results-before-free-ad-recheck.json');
+for(const r of target.results.filter(r=>r.case_id.startsWith('CLIENT-DASH-25722-VERSION-B1-V3-'))){r.source_root=targetRef.root;const i=d.results.findIndex(x=>x.case_id===r.case_id);d.results[i]=r;}
+for(const r of d.results)if(r.case_id.endsWith('VERSION-REGRESSION'))r.reason='当前版本的来源映射与固定源数据已核对；缺少需求变更前的独立指标快照，不能证明名称修改前后所有指标完全不变';
+d.recheck_roots=[targetRef.root];fs.writeFileSync(fullRef.root+'/results.json',JSON.stringify(d,null,2));fs.writeFileSync(base+'version-run-reference.json',JSON.stringify({...fullRef,recheck_roots:d.recheck_roots},null,2));console.log(JSON.stringify({root:fullRef.root,counts:d.results.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{})}));

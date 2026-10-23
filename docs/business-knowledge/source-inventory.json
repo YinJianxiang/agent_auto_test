@@ -1,0 +1,1633 @@
+{
+  "schema_version": 1,
+  "inventory_date": "2026-10-15",
+  "complete": false,
+  "scope": "Business documents, requirement Markdown and rule catalogs, selected reporting assets, source/browser snapshots, and selected ByteDance ad-control knowledge documents and frontend matrices. No authentication, task state or secret files indexed; compatibility authorization source is hashed only in source-status.",
+  "limitations": [
+    "Full prior ByteDance dashboard write-up not yet located.",
+    "Source and deployment versions not revalidated.",
+    "Mixed service references remain other-unclassified.",
+    "Execution artifacts are linked by topic, not exhaustively inventoried."
+  ],
+  "source_count": 161,
+  "sources": [
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/catalog/manifest.json",
+      "location": "external",
+      "title": "manifest.json",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "84e3cc207f8926b4972361cea502afeecc791dbaa742003c3afd7dd2f92c7f59",
+      "bytes": 678
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/业务线/头条端原生-付费（cpsdy）.md",
+      "location": "external",
+      "title": "头条端原生-付费：指标公式与造数说明",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "08460c5707a1e8ced7a7e9ab5cb06ca765ab730466ae9481a053ad539092100e",
+      "bytes": 21958
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/业务线/头条端原生-免费（cpsdyfree）.md",
+      "location": "external",
+      "title": "头条端原生-免费：指标公式与造数说明",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "20ae31e163b4d06d2800eeec140f201de5bbf38d304a05ee8ffcd1160db36bd5",
+      "bytes": 24176
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/业务线/客户端-付费小说（cltmain）.md",
+      "location": "external",
+      "title": "客户端-付费小说：指标公式与造数说明",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "144b257c24102fbab5d9910c544a3db314495b7269b7954696736d4c786d5bb8",
+      "bytes": 25881
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/业务线/客户端-付费短剧（cltplay）.md",
+      "location": "external",
+      "title": "客户端-付费短剧：指标公式与造数说明",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "2f89955ff219d987f0e8d0c59713f15bc82a104e021dda0df777c164189cc7cb",
+      "bytes": 23962
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/业务线/客户端-免费短剧（syhplay）.md",
+      "location": "external",
+      "title": "客户端-免费短剧：指标公式与造数说明",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "951d3713459ff53d1f99bb936ac7682e5f73207359a9f81aa203ed7d6d191a3f",
+      "bytes": 19521
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/业务线/新媒体-免费小说（cpsfree）.md",
+      "location": "external",
+      "title": "新媒体-免费小说：指标公式与造数说明",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "dd859c0ae9185b6d022a559626cb82f86746f243e6fa00d2347cd908dc853393",
+      "bytes": 7588
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/业务线/新媒体-免费短剧（cpsvideomf）.md",
+      "location": "external",
+      "title": "新媒体-免费短剧：指标公式与造数说明",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "5a83d379f00c4ac1d80c2e6b690fed44b313c2befeb42a3ea786e2fcd6eb6a81",
+      "bytes": 19566
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/业务线/新媒体-短剧（xmtplay）.md",
+      "location": "external",
+      "title": "新媒体-短剧：指标公式与造数说明",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "22015e1fbfde0488060f69f833a20c4612bcd403a89e37e0ea8ea577eab99ca1",
+      "bytes": 24736
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/业务线/新媒体-短篇（cpsshort）.md",
+      "location": "external",
+      "title": "新媒体-短篇：指标公式与造数说明",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "ec201f121590868d0faf8ae91b70af4ca0cfa48658d2222efba95d92f409ab4e",
+      "bytes": 3659
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/单书剧数据筛选-造数规则.md",
+      "location": "external",
+      "title": "单书/剧数据筛选：通用造数规则",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "2989be332db0b57e437bdb9df7ff40aa415b40d9aaaac14b8fa4ec91c328bba9",
+      "bytes": 5834
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/knowledge/规则范围过滤-造数约束.md",
+      "location": "external",
+      "title": "规则范围过滤：通用造数约束",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "e0e596cfc75e3b1d238e63bbd7c8080a0920d3a29ec86da64a6314c1b91547ef",
+      "bytes": 6904
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/SKILL.md",
+      "location": "external",
+      "title": "广告管控知识库",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "166f234771f1ce35f7a959b5a60b1e985f609a58a853b387a4b2c66adcf92087",
+      "bytes": 6898
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-result-validation/SKILL.md",
+      "location": "external",
+      "title": "广告管控结果校验",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "1de74c1629c6c0f8c3bffc935608ff599c833961c9d9253a00357fe5e920ae89",
+      "bytes": 3283
+    },
+    {
+      "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-seed-data/SKILL.md",
+      "location": "external",
+      "title": "广告管控测试数据准备",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "97f26c135fbe5cff2a27332fc904a02d4a4ce5467236488ad190bcc870b50b56",
+      "bytes": 4371
+    },
+    {
+      "file": "D:/Project/ad_control_skill/configs/knowledge/frontend-metric-matrix/cltmain.json",
+      "location": "external",
+      "title": "cltmain.json",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "e8f263e430788da88ed1a7d3dfcf43dc8395b4ce18d43b3464c95f08f87d8426",
+      "bytes": 195496
+    },
+    {
+      "file": "D:/Project/ad_control_skill/configs/knowledge/frontend-metric-matrix/cltplay.json",
+      "location": "external",
+      "title": "cltplay.json",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "5416ed73b5aa83ee749dc87313faed57edbc6032408cb19b324c27dcdf77baa4",
+      "bytes": 44828
+    },
+    {
+      "file": "D:/Project/ad_control_skill/configs/knowledge/frontend-metric-matrix/cpsdy.json",
+      "location": "external",
+      "title": "cpsdy.json",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "6dc114a9550a5b022301c5542d88c4a0a307c6e07d69229da226a478b465402e",
+      "bytes": 23585
+    },
+    {
+      "file": "D:/Project/ad_control_skill/configs/knowledge/frontend-metric-matrix/cpsdyfree.json",
+      "location": "external",
+      "title": "cpsdyfree.json",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "7484d791b4c94e194befa8002e2a25d581d2a281ce96db8e47182530905f3308",
+      "bytes": 26478
+    },
+    {
+      "file": "D:/Project/ad_control_skill/configs/knowledge/frontend-metric-matrix/cpsfree.json",
+      "location": "external",
+      "title": "cpsfree.json",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "f384b591563b443cfaa30e10badda77e765a6bd75e453d1837f8c6ef093d6a15",
+      "bytes": 12031
+    },
+    {
+      "file": "D:/Project/ad_control_skill/configs/knowledge/frontend-metric-matrix/cpsshort.json",
+      "location": "external",
+      "title": "cpsshort.json",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "36ae99179bed140d69f4eedbaf97dd8c05d8203be5ea7bb606dddeba080cdaac",
+      "bytes": 3971
+    },
+    {
+      "file": "D:/Project/ad_control_skill/configs/knowledge/frontend-metric-matrix/cpsvideomf.json",
+      "location": "external",
+      "title": "cpsvideomf.json",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "b997b3f16e2ff0abd3be24e9e878d9f5e269813fc99cf7db84070227c1096af4",
+      "bytes": 35455
+    },
+    {
+      "file": "D:/Project/ad_control_skill/configs/knowledge/frontend-metric-matrix/syhplay.json",
+      "location": "external",
+      "title": "syhplay.json",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "8c57cadc2cce51796b7ca8eccc00c32bf83f18d755b36cab13bc9604733757c3",
+      "bytes": 136752
+    },
+    {
+      "file": "D:/Project/ad_control_skill/configs/knowledge/frontend-metric-matrix/xmtplay.json",
+      "location": "external",
+      "title": "xmtplay.json",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "76bdecaa7e8ffeaee362f2855f67c8e15da1607a53670df14e9c2e1a09e13e86",
+      "bytes": 246700
+    },
+    {
+      "file": "D:/Project/ad_control_skill/docs/knowledge-catalog.md",
+      "location": "external",
+      "title": "授权知识目录契约",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "dbc071681a67a5d2abd65270e93f957220646a7e096ece20b6a7d23b9b4474f6",
+      "bytes": 4369
+    },
+    {
+      "file": "D:/Project/ad_control_skill/docs/safety-contract.md",
+      "location": "external",
+      "title": "广告管控 Skill 共享安全契约",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "a2ffa108ea7824d50156775c4d1c12495b8fdf3db5023e242168c475de4fdbde",
+      "bytes": 3515
+    },
+    {
+      "file": "D:/Project/ad_control_skill/docs/workflow-artifact-contract.md",
+      "location": "external",
+      "title": "端到端状态机与 Artifact 契约",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "d5834da32efe59b87cdcdcdd5ba38d2236d3835eeda6e0cc60067cd0cbe0e0e8",
+      "bytes": 4378
+    },
+    {
+      "file": "D:/Project/ad_control_skill/README.md",
+      "location": "external",
+      "title": "广告管控 Skill",
+      "category": "control-bytedance",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "cbc8067069fae10961534e2cee08e236c988e181b591c4e38df2fcd00e106478",
+      "bytes": 12875
+    },
+    {
+      "file": "docs/business-knowledge/account-classification/账户分类-客户端付费短剧-知识整理.md",
+      "location": "workspace",
+      "title": "账户分类 · 客户端-付费短剧",
+      "category": "other",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "8ef385202647b77d1df56420594d191e8d7556684d8038b07ebb39b1eae17aa6",
+      "bytes": 12665
+    },
+    {
+      "file": "docs/business-knowledge/account-classification/账户分类-客户端免费短剧-知识整理.md",
+      "location": "workspace",
+      "title": "账户分类 · 客户端-免费短剧",
+      "category": "other",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "8800e00f20ff54572b2427d1114818668ccaff1d9dd1ad00aedd325ba11e0930",
+      "bytes": 11252
+    },
+    {
+      "file": "docs/business-knowledge/architecture.md",
+      "location": "workspace",
+      "title": "智投业务知识组织与测试使用方式",
+      "category": "other-unclassified",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "a9170500ac419028113f1d22817693fc3b3df773dac4b1ebc93d6991615ff9a5",
+      "bytes": 4377
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation/client-paid-novel.md",
+      "location": "workspace",
+      "title": "客户端付费小说批创",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "9f9224c362452d90a7fb960729b9b5c87f06a9620a67fab0040ce72fc8f84cfe",
+      "bytes": 3221
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation/execution-experience.md",
+      "location": "workspace",
+      "title": "批创用例执行经验",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "ad1ac23a219fafe40cffc9df9643339d6339c5cb82b491585f3596f66bdfca97",
+      "bytes": 8248,
+      "updated_on": "2026-10-20"
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation/r3-material-boost.md",
+      "location": "workspace",
+      "title": "R3素材起量",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "2543b7f8456958def44adf06baca82d1314dbf5501cca774e3ce6ca5f7591cf8",
+      "bytes": 1727
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation/README.md",
+      "location": "workspace",
+      "title": "批创业务知识",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "6b528cb9c873ee3de124f14aa5f2eb3cd19af561a48a9634453c36ee74046dab",
+      "bytes": 2793,
+      "updated_on": "2026-10-20"
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation/std-auto-material-selection/backend-analysis.md",
+      "location": "workspace",
+      "title": "头条智擎版 std_auto 自动投放：后端素材圈选规则分析",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "2f9ceba980441ed8bb0c27949e0236b185b150b12a5c3df1a1089aa1a8356da6",
+      "bytes": 21011
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation/std-auto-material-selection/frontend-analysis.md",
+      "location": "workspace",
+      "title": "头条智擎 std_auto 素材圈选：当前前端源码分析",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "7454d3f58d5af41e0bce2e47f61a2fc732897315b506aed85a735f6043735f2d",
+      "bytes": 23976
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation/std-auto-material-selection-testing.md",
+      "location": "workspace",
+      "title": "头条智擎版素材圈选：测试执行经验",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "6928eaaa98be8f45fcaf67a4127780e3193bd0cf3fab15ab4015b9b9f9209117",
+      "bytes": 6919
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation/std-auto-material-selection.md",
+      "location": "workspace",
+      "title": "头条智擎版自动化投放：素材圈选规则与测试知识",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "0c8f700dc1a787760719652619935fa63489225d067de78f9936c8f18a792394",
+      "bytes": 21442
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation-testing.md",
+      "location": "workspace",
+      "title": "批创业务测试知识",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "61fdd98bd757846b56c687cd011061435c3582b5abe59775e7f88da50ec6d0e9",
+      "bytes": 6477
+    },
+    {
+      "file": "docs/business-knowledge/control/bytedance/business-lines.md",
+      "location": "workspace",
+      "title": "字节广告管控：业务线与知识查询",
+      "category": "control-bytedance",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "6f698a9adc8d0be21a92a19aec56d0694e2ff1eabd86ba038fb0d1004866f849",
+      "bytes": 3591
+    },
+    {
+      "file": "docs/business-knowledge/control/bytedance/README.md",
+      "location": "workspace",
+      "title": "字节广告管控",
+      "category": "control-bytedance",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "8373a28aef9fc1577f54fbf0798a9cfc38817de29a7b80b9a3747ff076c85865",
+      "bytes": 2807
+    },
+    {
+      "file": "docs/business-knowledge/control/bytedance/seed-preparation.md",
+      "location": "workspace",
+      "title": "字节广告管控：造数与验收方法",
+      "category": "control-bytedance",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "e2a46ff8a33ff964edf027a4dd738c47c9f72b809ccc23303f1af95e4c5237e2",
+      "bytes": 5959
+    },
+    {
+      "file": "docs/business-knowledge/control/bytedance/source-status.json",
+      "location": "workspace",
+      "title": "source-status.json",
+      "category": "control-bytedance",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "5053a24029c4368db31cd5db8623a82d33f03e042b537e2b9a81fa503c071d38",
+      "bytes": 645
+    },
+    {
+      "file": "docs/business-knowledge/control/README.md",
+      "location": "workspace",
+      "title": "管控业务知识",
+      "category": "control-bytedance",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "1fc06ec884444db40ca417f2d31ed8905d700eabf9c3b0fae88f424036001316",
+      "bytes": 929
+    },
+    {
+      "file": "docs/business-knowledge/dashboards/bytedance/client-dashboard-age.md",
+      "location": "workspace",
+      "title": "客户端付费短剧：新老剧分类",
+      "category": "dashboards",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "34893e3fce83a7772845502d570db4f944e04246d582bd6cd5264312c4680176",
+      "bytes": 1301
+    },
+    {
+      "file": "docs/business-knowledge/dashboards/bytedance/process-management.md",
+      "location": "workspace",
+      "title": "字节渠道投放过程管理",
+      "category": "dashboards",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "90424bc536b482fc83b07e6777b3778b626268702f5dcf375d7f1548cae981d0",
+      "bytes": 2696
+    },
+    {
+      "file": "docs/business-knowledge/dashboards/bytedance/README.md",
+      "location": "workspace",
+      "title": "头条／字节数据看板知识",
+      "category": "dashboards",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "ff0c38fa64f8e7d73131848254ef143dd3a9fd068b39799b489191db6da52e32",
+      "bytes": 1170
+    },
+    {
+      "file": "docs/business-knowledge/dashboards/bytedance/top-drama.md",
+      "location": "workspace",
+      "title": "盯盘管理者消耗TOP10",
+      "category": "dashboards",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "667e8ba8803efce0ae57fe57c0510a57604195de5f7a9579a58ef6803be42867",
+      "bytes": 3139
+    },
+    {
+      "file": "docs/business-knowledge/dashboards/README.md",
+      "location": "workspace",
+      "title": "数据看板业务知识",
+      "category": "dashboards",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "0a2817a384270e7c73891e26fab8c58a9b97f102255f3847b32c524e1b56b8ca",
+      "bytes": 2284
+    },
+    {
+      "file": "docs/business-knowledge/other/account-classification.md",
+      "location": "workspace",
+      "title": "账户分类",
+      "category": "other",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "7a14dd5038ec26d12ed14fbc10bf98435e9bfb91c95cf890deedcaf2ae8993e0",
+      "bytes": 1698
+    },
+    {
+      "file": "docs/business-knowledge/other/material-review.md",
+      "location": "workspace",
+      "title": "头条外采素材审核",
+      "category": "other",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "3ed23daee2f0ec0ca435a5a1c9abed73ea2b258368ca1ddd15c4ded0b834b537",
+      "bytes": 1497
+    },
+    {
+      "file": "docs/business-knowledge/other/README.md",
+      "location": "workspace",
+      "title": "其他业务知识",
+      "category": "other-unclassified",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "64ce8bffd310d6b1d28b38f4fa6b738ac213dafaad0deef16ea29b17b176928f",
+      "bytes": 1590,
+      "updated_on": "2026-10-20"
+    },
+    {
+      "file": "docs/business-knowledge/README.md",
+      "location": "workspace",
+      "title": "智投业务知识索引",
+      "category": "other-unclassified",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "5c7145ba7f7af12dca1326d3948820ba25770878447bb2b984223d0cea42b703",
+      "bytes": 3504,
+      "updated_on": "2026-10-20"
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/age-status-execution-20261019.md",
+      "location": "workspace",
+      "title": "新老剧与项目状态执行记录",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "7a15df2d7038365f941817e321d6f2c73b2eebeac86678a375e6492fa02f7173",
+      "bytes": 14336
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/full-execution-20261019.md",
+      "location": "workspace",
+      "title": "客户端看板需求：全量102条执行汇总",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "6f6ddb42da168644e9b35bb5d1b39114f738240fb35b03b5eef9594ca15f4d37",
+      "bytes": 20323
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/main-case-execution-20261019.md",
+      "location": "workspace",
+      "title": "主用例执行记录",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "9b75e9db79660d44865b05927f039a24eecf82cc394a524ebb11da146f731161",
+      "bytes": 919
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/main-case-retry-20261019.md",
+      "location": "workspace",
+      "title": "主用例重新进入后执行",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "05ab903cc5c5c154745c40c39f64d3c568661f174f0e9d799aafdb6e5e7539d7",
+      "bytes": 1149
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/requirement-analysis.md",
+      "location": "workspace",
+      "title": "需求分析",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "68f85b42fedb595523514e62d8835a66ba26a28eced89c9cce33ae5d5ed4f318",
+      "bytes": 2959
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/requirement.md",
+      "location": "workspace",
+      "title": "客户端业务线看板需求",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "6c885bd4f9b4e7b3263062032366d8d2cd4cf71b0bdeb4ae4230ecc388f80c24",
+      "bytes": 1631
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/rule-catalog.json",
+      "location": "workspace",
+      "title": "rule-catalog.json",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "5ed721d7fe1fe05ab7ac5dc5d2e494607a6f44274df0302e23c4ffd3d0c856a7",
+      "bytes": 3646
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/status-filter-source-diagnosis-20261019.md",
+      "location": "workspace",
+      "title": "广告看板项目状态筛选源码定位",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "b23c201ff5321a1614b8d8570d865cc0ecbc9394fd0ec82f2dd23368ef9ead45",
+      "bytes": 2808
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/status-other-view-defects-20261019.md",
+      "location": "workspace",
+      "title": "广告看板项目状态筛选失败记录",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "716721ff5d5ca34316ffda93985074e8f8f9ec1b29468199a44d4625d1c39a84",
+      "bytes": 1616
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/test-cases.md",
+      "location": "workspace",
+      "title": "客户端业务线看板需求：测试用例",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "73a323d001ca9a356d680b9ffd6ce291ea04553bc9f8dfd2c99e85159aa58ffb",
+      "bytes": 111069
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/test-preparation.md",
+      "location": "workspace",
+      "title": "测试准备",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "1e238dc67dd743b010a5ea16531ec4341716f6b2853adbe122c02f1f1e86fe88",
+      "bytes": 3649
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/user-confirmations.md",
+      "location": "workspace",
+      "title": "用户确认",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "17bdca6ff2ea9777504a4ed0e9f288f8084af70c8f18be2ff49f3a6ae35f4a93",
+      "bytes": 1238
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/version-defects-20261019.md",
+      "location": "workspace",
+      "title": "字节投放版本：确认的问题",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "e5e731dd0ddeda67d88e47a5ef6a68e70c520459218baded9326cdaa708d1b6a",
+      "bytes": 880
+    },
+    {
+      "file": "docs/requirements/client-dashboard-1166882899001025722/version-execution-20261019.md",
+      "location": "workspace",
+      "title": "字节投放版本用例执行",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "b64e5ab87aa983f0b2f1ef4cb7cd6953745728fc5f037611e9071271669c5a1b",
+      "bytes": 8496
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/ad-config-page-execution-20261019.md",
+      "location": "workspace",
+      "title": "广告配置页面用例执行",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "a07444b7071625a97955ba0071994da97c37de7481315ef012b4126424e4193d",
+      "bytes": 3738
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/aigc-execution-20261015.md",
+      "location": "workspace",
+      "title": "AIGC开关绑定及执行记录",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "014679024c808834eb96d1459f4eb04c02511f84d95f911441c31294f87e272c",
+      "bytes": 4268
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/android-config-anchor-comparison.md",
+      "location": "workspace",
+      "title": "安卓广告配置与出价策略：原生锚点问题核对",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "79cd0ec006264175885b7bbdedf93bb2e97254072a57ef6892547af201ef1570",
+      "bytes": 3103
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/case-review.md",
+      "location": "workspace",
+      "title": "31 条用例 AI 初审（2026-10-13）",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "eea273db707fd6b8f51bdca0947784adf28c321ae35e11af0e4b6b104c0e16ff",
+      "bytes": 4836
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/core-26-execution-20261016.md",
+      "location": "workspace",
+      "title": "客户端付费小说26条核心用例：绑定与执行",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "ea2af9d37c8d01ffe4839e4474f98110a1d8377651235a45a68170f003e72664",
+      "bytes": 10109
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/core-26-execution-inventory.md",
+      "location": "workspace",
+      "title": "小说业务线：26条核心用例执行清单",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "aa2906e15844601e6d94a1d2c13ac63b3898cf346eefb2db17fe5aa698565265",
+      "bytes": 10259
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/creation-main-flow-execution-20261013.md",
+      "location": "workspace",
+      "title": "NOVEL-RULE-CREATION-MAIN-FLOW 单次执行记录",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "cea9a7ccffc8299496ac4c3df8a5fad6c5ebc16169c29f28f41d1e80a9aef962",
+      "bytes": 1784
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/effective-one-rerun-20261019.md",
+      "location": "workspace",
+      "title": "固定有效数量两条用例重测",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "c7a83509eeb3bdd446d6800d6562b397c9aa37d377855dfe9c4a25cfa12f1412",
+      "bytes": 1457
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/effective-one-retest-20261019.md",
+      "location": "workspace",
+      "title": "有效数量固定为1：两条用例重测",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "26124c1561f3229825601730c7c98e558735f18abd8d663a3a864e60ce688b50",
+      "bytes": 856
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/image-analysis.md",
+      "location": "workspace",
+      "title": "图片证据与用例映射",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "b2d11f8360b2e3209b9e5d736013ecae6d91b49e94bf947cf0ee5d2e0c00466c",
+      "bytes": 3438
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/max-conversion-budget-100-execution.md",
+      "location": "workspace",
+      "title": "最大转化预算100元执行记录",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "f608d7c9a79215b0a8fd3c4ab788e53b6fe81cb089b7d2c43fedcaf24e03f771",
+      "bytes": 2990
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/max-conversion-budget-300-execution.md",
+      "location": "workspace",
+      "title": "最大转化预算300元重新执行",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "005b201520e925e1b04da85f601b6f0adbab1a7c51ea867313e4c5fd9387ea48",
+      "bytes": 2943
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/max-conversion-budget-300-rerun-preserved-20261015.md",
+      "location": "workspace",
+      "title": "最大转化300元重跑：保留现场",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "f45f53e0d9934c990a37c0fd31bd69aa26d3f453052e1ecc394570211588ccbb",
+      "bytes": 3902
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/max-conversion-budget-300-resubmit-20261016.md",
+      "location": "workspace",
+      "title": "300元配置再次提交：2026-10-16",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "0aecd0a2b59b6e7fc61f67d26bd49b1af323ef13bd4591f848e96e30baf4ef5a",
+      "bytes": 3706
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/max-daily-budget-300-rebind-20261016.md",
+      "location": "workspace",
+      "title": "最大转化日预算300元：重新绑定并执行",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "92418cb184ef5974fe6156c7cbdfa68a6f0a899c4ad59428a22ada66f5799fc8",
+      "bytes": 3058
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/normal-product-recheck-20261016.md",
+      "location": "workspace",
+      "title": "常规商品库重新绑定执行",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "f085fd66169493c847e8d34dc478c749f36774907eab2e94348f9e2ae3623df7",
+      "bytes": 801
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/novel-rule-031-execution.md",
+      "location": "workspace",
+      "title": "NOVEL-RULE-031 绑定与执行记录（2026-10-13）",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "d7eedaa3ff04b3d5f2e48322b90047b7a85aa69929ecc628d5f99b6d4ab92a3b",
+      "bytes": 4169
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/quantity-after-sync-execution-20261018.md",
+      "location": "workspace",
+      "title": "数量专项：同步账户后复测",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "959d6b628888ee9ccc7f50c15e140c49b787ecffbebe20cb144b3c882a45b516",
+      "bytes": 3917
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/quantity-execution-20261016.md",
+      "location": "workspace",
+      "title": "客户端付费小说数量专项执行记录",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "4a6fb1f995978a2b25ba975a443c827159683d3cc6f8db2e51c04c4b6aefd61e",
+      "bytes": 2604
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/quantity-execution-20261018.md",
+      "location": "workspace",
+      "title": "客户端付费小说数量专项重跑",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "12bd31b589cefe2e67938c4b7786aafb54559d564b3ec18cc3bc4944f63c7202",
+      "bytes": 4588
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/quantity-full-min-execution-20261018.md",
+      "location": "workspace",
+      "title": "数量用例重新执行记录",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "3a3e24cc4b105c9af52e7f32c5cfed754626400348e418ec7c460aeb5d6fe6cb",
+      "bytes": 3452
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/quantity-min-reassessment-20261018.md",
+      "location": "workspace",
+      "title": "账号最小值规则复核",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "fdcea4ec7a3e4e5543161f6e6282c94f144cd5961467d7a1f997facc5f38b7b2",
+      "bytes": 3306
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/quantity-rules-20261016.md",
+      "location": "workspace",
+      "title": "发起广告数量规则更正",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "2775ee23e1d37b05ad365faa1c91454788a00146b7466877ae51e338461c97bc",
+      "bytes": 3140
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/quantity-test-cases-20261016.md",
+      "location": "workspace",
+      "title": "发起广告数量专项用例",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "bacf8263499f2334d699681745ca41681bbca6293b5e1ed52be841e71fdb421d",
+      "bytes": 3679
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/README.md",
+      "location": "workspace",
+      "title": "客户端-付费小说需求与测试设计（V4）",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "b6034950911ed5c57907f2f3181fe01b017544553284817d7cac6f9ea985406e",
+      "bytes": 2201
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/regeneration-v3.md",
+      "location": "workspace",
+      "title": "付费小说V3重新生成记录",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "f5502bae49471325bbf2a2d82901959f435c7b0ce00da4932024ae7c9c12a423",
+      "bytes": 1651
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/regeneration-v4.md",
+      "location": "workspace",
+      "title": "V4重新生成记录",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "87daed387f7005fa204960a9c505f4e39688014d9dd10b1afa4191d5a9524fdd",
+      "bytes": 1099
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/requirement-summary.md",
+      "location": "workspace",
+      "title": "客户端-付费小说需求整理",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "fc3c235d833f3b3db5483bf7a196285c7dd79612881da24607fc1a97a0bd8159",
+      "bytes": 5189
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/requirement.md",
+      "location": "workspace",
+      "title": "客户端付费小说半自动投放需求",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "65b51f0e64ebe1e626aeb07872f623cb1ce0b64dac3bafb394861769f4544912",
+      "bytes": 13027
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/rule-catalog.json",
+      "location": "workspace",
+      "title": "rule-catalog.json",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "17633ff40d32c67fc69f965959d447817bf284b87ea050b27a98bde242c579bb",
+      "bytes": 83667
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/stable-budget-execution-20261016.md",
+      "location": "workspace",
+      "title": "稳定成本预算：动作绑定与执行",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "5946acd76b2726dfe88c71b91a47b51b14a935d7cca3b5926ccce392ee2208b6",
+      "bytes": 4201
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/test-cases-v4.md",
+      "location": "workspace",
+      "title": "客户端付费小说批创V4测试清单",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "94fd01656a6c042471df7bb7777c6a76836d4736f0ed42ab374face18266c07c",
+      "bytes": 23679
+    },
+    {
+      "file": "docs/requirements/client-paid-novel-20261012/test-preparation.md",
+      "location": "workspace",
+      "title": "付费小说V4测试准备",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "1005642d3d2840e89b3d181d7b7bdc8b5c3406fa2b17be7441be3e268bf8cd47",
+      "bytes": 4525
+    },
+    {
+      "file": "docs/requirements/dingtalk-fetch-diagnosis-20261015.md",
+      "location": "workspace",
+      "title": "钉钉文档获取失败诊断",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "e4ae0018882b7f7cfa718ed512622779f5bc9b2a91967ce281030244590e1314",
+      "bytes": 2636
+    },
+    {
+      "file": "docs/requirements/dingtalk-fetch-fix-20261015.md",
+      "location": "workspace",
+      "title": "钉钉文档读取修复记录",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "f7d54e77061d26a412affd746709b1f82f13dadf58df0bfd86a4c9493fc69348",
+      "bytes": 1842
+    },
+    {
+      "file": "docs/requirements/external-material-review-20261014/analysis.md",
+      "location": "workspace",
+      "title": "本轮需求分析",
+      "category": "other",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "cc5d97c7b924741d4cb8298ac9aef7af11678b1f06ac488be21ccd3650284490",
+      "bytes": 733
+    },
+    {
+      "file": "docs/requirements/external-material-review-20261014/execution.md",
+      "location": "workspace",
+      "title": "外采素材审核：重新生成与执行报告",
+      "category": "other",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "fd92cb40bc0fa1ebcc22dc7402f0d4c8b48e92a825db2bdaf1aa21f197167047",
+      "bytes": 6524
+    },
+    {
+      "file": "docs/requirements/external-material-review-20261014/requirement.md",
+      "location": "workspace",
+      "title": "头条外采素材自动分配审核人",
+      "category": "other",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "fddcf44bd0795aa6555f179fe2de63bd4042a99039116d34a98152edd8af296b",
+      "bytes": 2553
+    },
+    {
+      "file": "docs/requirements/external-material-review-20261014/rule-catalog.json",
+      "location": "workspace",
+      "title": "rule-catalog.json",
+      "category": "other",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "d98123939872ac245b59d433f572e18ef561a5285fd3a972bdc4c30ef3ad1f25",
+      "bytes": 29508
+    },
+    {
+      "file": "docs/requirements/gdt-subject-bid-limit-1166882899001025483/analysis.md",
+      "location": "workspace",
+      "title": "广点通主体维度出价限制：需求分析",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "5e851aca1b9b9c8d9be3d4bef95fc3df1adc80c8395b3170a1202df157df8a4d",
+      "bytes": 7190
+    },
+    {
+      "file": "docs/requirements/gdt-subject-bid-limit-1166882899001025483/coverage.md",
+      "location": "workspace",
+      "title": "规则覆盖映射",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "180333fe8de7f991c0bf8bb5b9beb46a96ecda1d0eea752e3c35ac3ccb445e4c",
+      "bytes": 7846
+    },
+    {
+      "file": "docs/requirements/gdt-subject-bid-limit-1166882899001025483/README.md",
+      "location": "workspace",
+      "title": "广点通主体维度出价限制",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "15e41576ce7e8ad90f9332390c22cbf63cd0de160eef67524243de3f89a027da",
+      "bytes": 829
+    },
+    {
+      "file": "docs/requirements/gdt-subject-bid-limit-1166882899001025483/requirement.md",
+      "location": "workspace",
+      "title": "关联钉钉需求文档",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "698d14ea6f2c6fd3c8a35653085d9b20e988a72897f211bd06cb07a719f33e26",
+      "bytes": 3959
+    },
+    {
+      "file": "docs/requirements/gdt-subject-bid-limit-1166882899001025483/rule-catalog.json",
+      "location": "workspace",
+      "title": "rule-catalog.json",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "9e33b52319e9cd81f0282579afab27c1e085e8f303b7725676bd17edaa0e45ec",
+      "bytes": 24075
+    },
+    {
+      "file": "docs/requirements/gdt-subject-bid-limit-1166882899001025483/test-cases.md",
+      "location": "workspace",
+      "title": "广点通主体维度出价限制：测试用例",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "7f86814be0a0af8e2f4cde8b71312be212ec4d7d25ccc28d0199ddea39f8b174",
+      "bytes": 64621
+    },
+    {
+      "file": "docs/requirements/gdt-subject-bid-limit-1166882899001025483/test-preparation.md",
+      "location": "workspace",
+      "title": "测试准备与执行取证",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "83ab9332c11d202a98b39e99377072b1f6ea25eb17a87d27a359e739adc9834c",
+      "bytes": 4501
+    },
+    {
+      "file": "docs/requirements/process-management-20261013/execution.md",
+      "location": "workspace",
+      "title": "过程管理重新生成与执行",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "9d73cff77f6901e8dc42d0d08afd3fd9aa926adba2659dd98a06e5cabc34aad4",
+      "bytes": 6615
+    },
+    {
+      "file": "docs/requirements/process-management-20261013/image-analysis.md",
+      "location": "workspace",
+      "title": "原型图片分析",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "dde21a0bd4e27fb88ee0f081d3bfe472f2c10615c7442ee73fe69592f42948ad",
+      "bytes": 1399
+    },
+    {
+      "file": "docs/requirements/process-management-20261013/requirement.md",
+      "location": "workspace",
+      "title": "关联钉钉需求文档",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "2c6cae02fe7ebd476d9de1198135d0d209c44cffbec6f2f41de0c6ba046c1281",
+      "bytes": 9347
+    },
+    {
+      "file": "docs/requirements/process-management-20261013/rule-catalog.json",
+      "location": "workspace",
+      "title": "rule-catalog.json",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "13900f507caf512e43142ae9ba3d938f4af216a5e46145aea845fa235004e3cd",
+      "bytes": 16947
+    },
+    {
+      "file": "docs/requirements/r3-material-boost-20261013/create-switch-execution.md",
+      "location": "workspace",
+      "title": "R3-BOOST-CREATE-SWITCH 绑定与执行",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "48afb16b3dc7be77f4c276e042d4f290173b88392c9ba145ea1a0951ec44d908",
+      "bytes": 1327
+    },
+    {
+      "file": "docs/requirements/r3-material-boost-20261013/image-analysis.md",
+      "location": "workspace",
+      "title": "原型图补充分析",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "e8ec80c90de1ef3fd2111361c74f14b1be5601ff579d29856c7960695f37b08a",
+      "bytes": 1305
+    },
+    {
+      "file": "docs/requirements/r3-material-boost-20261013/other-case-execution.md",
+      "location": "workspace",
+      "title": "其余 R3 素材起量用例执行结果",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "c6862b5e07719b7a86b749c34d125d2c47ecc72f577769c48c88eb0e0cca9343",
+      "bytes": 3276
+    },
+    {
+      "file": "docs/requirements/r3-material-boost-20261013/README.md",
+      "location": "workspace",
+      "title": "R3新增素材起量功能：用例草稿",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "c1e0c0c6d47c3e42c30ab54a6316cec1ea8ed6626780d7b780d61e0d1ce91196",
+      "bytes": 1951
+    },
+    {
+      "file": "docs/requirements/r3-material-boost-20261013/requirement.md",
+      "location": "workspace",
+      "title": "R3新增素材起量功能",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "6b545182997a87015e952fee0805880a2c44f6e2a41a5562abccccf6af03acfc",
+      "bytes": 1767
+    },
+    {
+      "file": "docs/requirements/r3-material-boost-20261013/rule-catalog.json",
+      "location": "workspace",
+      "title": "rule-catalog.json",
+      "category": "batch-creation",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "f617328c6bf7f9468f73503c436f016da5c860e1da0997d3e5bc91d61a743feb",
+      "bytes": 8170
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/account-dedup-decision.md",
+      "location": "workspace",
+      "title": "同账户跨投放方式计数规则",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "7c8ea2c407c2b3d630a1196003e23cfe137e9ce2bba08bec27f783e4107d5549",
+      "bytes": 538
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/account-dedup-result.md",
+      "location": "workspace",
+      "title": "同账户跨投放方式去重执行结果",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "bc335ed3c07411a08b7f7ac670611161c578f66c7ea38727e75bfdd862c2b6dd",
+      "bytes": 970
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/analysis.md",
+      "location": "workspace",
+      "title": "需求分析与待确认项",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "c3381372dd7fe21430793b24810a8d248fc1d2498d97c7f5f07a2eabd1c6af29",
+      "bytes": 2358
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/coverage-gap-review-20261015.md",
+      "location": "workspace",
+      "title": "需求重读与测试缺口分析",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "496e687dd1104e1d32cd919995cd2672344fdfe528d0467ed4419f0b6b6d6bcf",
+      "bytes": 4937
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/date-single-day-decision.md",
+      "location": "workspace",
+      "title": "日期单日筛选验收规则",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "b9a874687a809ed5d15655a4ae77ba2b8d5a156247768c028d9a7fb4b0e4d838",
+      "bytes": 304
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/delivery-multiselect-decision.md",
+      "location": "workspace",
+      "title": "筛选验收规则",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "f3c0269453e253911429a4890ff6cbac454314c5d4cfe2cc4ff0ddb9439e038f",
+      "bytes": 588
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/effectiveness-scope-decision.md",
+      "location": "workspace",
+      "title": "新建有效率验收范围",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "c0109212070e54393b93da1fb2b62c3ee32331576c4fc0b8cd8d57b90d7a7293",
+      "bytes": 351
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/evidence-rerun-20261016.md",
+      "location": "workspace",
+      "title": "TOP三条重新执行与截图复核",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "39535f80646d77c36d78c888ae9f57844da30dc352cc104a33e96a9757efdc54",
+      "bytes": 944
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/execution.md",
+      "location": "workspace",
+      "title": "TOP短剧绑定与执行报告",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "7457498b9f1b38e15f8bcc4e4c2fcea2837273d91333f5d25f6c7fa708a38b6f",
+      "bytes": 16205
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/filter-metrics-decision-1792051572631.md",
+      "location": "workspace",
+      "title": "筛选后全部数值指标验证",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "12908de0a4a06853966466b4083f8f89dd82624138ee5759eb0441ba857fc9da",
+      "bytes": 541
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/filter-metrics-decision-1792051734177.md",
+      "location": "workspace",
+      "title": "筛选后全部数值指标验证",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "12908de0a4a06853966466b4083f8f89dd82624138ee5759eb0441ba857fc9da",
+      "bytes": 541
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/filter-metrics-decision-1792051978756.md",
+      "location": "workspace",
+      "title": "筛选后全部数值指标验证",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "12908de0a4a06853966466b4083f8f89dd82624138ee5759eb0441ba857fc9da",
+      "bytes": 541
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/filter-metrics-result.md",
+      "location": "workspace",
+      "title": "筛选后指标验证结果",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "5b7c8c28406f7997f150d0105fe0ee81f0dfe0ebd88a6f616f35149e7cc37816",
+      "bytes": 1252
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/filter-scope-decision.md",
+      "location": "workspace",
+      "title": "筛选验收规则",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "2175baf2f44bcc25ec66994e9bd244f72ab1dbba113192ef1b0483a65c3f75ec",
+      "bytes": 558
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/filter-scope-result.md",
+      "location": "workspace",
+      "title": "筛选复核结果",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "b3f569e5bf65cbd1943d0964423c898493fc01728fd1ceeeae36b7aae5a75b7b",
+      "bytes": 1492
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/findings.md",
+      "location": "workspace",
+      "title": "本轮发现",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "1e26984d28221cd2c1901d50327b9679526d983d340250cab6d665d76a22cdf7",
+      "bytes": 2224
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/high-gap-execution-scope.md",
+      "location": "workspace",
+      "title": "高优先级筛选补测",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "ed6e69f98b1bf4498b5b900d09ac3c0d7753eb22444a8fb57f7ef3a7c0ff5744",
+      "bytes": 323
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/module-position-name-scope.md",
+      "location": "workspace",
+      "title": "模块位置与名称验收范围",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "d3e8ab87cf6d1b13bc5eb564599cdc42034773e492a942f2a2d0d82b9d2153e7",
+      "bytes": 256
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/permission-intersection-decision.md",
+      "location": "workspace",
+      "title": "第3点业务线权限交集补充",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "a1ffa19756f824d71f2e60ad1bf4672db0b98c67284ce19e95afb496f77cc319",
+      "bytes": 434
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/prototype-scope-decision.md",
+      "location": "workspace",
+      "title": "TOPDRAMA-PROTOTYPE-SCOPE 验收依据",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "47d284221bcbf7e23fec9678674bc36d0d1627b9470f1609499e466c4b29d39f",
+      "bytes": 400
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/requirement.md",
+      "location": "workspace",
+      "title": "基础数据-盯盘管理者页面新增TOP短剧模块",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "ab3908eb1bd1c9d1cdc152b69922b5d16729fdd6b298e64d9079448095244a22",
+      "bytes": 2085
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/roi-change-20261016.md",
+      "location": "workspace",
+      "title": "2026-10-16补充：数据透视表新媒体免费短剧ROI",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "f92c416c334531df51b49262bc6806e0893c78b8005a86b069c6ac74cf9381fb",
+      "bytes": 3229
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/roi-change-execution-20261016.md",
+      "location": "workspace",
+      "title": "数据透视表ROI变更：绑定执行结果",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "bfd8a6add53a3b44c0f712a71e798fcbb0b06497ba6cb73603dec16e50c6f406",
+      "bytes": 4280
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/roi-scope-decision.md",
+      "location": "workspace",
+      "title": "四条ROI用例的验证范围",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "069b795724b47eff76e1780f0bf079a3a9123210013ee8e8564e671320b6d361",
+      "bytes": 573
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/rule-catalog-text-priority.json",
+      "location": "workspace",
+      "title": "rule-catalog-text-priority.json",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "e9cf11de4e7ec6476786d49cb6610bd7811a44ecedd039f27a51d96a1c612681",
+      "bytes": 2096
+    },
+    {
+      "file": "docs/requirements/top-drama-1166882899001025662/rule-catalog.json",
+      "location": "workspace",
+      "title": "rule-catalog.json",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "0dd56d327be08532d4524c25170bf108cedaec0b1d13125ab5b486a2c804a64b",
+      "bytes": 40048
+    },
+    {
+      "file": "docs/runtime/drama-confirmed-rules.md",
+      "location": "workspace",
+      "title": "用户确认的业务口径",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "6b21cc75c8862c292021f8fba18397458bde948d7f20d8438b5d058b0dfd0c82",
+      "bytes": 1154
+    },
+    {
+      "file": "docs/runtime/drama-standard-task.md",
+      "location": "workspace",
+      "title": "过程管理标准任务自动造数",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "21c3b008b26030aa7d09a2c7394964d4522e4e7f390dc5c2c7082e88af74f356",
+      "bytes": 2435
+    },
+    {
+      "file": "projects/market-system/domains/drama/metric-baseline.js",
+      "location": "workspace",
+      "title": "metric-baseline.js",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "af27262622188dd90d1bf9f6d67c56c1d02f6cdfc24aa1c84da2062855383810",
+      "bytes": 3812
+    },
+    {
+      "file": "projects/market-system/flows/drama-report-query.json",
+      "location": "workspace",
+      "title": "drama-report-query.json",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "71235b1642e3769290847f3f18a495b4a01dcbec97839e2906f9ac9cc04512e2",
+      "bytes": 1579
+    },
+    {
+      "file": "projects/market-system/pages/drama-process-report.json",
+      "location": "workspace",
+      "title": "drama-process-report.json",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "3e48a635acde5ac8ce90987f0acc9a5ae5ca0b08e4bcb661ed82197ab0b6a97f",
+      "bytes": 713
+    },
+    {
+      "file": "projects/market-system/snapshots/browser-evidence.json",
+      "location": "workspace",
+      "title": "browser-evidence.json",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "908e2d722f48b5e5f71604c1a6249502536c7ea8bc81a6fa9e6d1f30ba8500ff",
+      "bytes": 2402
+    },
+    {
+      "file": "projects/market-system/snapshots/source-catalog.yaml",
+      "location": "workspace",
+      "title": "source-catalog.yaml",
+      "category": "other-unclassified",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "a8b321b93bc6fcdc95e7a6bc14087a881509d1484879e17ba4cae130ba3dd530",
+      "bytes": 2353679
+    },
+    {
+      "file": "D:/Project/market/market-admin/字节渠道过程管理-ad_book_needle_report-造数知识.md",
+      "location": "external",
+      "title": "字节渠道过程管理 · `ad_book_needle_report` 造数知识",
+      "category": "dashboards",
+      "kind": "source-evidence",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "12a2cb6649f25f6f0a9ed6813b459f3b289be70db462b5bba9bfeea2510f9588",
+      "bytes": 12657
+    },
+    {
+      "file": "D:/Project/agent-auto-test/docs/business-knowledge/batch-creation/new-media-short-wechat.md",
+      "location": "project",
+      "title": "new-media-short-wechat.md",
+      "category": "batch-creation",
+      "kind": "knowledge-document",
+      "review_status": "documented-with-evidence-and-limitations",
+      "sha256": "689c28d13b38982bfa94d709243e0e7e913d28d0d32e7569909cfa4e7042f10c",
+      "bytes": 7853,
+      "updated_on": "2026-10-20"
+    },
+    {
+      "file": "D:/Project/agent-auto-test/docs/business-knowledge/batch-creation/new-media-short-wechat.facts.json",
+      "location": "project",
+      "title": "new-media-short-wechat.facts.json",
+      "category": "batch-creation",
+      "kind": "structured-knowledge",
+      "review_status": "documented-with-evidence-and-limitations",
+      "sha256": "c5030cf9b57c728f702afcbd73550910f5469f607c8b44377ad6d3c43b572833",
+      "bytes": 30623,
+      "updated_on": "2026-10-20"
+    },
+    {
+      "file": "D:/Project/agent-auto-test/docs/business-knowledge/other/account-authorization-assets.md",
+      "location": "project",
+      "title": "account-authorization-assets.md",
+      "category": "other",
+      "kind": "knowledge-document",
+      "review_status": "documented-with-evidence-and-limitations",
+      "sha256": "68af5b20424a3d63c6464d959d5f546846eed468e482e41fb95eb35c090ba8b2",
+      "bytes": 3342,
+      "updated_on": "2026-10-20"
+    }
+  ],
+  "last_incremental_update": "2026-10-20"
+}

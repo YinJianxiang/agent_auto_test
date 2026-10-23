@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "pages": [
+    {
+      "page_id": "bytedance-process-report",
+      "system": "dasheng",
+      "url": "http://192.168.0.215/newdz/home#/newdz/processmanage/bytedance/kanban",
+      "route": "/newdz/home#/newdz/processmanage/bytedance/kanban",
+      "menu_path": [],
+      "controls": [],
+      "evidence": [
+        {
+          "file": "cases/bound/process-management-20261013.json",
+          "sha256": "cba89ef87e8d786eb7aa041d97974ce2e96181a9fe2431d8f890289511cf00d9"
+        },
+        {
+          "file": ".test-workbench/runs/RUN-20261014023204-50c358/run.yaml",
+          "sha256": "49d6579869d896defbf4719817e16ef44a85823155f7b7257f8fe0fa2114a1d5"
+        }
+      ]
+    }
+  ]
+}

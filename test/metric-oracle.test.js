@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { metricBaseline } = require('../projects/market-system/drama-metric-baseline');
+const { metricBaseline } = require('../projects/market-system/domains/drama/metric-baseline');
 const { assertTableRecords } = require('../tools/table-records');
 
 test('R3 oracle uses confirmed 24h income totals and rejects average of row ROIs', () => {
@@ -15,7 +15,7 @@ test('R3 oracle uses confirmed 24h income totals and rejects average of row ROIs
 });
 
 test('usage probe separates the confirmed plan denominator from the existing material denominator', () => {
-  const baseline = require('../projects/market-system/drama-metric-baseline').usageBaseline('2026-10-09');
+  const baseline = require('../projects/market-system/domains/drama/metric-baseline').usageBaseline('2026-10-09');
   const detail = baseline.rows.filter((r) => r.book_id === '41000000561' && r.user_name !== '-1');
   assert.equal(detail.length, 1, 'two people could accidentally hide the wrong AVG denominator');
   assert.equal(detail[0].user_create_needle_material_count, 6);

@@ -46,7 +46,9 @@ test('standard CLI writes a readable failure report with exact mismatch and scre
   const key=randomUUID();
   const file=path.join(ROOT,'.test-workbench','report-tests',key,'cases.json');
   writeDocument(file,{ metadata:{scope:'Local synthetic table only'},cases:[{case_id:'M',title:'金额检查',steps:['打开本地表格','校验金额'],expected:'金额等于2',actions:[
-    {action:'goto',url:'data:text/html,<table><thead><tr><th>ID</th><th>Amount</th></tr></thead><tbody><tr><td>a</td><td>1</td></tr></tbody></table>'},
+    {action:'goto',url:'data:text/html,<h1>BEFORE</h1>',screenshot:true},
+    {action:'screenshot'},
+    {action:'goto',url:'data:text/html,<table><thead><tr><th>ID</th><th>Amount</th></tr></thead><tbody><tr><td>a</td><td>1</td></tr></tbody></table>',screenshot:true},
     {action:'expect-table-records',selector:'table',keyColumns:['ID'],records:[{ID:'a',Amount:2}]}]}]});
   const task=createTestTask({schema_version:1,test_task_id:`REPORT-${key}`,title:'Local report test',status:'planned',
     case_source:{kind:'file',ref:path.relative(ROOT,file),revision:`sha256:${sha256File(file)}`},selection:{mode:'all'},environment_ref:'test-210',
@@ -58,8 +60,19 @@ test('standard CLI writes a readable failure report with exact mismatch and scre
   const report=fs.readFileSync(result.report_file,'utf8');
   assert.match(report,/本次结果：失败/);
   assert.match(report,/Amount \| 2 \| 1 \| 失败/);
-  assert.match(report,/失败位置：第 2 步/);
+  assert.match(report,/失败位置：第 4 步/);
   assert.match(report,/Local synthetic table only/);
-  assert.match(report,/\[证据 1\]/);
-  assert.equal(readDocument(run.file).results.M.attempts[0].actual.comparison.actual,'1');
+  assert.match(report,/第 1 步截图/);
+  assert.match(report,/第 4 步失败/);
+  const attempt=readDocument(run.file).results.M.attempts[0];
+  assert.equal(attempt.actual.comparison.actual,'1');
+  assert.equal(attempt.evidence.filter(ref=>ref.endsWith('.png')).length,4);
+  const diagnostic=attempt.evidence.find(ref=>ref.endsWith('.failure.json'));
+  assert.ok(diagnostic);
+  assert.equal(readDocument(path.join(ROOT,diagnostic)).url,'data:[REDACTED]');
+  assert.deepEqual(result.results[0].evidence_files,attempt.evidence);
+  assert.equal(new Set(attempt.evidence).size,5);
+  for(const ref of attempt.evidence) assert.ok(fs.existsSync(path.join(ROOT,ref)));
+  assert.notEqual(sha256File(path.join(ROOT,attempt.evidence[0])),sha256File(path.join(ROOT,attempt.evidence[2])));
+  assert.deepEqual(attempt.actual.step_evidence.map(e=>e.index),[0,1,2,3]);
 });

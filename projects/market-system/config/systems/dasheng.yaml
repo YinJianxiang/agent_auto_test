@@ -1,0 +1,45 @@
+systems:
+  dasheng:
+    label: 大圣系统
+    classifier:
+      explicit:
+        - 大圣系统
+        - 大圣投放系统
+        - 点众智投系统
+        - newdz
+      routes:
+        - /newdz(?:/|\\b)
+        - "#/?newdz(?:/|\\\\b)"
+      features:
+        - id: process-management
+          label: 投放过程管理
+          patterns:
+            - 投放过程管理
+          weight: 30
+        - id: material-production
+          label: 选剧/素材生产
+          patterns:
+            - 素材生产
+            - 选剧
+          weight: 20
+        - id: account-classification
+          label: 账户分类
+          patterns:
+            - 账户分类
+            - 账户分类管理
+          weight: 12
+        - id: delivery-automation
+          label: 自动投放
+          patterns:
+            - 自动投放
+            - 投放规则
+            - deliveryquantityconfig
+          weight: 18
+        - id: drama-report
+          label: 测剧/追剧报表
+          patterns:
+            - 测剧
+            - 追剧
+            - IAA-cbo
+            - IAP-cbo
+          weight: 16

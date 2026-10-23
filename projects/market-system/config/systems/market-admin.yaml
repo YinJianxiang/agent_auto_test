@@ -1,0 +1,33 @@
+systems:
+  market-admin:
+    label: Market Admin 旧系统
+    classifier:
+      explicit:
+        - 旧后台
+        - 点众智投平台
+        - market admin
+        - market-admin
+        - 老系统
+      routes:
+        - /market-admin(?:/|\\b)
+        - market-admin
+      features:
+        - id: menu-admin
+          label: 菜单/系统管理
+          patterns:
+            - 菜单管理
+            - 系统管理
+          weight: 18
+        - id: role-admin
+          label: 角色/权限管理
+          patterns:
+            - 角色管理
+            - 权限管理
+            - 用户管理
+          weight: 18
+        - id: organization-admin
+          label: 组织机构管理
+          patterns:
+            - 组织机构
+            - 部门管理
+          weight: 16

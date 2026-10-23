@@ -64,7 +64,10 @@ test('knowledge produces review points, not invented acceptance criteria; proven
   c.metadata.review_status = 'approved';
   c.metadata.assertion_bindings = [{ requirement_id: 'R1', action_index: 0 }];
   assert.ok(executableIssues(c).includes('business rule requires explicit assertion bindings'));
-  c.actions = [{ action: 'expect-text', selector: '#state', text: '已完成' }];
+  c.actions = [{ action: 'goto', url: '/' }, { action: 'expect-text', selector: '#state', text: '已完成' }];
+  c.metadata.assertion_bindings = [{ requirement_id: 'R1', action_index: 1 }];
+  c.metadata.context_requirements = [{ id: 'correct-page', kind: 'route', expected: '/' }];
+  c.metadata.preflight_action_count = 1;
   assert.deepEqual(executableIssues(c), []); // Structural binding only, not semantic proof.
 });
 
@@ -76,6 +79,8 @@ test('generator uses configured business mode and writes real context with trace
   const input = path.join(dir, 'input.json'), output = path.join(dir, 'output.json');
   writeDocument(input, { title: 'demo任务', acceptanceCriteria: ['重复任务不重复写入'] });
   const result = generateCaseSource(input, output, { projectConfig: catalog });
+  assert.ok(fs.existsSync(result.tableFile));
+  assert.match(fs.readFileSync(result.tableFile,'utf8'),/用例展示表/);
   const generated = readDocument(output);
   assert.equal(result.mode, 'business-knowledge-plan');
   assert.equal(generated.cases.length, 1);
@@ -83,6 +88,20 @@ test('generator uses configured business mode and writes real context with trace
   assert.ok(generated.metadata.business_plan.review_points.length > 0);
   assert.ok(!generated.cases.some((c) => /剧名|三个业务表格/.test(c.expected)));
   assert.throws(() => generateCaseSource(input, output, { projectConfig: catalog, mode: 'typo' }), /INVALID_GENERATION_MODE/);
+});
+
+test('market default generation does not load disconnected knowledge files', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'market-no-knowledge-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const input = path.join(dir, 'input.json'), output = path.join(dir, 'output.json');
+  writeDocument(input, { title: '投放过程管理', acceptanceCriteria: [{ id: 'R1', expected: '筛选后仅显示匹配记录' }] });
+  const result = generateCaseSource(input, output);
+  const generated = readDocument(output);
+  assert.equal(result.mode, 'business-knowledge-plan');
+  assert.equal(generated.metadata.business_knowledge, null);
+  assert.equal(generated.metadata.deep_knowledge, null);
+  assert.deepEqual(generated.cases[0].metadata.knowledge_evidence, []);
+  assert.equal(generated.cases.length, 1);
 });
 
 test('existing actions in a business plan do not bypass review; source steps and expectations are preserved', (t) => {

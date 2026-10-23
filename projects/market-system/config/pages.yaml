@@ -1,0 +1,7 @@
+pages:
+  process-management:
+    system: dasheng
+    route: "#/newdz/processmanage/bytedance/kanban"
+    selectors:
+      table: '[data-testid="process-table"]'
+      exportButton: '[data-testid="export-button"]'

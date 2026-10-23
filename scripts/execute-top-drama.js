@@ -1,0 +1,83 @@
+'use strict';
+const fs=require('fs'),path=require('path');
+const {readDocument,writeDocument,sha256File}=require('../tools/common');
+const {createTestTask}=require('../tools/test-task-state');const {createRun}=require('../tools/run-state');const {executeRun}=require('../tools/playwright-runner');
+const dir='docs/requirements/top-drama-1166882899001025662',work='.test-workbench/experiments/top-drama';
+const sourceFile='cases/generated/top-drama-1166882899001025662.json',source=readDocument(sourceFile),ctx=readDocument(work+'/context.json');
+const strategyContext=readDocument(work+'/strategy-context.json');
+const page=readDocument(work+'/page.json'),dict=page.calls.find(c=>c.path.endsWith('/2108')).data.data;
+const books=ctx.books,types=ctx.types,labels=['分销真人剧','自制真人剧','引入真人剧','自制漫剧','分销漫剧','引入漫剧'];
+const plines=['xmtplay','cpsvideomf','cpsdy','cpsdyfree'];const owners=dict.agentUserNameList.slice(0,2),leaders=dict.deptLeaderList.slice(0,2).map(x=>x.code);
+const forms=['R1','智擎版','R3'],dates=['2026-10-01','2026-10-02','2026-10-03','2026-10-04','2026-10-05'];
+const uiTable='.monitor-board-page .top-drama-card .el-table:visible';
+const records=[],rows=[];let counter=0;
+function row(date,book,consume,extra={}){
+ const n=counter++;const r={cdate:date,channel_code:'${FIXTURE:row}',account:'TOP_TEST_'+n,pline_form:plines[0],agent_user_name:owners[0],dept_leader:leaders[0],book_id:book,drama_type:1,ad_form:'R1',delivery_way:'常规投放',bid_type:'稳定成本',plan_num:2,n_plan_num:10,n_valid_plan_num:3,consume,n_total_income:consume/2,micro_game_0d_ltv:0,n_recharge_discount:consume/2,...extra};rows.push(r);return r;
+}
+for(let i=0;i<12;i++)records.push(row(dates[0],books[i],(12-i)*100,{drama_type:types[i%6],pline_form:plines[i%4],ad_form:forms[i%3],agent_user_name:owners[i%2],dept_leader:leaders[i%2],delivery_way:i%2?'自动订阅':'常规投放',bid_type:i%2?'最大转化投放':'稳定成本'}));
+row(dates[1],books[0],400,{ad_form:'R1'});row(dates[1],books[0],300,{ad_form:'智擎版'});row(dates[1],books[0],200,{ad_form:'R3'});row(dates[1],books[1],800);
+for(let i=2;i<12;i++)row(dates[1],books[i],(12-i)*50);
+row(dates[2],books[0],100,{ad_form:'R1',plan_num:2,n_plan_num:2,n_valid_plan_num:1});
+row(dates[2],books[0],200,{ad_form:'智擎版',plan_num:3,n_plan_num:3,n_valid_plan_num:1});
+row(dates[2],books[0],300,{ad_form:'R3',plan_num:4,n_plan_num:4,n_valid_plan_num:1});
+row(dates[2],books[1],100,{n_total_income:50,n_recharge_discount:50});row(dates[2],books[1],300,{ad_form:'智擎版',n_total_income:90,n_recharge_discount:90});
+const incomes=[120,80,150,100];for(let i=0;i<4;i++)row(dates[3],books[0],250,{pline_form:plines[i],n_total_income:incomes[i],n_recharge_discount:i%2?0:incomes[i],micro_game_0d_ltv:i%2?incomes[i]:0});
+row(dates[4],books[0],0,{plan_num:0,n_plan_num:0,n_valid_plan_num:0,n_total_income:0});
+for(const r of rows)r.bid_strategy_id=r.bid_type==='最大转化投放'?strategyContext.max_id:strategyContext.stable_id;
+const fixtures=[{id:'daily',table:'day',rows,checks:[{sql:'SELECT cdate FROM ad_advertiser_dash_base_metrics_v2_day WHERE cdate IN (?,?,?,?,?) AND (dept_name IS NULL OR dept_name <> ?) LIMIT 1',params:[...dates,'${FIXTURE:lease}'],rowCount:0}]}];
+const requests=[];
+const boot=[{action:'goto',url:'http://192.168.0.215:12121/market-admin/'},{action:'goto-system',system:'dasheng',waitMs:1200},{action:'goto',url:'http://192.168.0.215/newdz/home#/newdz/dingpan-dashboard-2'},{action:'expect-visible',selector:uiTable},{action:'expect-url',includes:'/dingpan-dashboard-2'}];
+function query(overrides={},expected){const json={date:dates[0],compareDate:'2026-09-30',plineFormList:plines,deptLeaderList:[],agentUserName:'',dramaTypeList:[],adFormList:[],deliveryWayList:[],bookIdList:[],optimizeGoalList:[],...overrides};requests.push(json);return {action:'api-request',method:'POST',url:'http://192.168.0.215:12121/market-admin/adminNew/api/2122',json,expect:{status:200,json:{code:200},...(expected?{records:{path:'data',keyColumns:['bookId'],rows:expected}}:{})},saveAs:'top'};}
+const ids=list=>list.map(r=>({bookId:r.book_id,consume:r.consume}));
+const choose=(placeholder,label)=>[{action:'click',selector:`input[placeholder="${placeholder}"]:visible`},{action:'click',selector:{role:'option',name:label,exact:true}},{action:'click',selector:'.monitor-board-page .filter-section-title'}];
+const date=(d)=>({action:'set-date-range',mode:'calendar',value:[d,d],selector:{start_css:'.monitor-board-page input[placeholder="开始日期"]:visible',end_css:'.monitor-board-page input[placeholder="结束日期"]:visible'}});
+const search={action:'click',selector:'.monitor-board-page button:has-text("查询")',response_path_suffix:'/adminNew/api/2122',request_fields:['date','plineFormList','dramaTypeList','optimizeGoalList']};
+const cases=[],blocked={};
+function bind(id,actions,scope,options={}){
+ const spec=structuredClone(source.cases.find(c=>c.case_id==='TOPDRAMA-'+id.toUpperCase()));if(!spec)throw Error('Unknown '+id);
+ const settledActions=actions.flatMap(a=>a.action==='click'&&a.response_path_suffix?[a,{action:'expect-count',selector:'.monitor-board-page .el-loading-mask:visible',value:0,timeout:15000}]:[a]);
+ spec.actions=[...boot,...settledActions,{action:'screenshot'}];spec.metadata.target_system='dasheng';const contract=spec.metadata.requirement_contract,rule=contract.rules.find(r=>r.id===spec.metadata.rule_ids[0]);
+ const assertionIndices=spec.actions.flatMap((a,i)=>i>=boot.length&&(/^(expect-|assert-)/.test(a.action)||a.action==='api-request'&&a.expect?.records!==undefined)?[i]:[]);
+ const observation=options.observation||rule.status!=='confirmed';
+ spec.metadata={...spec.metadata,system_classification:{target_system:'dasheng',confidence:1,requires_manual_confirmation:false,evidence:'本轮真实数据中心字节菜单及dingpan-dashboard-2页面已核实'},review_status:'approved',binding_status:'bound',execution_status:'ready',preflight_action_count:5,context_requirements:[{id:'manager-page',kind:'route',operator:'includes',expected:'/dingpan-dashboard-2'},{id:'top-table',kind:'visible',selector:uiTable}],required_assets:[],binding_scope:scope,verification:observation?{level:'observation',limitations:[...rule.uncertainties,...(options.limitations||[])]}:{level:'business',bindings:[{rule_id:rule.id,kind:options.kind||'positive',assertion_indices:assertionIndices,review:{reviewer:'Codex',reason:scope},oracle:{kind:'fixture',description:'预期来自本轮独立报表样本与需求公式，不从接口实际响应复制',rule_ids:[rule.id]}}],...(options.limitations?{limitations:options.limitations}:{})}};
+ const issues=[...require('../tools/case-source').executableIssues(spec),...require('../tools/action-contract').actionValidationIssues(spec.actions)];if(issues.length)throw Error(spec.case_id+': '+issues.join('; '));cases.push(spec);
+}
+bind('fields',[{action:'expect-table-columns',selector:uiTable,columns:['短剧id','短剧名称','短剧类型','总消耗','今日累计ROI','在投广告数','在投账户数','新建广告数','新建有效率']}],'按正文核对九列字段，不将二期抖音号数加到本期必需列',{kind:'presentation'});
+bind('module',[{action:'expect-visible',selector:'.monitor-board-page :text-is("消耗TOP短剧")'},{action:'inspect-table',selector:uiTable,mode:'empty-state',captureRows:true}],'记录真实模块存在及页面截图；正文与原型位置冲突不判业务通过',{observation:true});
+bind('prototype-scope',[{action:'expect-table-columns',selector:uiTable,columns:['短剧id','短剧名称','短剧类型','总消耗','今日累计ROI','在投广告数','在投账户数','新建广告数','新建有效率']}],'记录当前部署按正文字段展示，原型额外筛选内列没有明确验收口径',{observation:true});
+bind('top-10',[date(dates[0]),search,{action:'expect-table-records',selector:uiTable,adapter:'element-ui',keyColumns:['短剧id'],records:records.slice(0,10).map(r=>({'短剧id':r.book_id,'总消耗':r.consume}))},...records.slice(0,10).map((r,i)=>({action:'expect-cell-value',selector:uiTable,row:i,column:'短剧id',value:r.book_id})),query({},ids(records.slice(0,10)))],'12剧独立消耗1200至100，真实UI及接口核对前10集合与逐行降序');
+bind('exact-10',[query({bookIdList:books.slice(0,10)},ids(records.slice(0,10)))],'按10个已知ID限定范围核对完整10剧及消耗；接口数据检查');
+bind('less-10',[query({bookIdList:books.slice(0,3)},ids(records.slice(0,3)))],'3个命中剧不以条件外短剧补足10个；接口精确记录集合');
+bind('empty',[query({bookIdList:['999999999999999']},[])],'无对应报表记录的剧ID返回空集',{kind:'empty'});
+bind('aggregate-before-rank',[query({date:dates[1]},[{bookId:books[0],consume:900},{bookId:books[1],consume:800},...books.slice(2,10).map((id,i)=>({bookId:id,consume:(10-i)*50}))])],'同剧竞价400、智擎300、全域200聚合900，高于单来源800；数据层验证');
+blocked['TOPDRAMA-TIES']='第10/11名并列的条数及次级排序未定义，无法建立独立验收预期';
+const filterConfigs=[['date',{date:dates[1]},[{bookId:books[0],consume:900},{bookId:books[1],consume:800},...books.slice(2,10).map((bookId,i)=>({bookId,consume:(10-i)*50}))]],['business',{plineFormList:[plines[0]]},ids(records.filter(r=>r.pline_form===plines[0]))],['ad-format',{adFormList:['R1']},ids(records.filter(r=>r.ad_form==='R1'))],['delivery',{deliveryWayList:['自动订阅']},ids(records.filter(r=>r.delivery_way==='自动订阅'))],['drama',{bookIdList:[books[0]]},ids(records.slice(0,1))],['goal',{optimizeGoalList:['最大转化']},ids(records.filter(r=>r.bid_type==='最大转化投放'))],['department',{deptLeaderList:[leaders[0]]},ids(records.filter(r=>r.dept_leader===leaders[0]))],['owner',{agentUserName:owners[0]},ids(records.filter(r=>r.agent_user_name===owners[0]))]];
+for(const [name,filters,expected]of filterConfigs){const actions=name==='goal'?[date(dates[0]),...choose('请选择广告优化目标','最大转化'),search,{action:'expect-table-records',selector:uiTable,adapter:'element-ui',keyColumns:['短剧id'],records:expected.map(r=>({'短剧id':r.bookId,'总消耗':r.consume}))},query(filters,expected)]:[query(filters,expected)];bind('filter-'+name,actions,'已准备命中与排除样本，核对'+name+'筛选；广告优化目标额外通过实际UI控件和表格复核；不追加默认值或多选要求',{observation:true});}
+bind('filter-before-top',[query({bookIdList:books.slice(1)},ids(records.slice(1,11)))],'全局第1剧被筛掉，原第11剧应补入筛选后TOP10；与原稿全局前10均排除为同一过滤先后规则，采用可区分最小样本');
+bind('combined',[query({plineFormList:[plines[0]],dramaTypeList:[1],deptLeaderList:[leaders[0]]},ids(records.filter(r=>r.pline_form===plines[0]&&r.drama_type===1&&r.dept_leader===leaders[0])))],'业务线×类型×部门条件共同生效，独立样本排除不满足条件者');
+const typeOpen=[{action:'click',selector:'input[placeholder="请选择短剧类型"]:visible'}];
+bind('type-enum',[...typeOpen,...labels.map(label=>({action:'expect-visible',selector:`.el-select-dropdown:visible .el-select-dropdown__item:has-text("${label}")`})),{action:'press',selector:'input[placeholder="请选择短剧类型"]:visible',key:'Escape'}],'核对需求六类枚举均存在；历史额外类型未定义删除，不以其存在判错',{kind:'presentation'});
+for(let i=0;i<6;i++)bind('type-'+(i+1),[date(dates[0]),...choose('请选择短剧类型',labels[i]),search,{action:'expect-table-records',selector:uiTable,adapter:'element-ui',keyColumns:['短剧id'],records:records.filter(r=>r.drama_type===types[i]).map(r=>({'短剧id':r.book_id,'短剧类型':labels[i],'总消耗':r.consume}))},query({dramaTypeList:[types[i]]},ids(records.filter(r=>r.drama_type===types[i])))],'实际UI选择'+labels[i]+'，检查对应类型、剧ID与消耗，其他五类不得混入');
+bind('consume',[query({date:dates[2],bookIdList:[books[0]]},[{bookId:books[0],consume:600}])],'竞价100、智擎200、全域300三种投放汇总600；从报表样本起点，不证明上游广告同步');
+bind('roi-weighted',[query({date:dates[2],bookIdList:[books[1]]},[{bookId:books[1],consume:400,totalIncome:140,roi:35}])],'独立收入50+90、消耗100+300得35%，拒绝简单平均40%',{limitations:['验证报表聚合公式，未追溯激活与GMV上游原始事件']});
+for(let i=0;i<4;i++)bind('roi-'+['new-media-paid','new-media-free','native-paid','native-free'][i],[query({date:dates[3],bookIdList:[books[0]],plineFormList:[plines[i]]},[{bookId:books[0],consume:250,totalIncome:incomes[i],roi:incomes[i]/250*100}])],'按'+plines[i]+'独立报表收入和消耗核对ROI',{limitations:['报表只有n_total_income等聚合字段；未验证激活后24h付费/变现、计费时间及全域GMV原始明细归属']});
+bind('roi-all-lines',[query({date:dates[3],bookIdList:[books[0]]},[{bookId:books[0],consume:1000,totalIncome:450,roi:45}])],'四业务线独立收入120/80/150/100合计450，消耗1000得45%');
+bind('running',[query({date:dates[2],bookIdList:[books[0]]},[{bookId:books[0],planNum:9}])],'竞价2、智擎3、全域4计数聚合9',{limitations:['仅核对汇总层plan_num；未创建真实广告或项目，未证明上游广告/项目折算正确']});
+bind('created',[query({date:dates[2],bookIdList:[books[0]]},[{bookId:books[0],nPlanNum:9}])],'竞价2、智擎3、全域4新建计数聚合9',{limitations:['仅核对汇总层n_plan_num；未验证真实广告/项目创建链路']});
+bind('accounts',[query({date:dates[2],bookIdList:[books[0]]},[{bookId:books[0],activeAccountNum:3}])],'三行对应三个互不重叠账户，核对3；原稿9账户为测试设计，当前采用最小非重叠样本',{limitations:['验证独立三个账户汇总；跨来源去重策略仍待确认']});
+bind('effectiveness',[query({date:dates[0],bookIdList:[books[0]]},[{bookId:books[0],nPlanNum:10,nValidPlanRate:30}])],'独立报表样本有效3/新建10得30%，仅观察算术结果',{observation:true});
+bind('zero-denominator',[query({date:dates[4],bookIdList:[books[0]]}),{action:'expect-visible',selector:uiTable}],'零消耗及零新建请求留存；不定义必须显示0、空或--',{observation:true});
+blocked['TOPDRAMA-ROI-TIME-FIELD']='本次报表层配方不含激活、计费事件明细；24h端点、今日与筛选日期口径未定义，不能用聚合字段替代验证';
+blocked['TOPDRAMA-ACCOUNT-DUPLICATES']='同账户跨来源计数规则未定义，不能将当前实现当成独立预期';
+blocked['TOPDRAMA-PHASE-TWO']='在投抖音号数明确标注二期，本轮不构造一期失败';
+const chatOpen={action:'click',selector:'.monitor-board-page button:has-text("发起对话")'};
+const assistant='.chat-message.is-assistant .content.is-markdown';
+const chat=(prompt,book)=>[{action:'fill',selector:'textarea[placeholder="输入问题，Enter 发送，Shift + Enter 换行"]',value:prompt},{action:'click',selector:'button.send-button:has-text("发送")'},{action:'expect-visible',selector:`${assistant}:has-text("${book}")`,timeout:90000},{action:'expect-visible',selector:'button.send-button:has-text("发送")',timeout:90000}];
+bind('ai-top',[date(dates[0]),search,chatOpen,...chat('请基于当前页面日期和全部四条短剧业务线分析消耗TOP10短剧，逐行给出短剧ID、总消耗、今日累计ROI，请实际查询数据。',books[0]),...books.slice(0,10).map(book=>({action:'expect-visible',selector:`${assistant}:has-text("${book}")`,timeout:10000}))],'真实AI对话检查独立样本TOP10剧ID，不以用户提问文本冒充AI回答',{observation:true,limitations:['自动检查TOP10 ID出现，不完整评判AI全部数值、排名与文字推理']});
+bind('ai-line',[date(dates[0]),search,chatOpen,...chat('查询2026-10-01新媒体短剧业务线的消耗TOP10短剧。请只分析新媒体短剧，不包含端原生和新媒体免费短剧。列出短剧ID与消耗。',books[0]),{action:'expect-visible',selector:`${assistant}:has-text("${books[4]}")`,timeout:10000},{action:'expect-visible',selector:`${assistant}:has-text("${books[8]}")`,timeout:10000}],'真实AI按指定新媒体短剧提问并检查该线独立ID；不复用原型固定数据',{observation:true,limitations:['业务线名称映射仍需确认；当前只检查目标ID出现，未完整排除解释文字中的其他业务线记录']});
+bind('ai-switch',[date(dates[0]),search,chatOpen,...chat('查询2026-10-01新媒体短剧业务线消耗TOP10短剧，列出短剧ID。',books[0]),...chat('现在改为查询2026-10-01新媒体免费短剧业务线消耗TOP10，请重新查询并列出短剧ID，不沿用上一轮结果。',books[1])],'真实同会话切换业务线，检查第二轮独立目标ID出现',{observation:true,limitations:['第二轮仅自动核对新目标出现，不能据此认定所有旧上下文均已正确排除']});
+const boundFile='cases/bound/top-drama-1166882899001025662/bound-'+Date.now()+'.json';
+writeDocument(boundFile,{schema_version:1,title:source.title,metadata:{source_case:sourceFile,source_revision:'sha256:'+sha256File(sourceFile),requirement_id:'1166882899001025662',requirement_contract:source.metadata.requirement_contract,fixture_scope:'仅写测试环境报表日表，UUID dept_name租约隔离，按租约清理；不创建广告项目或触发媒体投放'},cases});
+writeDocument(dir+'/binding-plan.json',{created_at:new Date().toISOString(),source:sourceFile,bound:cases.length,blocked,fixture_rows:rows.length,dates,recipes:rows,scopes:Object.fromEntries(cases.map(c=>[c.case_id,{scope:c.metadata.binding_scope,level:c.metadata.verification.level,limitations:c.metadata.verification.limitations||[]}]))});
+async function main(){if(process.argv.includes('--bind-only')){console.log(JSON.stringify({bound:cases.length,blocked:Object.keys(blocked).length}));return;}const only=process.argv.find(x=>x.startsWith('--only='));const task=createTestTask({schema_version:1,test_task_id:'TOP-DRAMA-'+Date.now(),title:'TOP短剧绑定执行',status:'planned',case_source:{kind:'file',ref:boundFile,revision:'sha256:'+sha256File(boundFile)},selection:only?{mode:'ids',case_ids:only.slice(7).split(',')}:{mode:'all'},environment_ref:'top-drama-test',actors:{primary:{account_profile:'top-drama-session'}},execution_policy:{allowed:['ui-write','api-write','db-read','test-data-create','direct-db-write'],forbidden:['frontend-mock']},data_refs:[],data_fixtures:fixtures});const run=createRun({taskFile:task.file});fs.writeFileSync(work+'/latest-run.txt',run.file);process.env.PLAYWRIGHT_STORAGE_STATE_PRIMARY=path.resolve(work+'/auth.json');const result=await executeRun({runFile:run.file,dryRun:process.argv.includes('--dry-run')});if(!process.argv.includes('--dry-run')){require('../tools/run-report').writeRunReport(run.file);require('../tools/allure-report').exportRun(run.file);}console.log(JSON.stringify({run_file:run.file,summary:result.summary,fixture:result.data_fixtures,results:result.results.map(r=>({id:r.case_id,outcome:r.outcome,executable:r.executable,issues:r.issues,error:r.error?.split('\n')[0]}))},null,2));}
+main().catch(e=>{console.error(e.stack||e.message);if(e.cause)console.error(e.cause.message);process.exitCode=1});

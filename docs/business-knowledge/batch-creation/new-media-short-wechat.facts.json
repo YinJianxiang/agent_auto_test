@@ -1,0 +1,884 @@
+{
+  "schema_version": 1,
+  "topic": "new-media-short-wechat",
+  "updated_on": "2026-10-20",
+  "complete": false,
+  "knowledge_document": "docs/business-knowledge/batch-creation/new-media-short-wechat.md",
+  "automatic_rule_confirmation": false,
+  "limitations": [
+    "Historical observations require deployment and sample revalidation.",
+    "Latest gender template values have been submitted and read back; actual female landing creation and complete media chain remain unverified.",
+    "Media assets, landing pages, events and effective tracking remain unverified.",
+    "No credentials or concrete account/template values are stored as reusable rule defaults."
+  ],
+  "facts": [
+    {
+      "id": "WX-SHORT-FLOW-ASSET",
+      "statement": "微信小程序批创使用提前维护的智擎微信小程序资产关系，按渠道号资产ID或包名匹配资产；不新建小程序资产",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创流程"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "FLOW-ASSET",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "blocked",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-FLOW-LANDING",
+      "statement": "按男频/女频落地页模板ID创建落地页，路径参数使用渠道号中的投放链接",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创流程"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "FLOW-LANDING",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "blocked",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-FLOW-EVENT",
+      "statement": "创建落地页后创建事件资产，事件名称为付费",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创流程"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "FLOW-EVENT",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "blocked",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-FLOW-TOUCH",
+      "statement": "有效触点使用渠道号中的头条监测链接2.0",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创流程"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "FLOW-TOUCH",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "blocked",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-BATCH-FILTER",
+      "statement": "批创列表新增小程序类型筛选，可选微信小程序和字节小程序",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创列表"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "BATCH-FILTER",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-BATCH-COLUMNS",
+      "statement": "批创列表增加业务线和小程序类型列；业务线可显示新媒体-短剧、新媒体-短篇、新媒体-免费短剧、新媒体-免费小说，小程序类型显示微信小程序或字节小程序",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创列表"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "BATCH-COLUMNS",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-BATCH-MINI",
+      "statement": "新媒体-短篇批创创建页的小程序类型增加微信小程序，保留字节小程序",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创创建"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "BATCH-MINI",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-CONTENT-EMPTY",
+      "statement": "未保存投放内容时外层不展示已配置字段值",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创创建"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "CONTENT-EMPTY",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-CONTENT-SUMMARY",
+      "statement": "保存投放内容后展示短剧数量、商品库、渠道前缀；微信小程序还展示男频及女频落地页模板ID",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创创建"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "CONTENT-SUMMARY",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-BATCH-PREFIX-BYTE",
+      "statement": "字节小程序只能选择抖小渠道前缀",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创投放内容"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "BATCH-PREFIX-BYTE",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-BATCH-PREFIX-WX",
+      "statement": "微信小程序只能选择微小渠道前缀",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创投放内容"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "BATCH-PREFIX-WX",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-BATCH-TEMPLATE",
+      "statement": "微信小程序显示男频和女频落地页模板ID且均必填；字节小程序不显示",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创投放内容"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "BATCH-TEMPLATE",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-BATCH-OPTIMIZE",
+      "statement": "微信小程序优化目标为付费，不存在深度优化目标及深度优化方式",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创项目基本信息"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "BATCH-OPTIMIZE",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-BATCH-STABLE",
+      "statement": "微信小程序竞价策略支持稳定成本，展示日预算和出价",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创项目基本信息"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "BATCH-STABLE",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-BATCH-MAX",
+      "statement": "微信小程序竞价策略支持最大转化，仅需日预算，不需出价",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创项目基本信息"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "BATCH-MAX",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-BATCH-HIDDEN-ASSETS",
+      "statement": "后台将创建的橙子落地页链接和渠道号头条监测链接2.0分别填入媒体落地页及有效触点，大圣前端不展示这些字段",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "批创提交"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "BATCH-HIDDEN-ASSETS",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "blocked",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-SEMI-MINI",
+      "statement": "新媒体-短篇半自动出价策略的小程序类型新增微信小程序，保留字节小程序",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "出价策略"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "SEMI-MINI",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-SEMI-OPTIMIZE",
+      "statement": "微信小程序半自动优化目标为付费，不存在深度优化目标和深度优化方式",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "出价策略"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "SEMI-OPTIMIZE",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-SEMI-STABLE",
+      "statement": "微信小程序半自动支持稳定成本和最大转化；稳定成本显示日预算与出价，最大转化仅需日预算",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "出价策略"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "SEMI-STABLE",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-SEMI-PREFIX-BYTE",
+      "statement": "字节小程序半自动仅提供抖小渠道前缀",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "出价策略"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "SEMI-PREFIX-BYTE",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-SEMI-PREFIX-WX",
+      "statement": "微信小程序半自动仅提供微小渠道前缀",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "出价策略"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "SEMI-PREFIX-WX",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-SEMI-LANDING",
+      "statement": "选择微信小程序时移除落地页备用网页链接，增加男频和女频落地页模板ID",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "出价策略"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "SEMI-LANDING",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "passed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-SEMI-FILTER",
+      "statement": "半自动出价策略列表新增小程序类型筛选，枚举为微信小程序、字节小程序",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "出价策略列表"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "SEMI-FILTER",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "failed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-SHORT-SEMI-COLUMN",
+      "statement": "半自动出价策略列表新增小程序类型列，展示对应类型",
+      "scope": {
+        "systems": [
+          "dasheng"
+        ],
+        "business_lines": [
+          "新媒体-短篇"
+        ],
+        "pages": [
+          "出价策略列表"
+        ],
+        "roles": []
+      },
+      "kind": "requirement",
+      "knowledge_status": "requirement-reviewed",
+      "source_rule_id": "SEMI-COLUMN",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json",
+          "sha256": "040b304f0c195fcb5da055f64247b0d8ef4e3f76e7ccc54ba46c86e0623e88e2"
+        }
+      ],
+      "historical_verification": {
+        "status": "failed",
+        "as_of": "2026-10-20",
+        "scope": "Only original bound assertions; does not imply all scenario variants or media-chain completion. Historical list failures need deployment recheck."
+      }
+    },
+    {
+      "id": "WX-KNOWLEDGE-IDENTITIES",
+      "statement": "Advertiser account, organization, Douyin identity, mini-app asset, template, landing page, internal project and media project are distinct objects.",
+      "scope": {
+        "business_line": "cpsshort",
+        "platform": "dasheng",
+        "as_of": "2026-10-20"
+      },
+      "kind": "usage-boundary",
+      "knowledge_status": "documented-domain-distinction",
+      "evidence": [
+        {
+          "file": "docs/business-knowledge/batch-creation/new-media-short-wechat.md",
+          "sha256": "689c28d13b38982bfa94d709243e0e7e913d28d0d32e7569909cfa4e7042f10c"
+        }
+      ]
+    },
+    {
+      "id": "WX-KNOWLEDGE-ORG-MAPPING",
+      "statement": "A null organization field on the account row does not prove missing organization or assets; inspect sync mapping and actual query scope.",
+      "scope": {
+        "business_line": "cpsshort",
+        "platform": "dasheng",
+        "as_of": "2026-10-20"
+      },
+      "kind": "observation",
+      "knowledge_status": "runtime-observed",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/e2e-organization-data.json",
+          "sha256": "9b891ad74adbfb246ec5229159e2955ba713acb75a874c16c3f923aa83aa1aa1"
+        }
+      ]
+    },
+    {
+      "id": "WX-KNOWLEDGE-MAIN-IMAGE",
+      "statement": "The observed product-image upload API accepts 108x108; record business result and material ID separately from media push.",
+      "scope": {
+        "business_line": "cpsshort",
+        "platform": "dasheng",
+        "as_of": "2026-10-20"
+      },
+      "kind": "observation",
+      "knowledge_status": "runtime-observed",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/e2e-upload-observed.json",
+          "sha256": "8fa1854c402aa07cc90224075b42e0f0727185c6b4606ba18b6ae62701dc306e"
+        },
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/e2e-upload-resource.json",
+          "sha256": "ee9384e1f315c0b8878882419714aa28af30eb67e2b16614c9bed75a176d42bf"
+        }
+      ]
+    },
+    {
+      "id": "WX-KNOWLEDGE-CUSTOM-NAME",
+      "statement": "In the observed ACCOUNT identity scenario, blank custom Douyin name passed local confirmation but preview rejected it; filling it allowed later submission.",
+      "scope": {
+        "business_line": "cpsshort",
+        "platform": "dasheng",
+        "as_of": "2026-10-20"
+      },
+      "kind": "observation",
+      "knowledge_status": "runtime-observed",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/e2e-manual-traced-network.jsonl",
+          "sha256": "ed519700491d5adbeb1d370043f6a197268b800b8b9fb815f1d93dc92a819f0a"
+        },
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/manual-postdeploy-network.jsonl",
+          "sha256": "1b10bc066246fa2922ec2f0e9cd892c1d7ec40c152c6cd44c77ef46eaf327e3d"
+        }
+      ]
+    },
+    {
+      "id": "WX-KNOWLEDGE-MANUAL-SUBMIT",
+      "statement": "Manual preview and submission succeeded for one authorized-account project; internal task persistence did not prove media creation.",
+      "scope": {
+        "business_line": "cpsshort",
+        "platform": "dasheng",
+        "as_of": "2026-10-20"
+      },
+      "kind": "observation",
+      "knowledge_status": "runtime-observed",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/manual-postdeploy-result.md",
+          "sha256": "1cedde4c36a9af03b72e423d36775160d992fe5209b166414740f7d73ee0d1d4"
+        },
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/manual-postdeploy-network.jsonl",
+          "sha256": "1b10bc066246fa2922ec2f0e9cd892c1d7ec40c152c6cd44c77ef46eaf327e3d"
+        }
+      ]
+    },
+    {
+      "id": "WX-KNOWLEDGE-SEMI-SAVE",
+      "statement": "A unique WeChat short-fiction bid strategy was saved and reread; account binding and automatic task execution were not verified.",
+      "scope": {
+        "business_line": "cpsshort",
+        "platform": "dasheng",
+        "as_of": "2026-10-20"
+      },
+      "kind": "observation",
+      "knowledge_status": "runtime-observed",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/e2e-saved-strategy.json",
+          "sha256": "2dd22cb9bf0158474977e295ffe2a4e966ba4f8503623b073f0df265c8220c87"
+        }
+      ]
+    },
+    {
+      "id": "WX-KNOWLEDGE-PREFIX-CODES",
+      "statement": "For cpsshort, observed channel API video_type values are 11 for WeChat and 6 for ByteDance; not generalized to other business lines.",
+      "scope": {
+        "business_line": "cpsshort",
+        "platform": "dasheng",
+        "as_of": "2026-10-20"
+      },
+      "kind": "observation",
+      "knowledge_status": "runtime-observed",
+      "evidence": [
+        {
+          "file": ".test-workbench/agent-session/93NwLYZXWyb4R6ZO/semi-prefix-api.json",
+          "sha256": "f0e6186a161bbe07b3eb8dbea9d598faf62be9ba9463cbbadf7cf2c59da70d43"
+        }
+      ]
+    },
+    {
+      "id": "WX-KNOWLEDGE-FIXTURE-VERSION",
+      "statement": "Gender template values are task fixtures. Latest user instructions apply to future runs and do not alter previously submitted jobs or historical evidence.",
+      "scope": {
+        "business_line": "cpsshort",
+        "platform": "dasheng",
+        "as_of": "2026-10-20"
+      },
+      "kind": "usage-boundary",
+      "knowledge_status": "task-data-policy",
+      "evidence": [
+        {
+          "file": "docs/testing/manual-batch-create-method.md",
+          "sha256": "839017032bd71ed7ebe819538fbc73ab748865269876da44af069f6682bf1d7f"
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ const path = require('node:path');
 const XLSX = require('xlsx');
 
 const BUSINESS_ACTIONS = new Set([
+  'expect-remote-options',
   'ensure-authenticated-entry', 'handoff-to-system', 'reload', 'inspect-table', 'set-date-range',
   'assert-all-table-dates-in-range', 'remote-select', 'assert-three-table-filter-linkage',
   'assert-all-rows', 'assert-column-range', 'expect-message', 'assert-query-result-unchanged',
@@ -21,6 +22,9 @@ function meaningful(value) { return value && !/^\?+(?:\/\?+)?(?: ID)?$/.test(val
 function locatorFor(page, selector, action = {}) {
   if (!selector) return page.locator('body');
   if (typeof selector === 'string') return page.locator(selector);
+  if (selector.frame) return locatorFor(page.frameLocator(selector.frame), { ...selector, frame: undefined }, action);
+  if (selector.testid) return page.getByTestId(selector.testid);
+  if (selector.catalog) throw new Error('CONTROL_REFERENCE_NOT_RESOLVED');
   if (selector.css) {
     let loc = page.locator(selector.css);
     if (selector.has_text) loc = loc.filter({ hasText: selector.has_text });
@@ -88,15 +92,21 @@ async function waitSettled(page, timeout=15000) {
 async function chooseOption(page, action, remote=false) {
   const input=locatorFor(page,action.selector,action); await input.click();
   if(remote) await input.fill(String(action.search));
-  await page.waitForTimeout(remote?700:200);
+  if (!remote) await page.waitForTimeout(200);
   const option=page.locator('.el-select-dropdown:not([style*="display: none"]) .el-select-dropdown__item').filter({hasText:action.option}).last();
-  if(!(await option.isVisible().catch(()=>false))) throw new Error(`ASSERTION_FAILED: option ${action.option} is not visible`);
+  await option.waitFor({state:'visible',timeout:action.timeout_ms || 15000}).catch(()=>{throw new Error(`ASSERTION_FAILED: option ${action.option} is not visible`);});
+  const selectedText = await option.innerText();
   await option.click();
+  // Multi-select keeps the popup open; close it before subsequent outside clicks.
+  await input.press('Escape');
+  return { type: action.action, search: action.search, selected_text: selectedText };
 }
 async function setDateRange(page, action) {
   const [start,end]=action.value; const sp=action.selector?.start_placeholder||'开始日期'; const ep=action.selector?.end_placeholder||'结束日期';
+  const startInput=action.selector?.start_css?page.locator(action.selector.start_css):page.getByPlaceholder(sp);
+  const endInput=action.selector?.end_css?page.locator(action.selector.end_css):page.getByPlaceholder(ep);
   if (action.mode === 'calendar') {
-    await page.getByPlaceholder(sp).click();
+    await startInput.click();
     for (const date of [start, end]) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('INVALID_CALENDAR_DATE');
       const [year, month, day] = date.split('-').map(Number);
@@ -108,12 +118,12 @@ async function setDateRange(page, action) {
       if (await cell.count() !== 1) throw new Error('CALENDAR_DATE_NOT_UNIQUE');
       await cell.click();
     }
-    if (await page.getByPlaceholder(sp).inputValue() !== start || await page.getByPlaceholder(ep).inputValue() !== end) {
+    if (await startInput.inputValue() !== start || await endInput.inputValue() !== end) {
       throw new Error('ASSERTION_FAILED: calendar did not retain requested dates');
     }
     return;
   }
-  for(const [ph,val] of [[sp,start],[ep,end]]){const input=page.getByPlaceholder(ph); await input.evaluate(e=>e.removeAttribute('readonly')); await input.fill(String(val)); await input.dispatchEvent('change');}
+  for(const [input,val] of [[startInput,start],[endInput,end]]){await input.evaluate(e=>e.removeAttribute('readonly')); await input.fill(String(val)); await input.dispatchEvent('change');}
   await page.keyboard.press('Escape').catch(()=>{});
 }
 function responseData(body){ if(Array.isArray(body)) return body; if(Array.isArray(body?.data)) return body.data; return []; }
@@ -147,14 +157,58 @@ async function inspectWorkbook(page,action,context){
 
 async function performBusinessAction(page, action, context) {
   switch(action.action){
+    case 'expect-remote-options': {
+      const input = locatorFor(page,action.selector,action);
+      await input.click();
+      const observed = [];
+      const listener = request => {
+        if (observed.length >= 8) return;
+        try {
+          const body = request.postDataJSON();
+          if (body && JSON.stringify(body).includes(String(action.search))) observed.push({path:new URL(request.url()).pathname,fields:Object.keys(body)});
+        } catch {}
+      };
+      page.on('request',listener);
+      let response;
+      try { [response] = await Promise.all([
+        page.waitForResponse(r => {
+          if (!new URL(r.url()).pathname.endsWith(action.response_path_suffix)) return false;
+          try { return String(r.request().postDataJSON()?.[action.search_field]) === String(action.search); } catch { return false; }
+        },{timeout:action.timeout_ms || 15000}),
+        input.fill(String(action.search)),
+      ]); } catch(error) {
+        error.message += `; matching-search requests: ${JSON.stringify(observed)}`;
+        throw error;
+      } finally {page.off('request',listener);}
+      const body = await response.json();
+      if (!response.ok() || body.code !== 200 || !Array.isArray(body.data)) throw new Error('ASSERTION_FAILED: remote lookup did not return a successful list');
+      if (body.data.some(item => item[action.id_field] === undefined || item[action.id_field] === null)) throw new Error('ASSERTION_FAILED: remote option missing ID');
+      const ids = body.data.map(item=>String(item[action.id_field]));
+      for (const id of action.present || []) if (!ids.includes(String(id))) throw new Error(`ASSERTION_FAILED: remote option missing ${id}`);
+      for (const id of action.absent || []) if (ids.includes(String(id))) throw new Error(`ASSERTION_FAILED: unexpected remote option ${id}`);
+      await input.press('Escape');
+      return {type:action.action,search:action.search,option_ids:ids,present:action.present || [],absent:action.absent || []};
+    }
     case 'ensure-authenticated-entry': await page.goto(action.url,{waitUntil:'domcontentloaded',timeout:30000}); if(action.selector && !(await locatorFor(page,action.selector,action).isVisible().catch(()=>false))) throw new Error('ASSERTION_FAILED: authenticated entry is not available'); return {type:action.action,url:page.url()};
     case 'handoff-to-system': { const p=context.environment.systems?.[action.system]; if(!p) throw new Error(`SYSTEM_PROFILE_NOT_FOUND: ${action.system}`); await page.goto(p.baseURL,{waitUntil:'domcontentloaded',timeout:60000}); await page.waitForTimeout(1200); if(action.path){const hash=String(action.path).startsWith('#')?String(action.path):`#${action.path}`;await page.evaluate((value)=>{location.hash=value;},hash);} await page.locator('.process-section').first().waitFor({state:'visible',timeout:30000}); return {type:action.action,url:page.url()}; }
     case 'reload': await page.reload({waitUntil:'domcontentloaded',timeout:30000}); await page.waitForTimeout(700); return null;
     case 'set-date-range': await setDateRange(page,action); return null;
     case 'inspect-table': {const s=locatorFor(page,action.selector,action);const h=await headersOf(s),r=await rowsOf(s),empty=await s.locator(action.stable_children?.empty||'.el-table__empty-text').isVisible().catch(()=>false);if(!h.length)throw new Error('ASSERTION_FAILED: table headers are missing');if(action.mode==='row-format'&&!r.length)throw new Error('ASSERTION_FAILED: expected table rows but none found');if(action.mode==='row-format'&&r.some(x=>x.length<h.length))throw new Error('ASSERTION_FAILED: table row format does not match headers');if(action.mode==='empty-state'&&!r.length&&!empty)throw new Error('ASSERTION_FAILED: neither rows nor empty state is rendered');return{type:action.action,headers:h,row_count:r.length,empty,...(action.captureRows ? {rows:r,evidence_kind:'observation-not-business-acceptance'} : {})};}
     case 'assert-all-table-dates-in-range': {await waitSettled(page);const [min,max]=action.value;const snap=await snapshotAll(page);for(const [t,v] of Object.entries(snap)){const i=v.headers.indexOf('日期');for(const r of v.rows)if(i>=0&&(r[i]<min||r[i]>max))throw new Error(`ASSERTION_FAILED: ${t} date ${r[i]} outside range`);}return null;}
-    case 'remote-select': await chooseOption(page,action,true);return null;
-    case 'assert-three-table-filter-linkage': {await waitSettled(page);const snap=await snapshotAll(page),actual=Object.values(snap).map(v=>v.rows.length);if(actual.some((v,i)=>v!==Number(action.expected_rows[i])))throw new Error(`ASSERTION_FAILED: linked row counts ${actual} != ${action.expected_rows}`);return{type:action.action,row_counts:actual};}
+    case 'remote-select': return chooseOption(page,action,true);
+    case 'assert-three-table-filter-linkage': {
+      const deadline = Date.now() + (action.timeout_ms ?? 15000);
+      let actual;
+      do {
+        const snap = await snapshotAll(page);
+        actual = Object.values(snap).map(v => v.rows.length);
+        if (actual.length === action.expected_rows.length && actual.every((v,i) => v === Number(action.expected_rows[i]))) {
+          return {type:action.action,row_counts:actual};
+        }
+        await page.waitForTimeout(200);
+      } while (Date.now() < deadline);
+      throw new Error(`ASSERTION_FAILED: linked row counts ${actual} != ${action.expected_rows}`);
+    }
     case 'assert-all-rows': {await waitSettled(page);const snap=await snapshotAll(page);for(const [t,v] of Object.entries(snap))for(const r of v.rows)if(!rowMatches(r,v.headers,action.predicate))throw new Error(`ASSERTION_FAILED: ${t} contains a row that does not match filter`);return null;}
     case 'assert-column-range': {await waitSettled(page);const s=sectionFor(page,action.table),h=await headersOf(s),rows=await rowsOf(s),i=h.indexOf(action.column);if(i<0)throw new Error(`ASSERTION_FAILED: column ${action.column} missing`);for(const r of rows){const n=numberOf(r[i]);if(n===null||(action.min!==null&&action.min!==undefined&&n<Number(action.min))||(action.max!==null&&action.max!==undefined&&n>Number(action.max)))throw new Error(`ASSERTION_FAILED: ${action.column} value ${r[i]} outside range`);}return null;}
     case 'expect-message': {await page.waitForTimeout(300);const text=await page.locator('body').innerText();if(!text.includes(action.text))throw new Error(`ASSERTION_FAILED: message ${action.text} not found`);return null;}
@@ -173,7 +227,13 @@ async function performBusinessAction(page, action, context) {
     case 'mock-network-delay': for(const u of action.urls)await page.route(`**${u}**`,async r=>{await new Promise(res=>setTimeout(res,action.delay_ms));await r.fulfill({status:504,contentType:'application/json',body:JSON.stringify({code:504,message:'timeout',data:[]})});},{times:1});return null;
     case 'expect-loading-closed': await page.waitForFunction(()=>document.querySelectorAll('.el-loading-mask').length===0||[...document.querySelectorAll('.el-loading-mask')].every(e=>getComputedStyle(e).display==='none'),null,{timeout:45000});return null;
     case 'expect-recoverable-error': {await page.waitForTimeout(500);const body=await page.locator('body').innerText();if(/SQLSyntax|SQLException|syntax error|数据库异常/i.test(body))throw new Error('ASSERTION_FAILED: fatal backend error leaked to page');if(!(await page.getByRole('button',{name:'查询',exact:true}).isEnabled()))throw new Error('ASSERTION_FAILED: page is not recoverable');return null;}
-    case 'expect-count': {const n=await locatorFor(page,action.selector,action).count();if(n!==Number(action.value))throw new Error(`ASSERTION_FAILED: count ${n} != ${action.value}`);return null;}
+    case 'expect-count': {
+      const locator=locatorFor(page,action.selector,action),wanted=Number(action.value);
+      const deadline=Date.now()+Number(action.timeout_ms??action.timeout??3000);
+      let n;
+      do{n=await locator.count();if(n===wanted)return null;if(Date.now()>=deadline)break;await page.waitForTimeout(100);}while(true);
+      throw new Error(`ASSERTION_FAILED: count ${n} != ${action.value}`);
+    }
     case 'expect-enabled': if(!(await locatorFor(page,action.selector,action).isEnabled()))throw new Error('ASSERTION_FAILED: element is disabled');return null;
     case 'expect-no-dialog': if(await page.getByRole('dialog').isVisible().catch(()=>false))throw new Error('ASSERTION_FAILED: unexpected dialog visible');return null;
     case 'expect-no-text': {const body=await page.locator('body').innerText();if(new RegExp(action.regex,'i').test(body))throw new Error('ASSERTION_FAILED: forbidden error text found');return null;}
@@ -182,4 +242,4 @@ async function performBusinessAction(page, action, context) {
   }
 }
 
-module.exports={BUSINESS_ACTIONS,locatorFor,performBusinessAction,snapshotAll,waitSettled};
+module.exports={BUSINESS_ACTIONS,locatorFor,performBusinessAction,snapshotAll,waitSettled,headersOf,rowsOf};

@@ -135,6 +135,13 @@ async function fetchStoryFromUrl(url) {
   return { ...story, url: String(url), source: 'tapd' };
 }
 
-module.exports = { TapdFetchError, parseTapdStoryRef, toLongId, htmlToMarkdown, fetchStory, fetchStoryFromUrl, loadEnvFile };
+async function fetchImageDownloadUrl(workspaceId, imagePath) {
+  const payload = await request('files/get_image', { workspace_id: workspaceId, image_path: imagePath });
+  const attachment = payload.data?.Attachment;
+  if (payload.status !== 1 || !attachment?.download_url) throw new TapdFetchError('TAPD image download URL unavailable');
+  return attachment.download_url;
+}
+
+module.exports = { TapdFetchError, parseTapdStoryRef, toLongId, htmlToMarkdown, fetchStory, fetchStoryFromUrl, fetchImageDownloadUrl, loadEnvFile };
 
 

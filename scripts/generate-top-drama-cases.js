@@ -1,0 +1,52 @@
+'use strict';
+const fs=require('fs');
+const {writeDocument,sha256File}=require('../tools/common');
+const {generateCaseSource}=require('../tools/case-generator');
+const dir='docs/requirements/top-drama-1166882899001025662',document=dir+'/requirement.md';
+const lines=fs.readFileSync(document,'utf8').split('\n'),rules=[],scenarios=[];
+function add(id,module,title,quote,data,steps,expected,uncertainties=[]){
+ const line=lines.findIndex(s=>s.includes(quote))+1;if(!line)throw Error('Missing source: '+quote);
+ const ruleId='TOP-'+id;
+ rules.push({id:ruleId,module,expected,preconditions:['具备盯盘管理者页面访问条件；准备独立可核对的短剧及指标样本'],inputs:data,uncertainties,evidence_refs:[{file:document,line,quote}],review:{status:'confirmed',reviewer:'Codex',reason:'依据本轮获取正文及两张原型设计；有冲突或未定义规则保留待确认'}});
+ scenarios.push({id,module,title,rule_ids:[ruleId],preconditions:['样本数据及独立预期已准备：'+data.join('；')],steps});
+}
+add('module','页面与字段','新增模块及放置位置','数据透视表上方新增模块',['已登录盯盘管理者页面'],['进入页面','检查TOP短剧模块及与数据透视表的相对位置'],'正文要求数据透视表上方新增消耗TOP剧模块；原型截图实际位于下方，位置及消耗TOP剧/TOP短剧命名需确认',['正文上方与原型下方冲突；最终位置及名称未确认']);
+add('fields','页面与字段','正文指标字段完整性','短剧id',['一条各指标均有值的短剧'],['打开模块','逐项核对字段和值'],'包含短剧id、短剧名称、短剧类型、总消耗、今日累计ROI、在投广告数、在投账户数、新建广告数、新建有效率；在投抖音号数标注二期，不强加本期验收');
+add('prototype-scope','页面与字段','正文与原型差异记录','字段：',['原型image-1.png'],['比较正文指标与原型表头','确认筛选内指标是否另有独立统计口径'],'原型另外显示筛选内消耗、筛选内累计ROI、筛选内在投广告数等列，但正文未定义对应范围，不能据此虚构口径',['原型未展示正文短剧类型/账户数等全部字段；筛选内与总指标口径需确认']);
+add('top-10','TOP排名','超过10剧取消耗前10','消耗TOP10',['12个符合条件短剧，消耗1200至100且均不相同'],['查询样本','核对剧ID集合和顺序'],'只展示消耗最高10个短剧，顺序为1200、1100至300，200及100的剧不进入');
+add('exact-10','TOP排名','恰好10剧完整展示','消耗TOP10',['10个符合条件短剧，消耗不同'],['查询并核对数量、剧ID和顺序'],'展示全部10剧且消耗降序，无遗漏或重复');
+add('less-10','TOP排名','不足10剧不混入其他剧','符合条件的短剧',['符合条件3剧，条件外2剧'],['设置筛选并查询','比较结果ID集合'],'仅展示符合条件的3剧并降序，不从条件外补足10条');
+add('empty','TOP排名','没有符合条件的短剧','符合条件的短剧',['当前条件0剧，其他条件有记录'],['查询无匹配条件','观察结果与空态'],'不展示条件外记录或上次结果；空态文案未定义，不固定文案');
+add('aggregate-before-rank','TOP排名','同剧跨来源汇总后参与排名','按消耗降序排列',['剧A竞价400、智擎300、全域200；剧B竞价800；另备9剧低于800'],['查询全部方式','核对排名与剧ID唯一性'],'A总消耗900排在B的800之前，同一剧按剧维度聚合，不按单条来源拆行排名');
+add('ties','TOP排名','第10名消耗并列','消耗TOP10',['第10及11候选消耗相同'],['查询并记录并列剧顺序及条数'],'确认严格10条还是并列全部展示及同消耗次级排序后再验收',['正文未定义并列排名规则']);
+for(const [id,label]of [['date','日期'],['business','业务线'],['ad-format','广告形式'],['delivery','投放方式'],['drama','剧ID'],['goal','广告优化目标'],['department','投放部门'],['owner','负责人']]){
+ add('filter-'+id,'筛选',label+'筛选影响TOP短剧','根据筛选项',['原型中的'+label+'筛选控件；一组命中与一组不命中的短剧'],['准备只在'+label+'维度不同的正反样本','改变该筛选项并查询','对比TOP剧集合及指标'],'TOP结果取当前有效条件对应的短剧并重新按消耗排序；'+label+'具体匹配、边界、多选规则按已确认页面规则验收',['正文仅定义根据筛选项；'+label+'的默认值、匹配或多选细节未在本需求定义']);
+}
+add('filter-before-top','筛选','先筛选再取TOP10','根据筛选项',['全局前10剧不满足目标条件；条件内另有11剧'],['设置目标条件并查询','独立计算条件内排名'],'展示条件内前10剧，不能先取全局TOP10再过滤而得到空集');
+add('combined','筛选','多个有效条件组合','根据筛选项',['日期、业务线、类型全匹配1剧及每次只错一个条件的3个反例'],['同时设置三个条件并查询','核对ID及汇总值'],'结果同时满足当前有效条件，不混入任一条件不符合的反例');
+const types=['分销真人剧','自制真人剧','引入真人剧','自制漫剧','分销漫剧','引入漫剧'];
+add('type-enum','短剧类型','筛选项与表格同步使用六类枚举','枚举值如下',['六类各1个已核实类型短剧'],['打开短剧类型筛选项','核对六类枚举','比较表格类型映射'],'支持分销真人剧、自制真人剧、引入真人剧、自制漫剧、分销漫剧、引入漫剧，筛选与表格显示一致；历史类型迁移策略未定义');
+for(const [i,type]of types.entries())add('type-'+(i+1),'短剧类型',type+'筛选及显示',type,[type+'目标剧及其余五类反例'],['选中'+type+'并查询','核对结果剧ID及类型'],'仅返回当前条件下'+type+'的短剧，表格类型显示为'+type);
+add('consume','总消耗','三种投放方式消耗汇总','消耗总和，包括竞价投放、智擎版投放、全域投放',['同剧竞价100、智擎200、全域300；其他剧999'],['查询目标剧','对照独立明细汇总'],'目标剧总消耗600，包含三种方式且不混入其他剧999');
+add('roi-weighted','今日累计ROI','按收入总额与消耗总额计算','总收入/总消耗',['同剧两来源收入50/消耗100、收入90/消耗300'],['查询聚合ROI','按独立明细计算140/400'],'ROI数值0.35；若以百分比展示则35%，不能平均50%与30%得到40%；小数精度规则待确认');
+const revenues=[['new-media-paid','新媒体短剧','激活后24h付费金额',120],['new-media-free','新媒体免费短剧','24h变现金额（激活时间）',80],['native-paid','头条端原生付费','激活后24h付费金额+24小时全域GMV（计费时间）',150],['native-free','头条端原生免费','24h变现金额（激活时间）+24小时全域GMV（计费时间）',100]];
+for(const [id,line,quote,income]of revenues)add('roi-'+id,'今日累计ROI',line+'收入来源',quote,[line+'短剧，消耗200；口径内收入'+income+'；口径外干扰收入999'],['依据指定时间字段准备口径内外收入','查询该业务线目标剧','核对累计ROI'],'收入仅按'+quote+'统计，目标ROI='+income+'/200='+(income/200)+'；不计口径外999；24h精确端点另列待确认');
+add('roi-all-lines','今日累计ROI','同剧所有业务线收入聚合','按短剧维度聚合所有业务线总收入',['同剧四业务线收入120、80、150、100，总消耗1000'],['查询全部业务线下目标短剧','核对收入去向与ROI'],'目标收入450，ROI为0.45；不混入其他剧，不漏任一业务线');
+add('roi-time-field','今日累计ROI','激活时间与计费时间分别归属','计费时间',['激活时间与计费时间分别落在不同日期的样本'],['依据激活时间归属准备付费/变现数据','依据计费时间归属准备全域GMV','查询各日期并比较'],'按正文区分激活时间口径与全域GMV计费时间口径，不统一误用创建时间；统计日期及24h窗口精确边界需确认',['今日与筛选日期的关系、时区、24h窗口端点未定义']);
+for(const [id,label,quote]of [['running','在投广告数','在投广告数总和'],['created','新建广告数','新建广告数总和']])add(id,'广告及账户计数',label+'按广告与项目分别计数',quote,['竞价2个广告；智擎3个项目；全域4个项目，各项目内部另有多广告'],['查询目标短剧','核对三来源贡献数'],'总数2+3+4=9；竞价取广告数，智擎与全域取项目数，不展开项目内广告重复累计；状态定义和统计窗口待确认');
+add('accounts','广告及账户计数','在投账户数汇总','在投账户数总和',['不同来源分别提供2、3、4个互不重叠在投账户'],['查询目标剧','核对账户独立明细'],'不重叠样本合计9个在投账户；同账户跨来源去重规则及在投状态定义未规定，另待确认');
+add('account-duplicates','广告及账户计数','同账户跨来源出现','在投账户数总和',['同一账户同时出现在竞价与智擎来源'],['记录来源账户集合','确认跨来源计数规则后比较展示'],'先明确按来源相加还是按账户去重，不能自行固定结果',['跨来源账户去重规则未定义']);
+add('effectiveness','新建有效率','按有效新建数除以全部新建数','新建有效广告数/新建广告数',['已按确认定义标识的10个新建单位，其中3个有效'],['核对分子分母来自同一统计范围','查询并独立计算3/10'],'新建有效率数值为0.3，百分比展示为30%；有效广告判定及项目折算需业务确认后执行',['新建有效广告定义、智擎/全域按项目时分子折算规则未定义']);
+add('zero-denominator','异常与边界','ROI及新建有效率分母为0','新建有效广告数/新建广告数',['总消耗0、新建广告数0'],['查询目标剧','记录ROI及有效率展示','按确认后的零分母规则验收'],'不得擅自认定应显示0、空或--；需先明确零分母及非零收入处理',['零分母、空值、精度与负数处理未定义']);
+add('phase-two','阶段范围','在投抖音号数为二期','在投抖音号数总和（二期）',['本期验收范围'],['核对需求阶段标注','确认二期是否随本次交付'],'在投抖音号数按二期范围跟踪；未明确纳入本期前不因缺少该指标判定本期失败');
+add('ai-top','AI数分','AI分析TOP短剧数据','支持在AI数分模块分析短剧相关的数据',['已知目标业务线和日期的TOP10独立ID、消耗与ROI'],['在AI数分请求分析目标业务线日期的消耗TOP10','核对回答中的剧ID、排名、消耗及ROI与独立样本'],'AI能够分析短剧数据，业务线与数据对应；不复用原型示例的固定ID或金额，不要求固定回复措辞');
+add('ai-line','AI数分','区分不同业务线的短剧数据','当前取业务线短剧数据时有异常',['同一日期业务线A与B具有不同短剧、金额及排名'],['分别请求分析A与B','比较回复业务线、短剧ID和数据集合'],'返回对应业务线短剧数据，不能将客户端付费与端原生付费等错误映射；业务线名称映射清单待确认',['原型回复客户端付费与端原生付费标签并列，名称映射需确认']);
+add('ai-switch','AI数分','切换条件后使用新上下文','分析短剧相关的数据',['日期或业务线A/B两个互不相同TOP集合'],['先分析A','切换为B再发起分析','核对回复使用的数据范围'],'B分析不残留A的短剧集合或金额；AI与页面筛选的联动方式需明确',['AI接受筛选上下文还是独立输入条件未定义']);
+writeDocument(dir+'/rule-catalog.json',{schema_version:1,complete:false,scope:'已读取正文与两张原型，保留位置冲突、统计口径及AI上下文缺口',rules});
+const source='cases/sources/top-drama-1166882899001025662.json',output='cases/generated/top-drama-1166882899001025662.json';
+writeDocument(source,{schema_version:1,title:'基础数据-盯盘管理者页面新增TOP短剧模块',metadata:{requirement_id:'1166882899001025662',requirement_title:'基础数据-盯盘管理者页面新增TOP短剧模块',generation_mode:'business-knowledge-plan',generate_from_rule_catalog:true,rule_catalog:'../../'+dir+'/rule-catalog.json',case_prefix:'TOPDRAMA',rule_scenarios:scenarios,source_document:document,source_document_revision:'sha256:'+sha256File(document),previous_cases_used:false},scope:[...new Set(scenarios.map(s=>s.module))]});
+const result=generateCaseSource(source,output);
+const questions=[...new Set(rules.flatMap(r=>r.uncertainties))];
+fs.writeFileSync(dir+'/analysis.md','# 需求分析与待确认项\n\n已获取完整正文及两张原型。目标是在盯盘管理者页面增加符合筛选条件的消耗TOP10短剧，并支持AI数分。\n\n用例为需求设计草稿，未绑定浏览器动作、未执行。独立数值样本是测试设计，并非环境实测数据。二期在投抖音号数单独标注。\n\n## 待确认项\n\n'+questions.map(q=>'- '+q).join('\n')+'\n');
+writeDocument(dir+'/generation-record.json',{generated_at:new Date().toISOString(),source_revision:'sha256:'+sha256File(document),case_count:result.caseCount,rule_count:rules.length,prototype_count:2,bound:0,executed:0,previous_cases_used:false});
+console.log(JSON.stringify({cases:result.caseCount,output,table:output+'.table.md',pending_rules:rules.filter(r=>r.uncertainties.length).length},null,2));

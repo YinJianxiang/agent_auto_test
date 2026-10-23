@@ -1,0 +1,10 @@
+const fs=require('fs'),path=require('path');const{readDocument,writeDocument}=require('../tools/common');
+const dir='docs/requirements/top-drama-1166882899001025662',r=readDocument(dir+'/execution-results.json'),a=readDocument(dir+'/execution-assessment.json');
+const reasons={'TOPDRAMA-FILTER-DATE':'日期区间验证失败：选择2026-10-01至2026-10-02后，控件未保留结束日期，只保留起始日；包含起止日期的区间查询未能完成','TOPDRAMA-FILTER-DELIVERY':'投放方式单选验证失败：依次选择常规投放、自动订阅后，两项同时保留，返回10条合集，单选自动订阅应为6条'};
+for(const[id,reason]of Object.entries(reasons)){r.details.find(d=>d.case_id===id).reason=reason;a.assessments[id].reason=reason;}
+writeDocument(dir+'/execution-results.json',r);writeDocument(dir+'/execution-assessment.json',a);
+let md=fs.readFileSync(dir+'/execution.md','utf8');md=md.split('\n').map(l=>{const d=r.details.find(d=>d.case_id.startsWith('TOPDRAMA-FILTER-')&&l.startsWith('| '+d.case_id+' |'));return d?'| '+d.case_id+' | '+d.title+' | '+d.status+' | '+d.reason+' |':l;}).join('\n');fs.writeFileSync(dir+'/execution.md',md);
+fs.writeFileSync(dir+'/filter-scope-result.md','# 筛选规则复核结果\n\n用户确认规则见filter-scope-decision.md。7条中5条通过，2条失败，不再存在本轮规则待确认项。\n\n'+r.details.filter(d=>['DATE','BUSINESS','AD-FORMAT','DELIVERY','DRAMA','DEPARTMENT','OWNER'].some(k=>d.case_id==='TOPDRAMA-FILTER-'+k)).map(d=>'- '+d.case_id+'：'+d.status+'；'+d.reason+'；执行证据：'+d.run_file).join('\n')+'\n\nAI三条继续按测试环境不能使用跳过；其他用例不变。测试数据租约清理并独立检查残留为0。\n');
+const loc=readDocument(dir+'/report-location.json'),out=loc.results;const exported=require('../tools/allure-report').exportAssessment(dir+'/execution-assessment.json',path.resolve(out));
+for(const name of fs.readdirSync(out).filter(n=>n.endsWith('-result.json'))){const model=readDocument(out+'/'+name);if(model.name.startsWith('TOPDRAMA-AI-')){model.statusDetails.message='测试环境不能使用AI功能，按用户要求跳过，不执行';model.description=model.statusDetails.message;model.labels=model.labels.map(l=>['subSuite','tag'].includes(l.name)?{...l,value:'测试环境不能使用，跳过'}:l);writeDocument(out+'/'+name,model);}}
+console.log(JSON.stringify({counts:r.counts,filter_passed:5,filter_failed:2,exported}));

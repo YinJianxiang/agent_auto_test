@@ -1,29 +1,40 @@
-﻿{
-    "name":  "agent-auto-test",
-    "version":  "0.1.0",
-    "private":  true,
-    "description":  "Task-scoped Playwright test orchestration framework",
-    "type":  "commonjs",
-    "scripts":  {
-                    "tasks":  "node tools/test-task-cli.js",
-                    "runs":  "node tools/run-cli.js",
-                    "fixtures": "node tools/fixture-cli.js",
-                    "execute":  "node tools/playwright-cli.js",
-                    "test:drama": "node scripts/create-drama-fixture-task.js --execute",
-                    "test:drama:metrics": "node scripts/create-drama-fixture-task.js --execute --metrics",
-                    "test:drama:usage": "node scripts/create-drama-fixture-task.js --execute --usage",
-                    "test":  "node --test --test-isolation=none test/*.test.js",
-                    "cases":  "node tools/case-cli.js",
-                    "requirements":  "node tools/requirement-cli.js",
-                    "generate-cases":  "node tools/case-generator.js",
-                    "sources":  "node tools/source-intelligence.js",
-                    "knowledge":  "node tools/business-knowledge.js",
-                    "browser-index":  "node tools/browser-scan-index.js"
-                },
-    "dependencies":  {
-                         "mysql2":  "^3.24.4",
-                         "playwright":  "^1.55.0",
-                         "xlsx":  "^0.18.5",
-                         "yaml":  "^2.8.1"
-                     }
+{
+    "name": "agent-auto-test",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Task-scoped Playwright test orchestration framework",
+    "type": "commonjs",
+    "scripts": {
+        "tasks": "node tools/test-task-cli.js",
+        "runs": "node tools/run-cli.js",
+        "fixtures": "node tools/fixture-cli.js",
+        "resources": "node tools/resource-cli.js",
+        "reliability:smoke": "node scripts/distribution/template/distribution/page-data-smoke.cjs",
+        "execute": "node tools/playwright-cli.js",
+        "test:drama": "node scripts/create-drama-fixture-task.js --execute",
+        "test:drama:metrics": "node scripts/create-drama-fixture-task.js --execute --metrics",
+        "test:drama:usage": "node scripts/create-drama-fixture-task.js --execute --usage",
+        "test:drama:search": "node scripts/create-drama-fixture-task.js --execute --search",
+        "test:drama:people": "node scripts/create-drama-fixture-task.js --execute --people",
+        "test:drama:exact-id": "node scripts/create-drama-fixture-task.js --execute --exact-id",
+        "test": "node --test --test-isolation=none test/*.test.js",
+        "cases": "node tools/case-cli.js",
+        "rules:review": "node tools/rule-trace.js",
+        "requirements": "node tools/requirement-cli.js",
+        "agent": "node tools/agent-workflow-cli.js",
+        "experience": "node tools/experience-cli.js",
+        "generate-cases": "node tools/case-generator.js",
+        "sources": "node tools/source-intelligence.js",
+        "code-assist": "node tools/code-assist-cli.js",
+        "knowledge": "node tools/business-knowledge.js",
+        "browser-index": "node tools/browser-scan-index.js",
+        "allure-report": "node tools/allure-report.js"
+    },
+    "dependencies": {
+        "@modelcontextprotocol/sdk": "^1.32.1",
+        "mysql2": "^3.24.4",
+        "playwright": "^1.55.0",
+        "xlsx": "^0.18.5",
+        "yaml": "^2.8.1"
+    }
 }

@@ -59,6 +59,10 @@ function fixturePlan(task, environment) {
     if (!allowed || !identifier(allowed.name) || !identifier(allowed.lease_column)) throw new Error(`FIXTURE_TABLE_NOT_ALLOWED: ${f.table}`);
     if (f.rows.some((row) => Object.hasOwn(row, allowed.lease_column))) throw new Error('FIXTURE_LEASE_COLUMN_RESERVED');
     if (f.generated_id === allowed.lease_column) throw new Error('FIXTURE_GENERATED_ID_CANNOT_BE_LEASE');
+    if (allowed.tenant_column !== undefined) {
+      if (!identifier(allowed.tenant_column) || allowed.tenant_value === undefined || allowed.tenant_value === null
+        || allowed.tenant_column === allowed.lease_column || f.rows.some(row => row[allowed.tenant_column] !== allowed.tenant_value)) throw new Error('FIXTURE_TENANT_MISMATCH');
+    }
     return { id: f.id, table: allowed.name, lease_column: allowed.lease_column };
   });
   return { connection, target, tables, fixtures, definition_hash: hashDefinition(fixtures), target_hash: hashDefinition(target) };

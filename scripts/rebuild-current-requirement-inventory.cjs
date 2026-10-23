@@ -1,0 +1,10 @@
+const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const root=path.resolve('.test-workbench/agent-session/93NwLYZXWyb4R6ZO'),out=path.join(root,'rebuild-all-20261021');fs.mkdirSync(out,{recursive:true});
+const files=[];function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);if(f===out)continue;if(e.isDirectory()){if(!['allure-results','allure-report','report','node_modules'].includes(e.name))walk(f);}else if(e.name.endsWith('.json')){try{const j=JSON.parse(fs.readFileSync(f,'utf8'));if(Array.isArray(j.cases)&&j.cases.length&&j.metadata&&(j.metadata.generated_at||j.metadata.generate_from_rule_catalog))files.push(f);}catch{}}}}walk(root);
+const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+const manifest={scope:root,archive:path.resolve('.test-workbench/archives/93NwLYZXWyb4R6ZO-before-rebuild-20261021'),files:files.flatMap(f=>[f,...(fs.existsSync(f+'.table.md')?[f+'.table.md']:[])]).map(f=>({file:f,relative:path.relative(root,f),sha256:hash(f)})),note:'用户授权删除本需求旧生成用例。先按相对路径归档并校验，再移除原文件；需求、规则、绑定设计、业务数据、Run及静态Allure报告不删除。历史运行用例源码可从归档恢复。'};
+fs.writeFileSync(path.join(out,'archive-manifest.json'),JSON.stringify(manifest,null,2));
+const reuse={};for(const name of ['bindings-v4.json','bindings-prefix.json','bindings-supplement.json','bindings-manual-new-template-run.json'])reuse[name]=JSON.parse(fs.readFileSync(path.join(root,name)));
+reuse.semi=JSON.parse(fs.readFileSync(path.join(root,'formal-semi-visible-channel-20261021/bindings.json')));
+fs.writeFileSync(path.join(out,'previous-binding-designs.json'),JSON.stringify(reuse,null,2));
+console.log({generatedFiles:files.length,archiveFiles:manifest.files.length,manifest:path.join(out,'archive-manifest.json')});

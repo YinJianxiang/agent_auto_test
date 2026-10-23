@@ -217,7 +217,8 @@ function summarizeRun(run) {
       hashDefinition(require('./test-task-state').taskDefinition(task)) !== run.test_task_revision) {
     throw new Error('RUN_TASK_REVISION_CHANGED');
   }
-  const cases = selectCases(resolveCaseSource(task), task.selection);
+  const source = resolveCaseSource(task);
+  const cases = selectCases(source, task.selection);
   const counts = Object.fromEntries([...OUTCOMES, 'NOT_RUN', 'IN_PROGRESS'].map((key) => [key, 0]));
   const caseOutcomes = {};
   for (const item of cases) {
@@ -228,16 +229,23 @@ function summarizeRun(run) {
     caseOutcomes[item.case_id] = outcome;
   }
   const cleanup = run.data_fixtures?.status || 'not-required';
+  const resourceStates = cases.map(item => run.results?.[item.case_id]?.attempts?.at(-1)?.actual?.business_resources).filter(Boolean);
+  const resourceCleanup = !resourceStates.length ? 'not-required' : resourceStates.some(item => item.status === 'cleanup-failed') ? 'cleanup-failed'
+    : resourceStates.some(item => !['cleaned', 'preserved'].includes(item.status)) ? 'reconcile-required'
+      : resourceStates.some(item => item.status === 'preserved') ? 'preserved' : 'cleaned';
   const allFinished = cases.length > 0 && counts.NOT_RUN === 0 && counts.IN_PROGRESS === 0;
   let outcome = 'INCOMPLETE';
-  if (cleanup === 'error' || counts.ERROR) outcome = 'ERROR';
+  if (cleanup === 'error' || ['cleanup-failed', 'reconcile-required'].includes(resourceCleanup) || counts.ERROR) outcome = 'ERROR';
   else if (counts.FAIL) outcome = 'FAIL';
   else if (counts.BLOCKED || counts.NO_DATA) outcome = 'BLOCKED';
   else if (allFinished && run.status !== 'interrupted' && !run.cursor?.reconcile_required && ['cleaned', 'not-required'].includes(cleanup)) {
     outcome = counts.SKIPPED ? 'SKIPPED' : 'PASS';
   }
+  const business = require('./business-verification').assessRun(source, cases, run, { sourceVerified: true });
   return { total: cases.length, counts, case_outcomes: caseOutcomes, all_finished: allFinished,
-    cleanup_status: cleanup, outcome };
+    cleanup_status: cleanup, resource_cleanup_status: resourceCleanup,
+    resource_leftovers: resourceStates.flatMap(item => item.resources || []).filter(item => item.status !== 'cleaned'),
+    outcome, business_verification: business };
 }
 
 function completeRun(runFile, options = {}) {

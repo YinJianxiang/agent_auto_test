@@ -1,0 +1,9 @@
+intelligence:
+  generation_mode: business-knowledge-plan
+  source_catalog: projects/market-system/snapshots/source-catalog.yaml
+  browser_evidence: projects/market-system/snapshots/browser-evidence.json
+  source_root: D:/Project/market
+  policy:
+    browser_fact_overrides_missing_static_route: true
+    source_scan_is_candidate_evidence: true
+    require_explicit_oracle_before_execution: true

@@ -1,0 +1,74 @@
+# Agent Auto Test — Windows 试用包
+
+独立部署的测试引擎，通过 CLI 接入 DeepSeek Harness 或其他能够执行本地命令的 Agent。
+
+Agent测试入口为`skills/agent-workflow/SKILL.md`及`npm run agent -- help`。用`init/next/record`读取阶段状态和登记实际产物，用`preflight/execute`委托原有执行器；详细流程见`docs/agent-workflow.md`。`agent:smoke`和`agent:failure-smoke`只验证本地CLI与浏览器链路，不代表DeepSeek客户端的自主决策已验收。
+
+## 快速开始
+
+1. 安装 Node.js 24 或更高版本，将本包解压到可写目录。
+2. 双击 setup.cmd，联网安装 npm 依赖和 Chromium。
+3. 在 DeepSeek Harness 中将解压后的目录设为工作区。
+4. 按 DEEPSEEK-QUICKSTART.md 发起验证。
+
+也可以在工作区终端执行：
+
+```powershell
+.\setup.cmd
+.\harness.cmd doctor
+.\harness.cmd demo:dry-run
+.\harness.cmd demo
+```
+
+演示只启动临时的 127.0.0.1 HTTP 服务并检查标题，不访问真实业务系统。每次创建独立 TestTask、Run 和截图，输出报告路径；失败返回非零退出码。dry-run 只验证执行条件。
+
+## 读取 TAPD 和钉钉需求文档
+
+在本包 `.env` 配置 `TAPD_ACCESS_TOKEN`（或 TAPD API 用户和密码）；钉钉配置 `DINGTALK_MCP_URL`。后者为已获授权的钉钉文档 MCP 地址，可能带密钥，请勿分享。
+
+```powershell
+npm run requirements -- fetch --url "https://alidocs.dingtalk.com/i/nodes/<nodeId>" --output .test-workbench/requirements/document.json
+npm run requirements -- fetch --url "<TAPD Story链接>" --output .test-workbench/requirements/story.json
+npm run requirements:smoke
+```
+
+TAPD 正文中的钉钉文档链接会自动读取并分别保留来源。成功返回 `READY_FOR_CODEX`（退出码0），正文截断或关联文档读取失败返回 `PARTIAL`（1），无可用正文为 `FAILED`、不支持的链接为 `UNSUPPORTED`（2）。图片仅保留链接，需另外查看，不以正文成功代替图文完整验收。
+
+读取代码、CLI、MCP 客户端和技能说明均在本包内；无需其他项目、Python、Cursor 或另起本地 Bridge。`requirements:smoke` 只访问临时本地模拟 MCP；实际钉钉访问仍需网络、MCP 地址有效和文档权限。可选兼容已有 `DINGTALK_DOC_BRIDGE_URL`，独立部署推荐直接 MCP。
+
+Agent 入口为 `AGENTS.md` 和 `skills/requirement-document/SKILL.md`，即使客户端不自动加载 Skill，也可按 README 直接运行 CLI。
+
+使用 `--output` 会自动下载图片和支持的附件到同名 `.assets/` 目录，提供SHA256、来源行号和待审阅清单。正文状态和 `analysis_readiness` 分开：正文成功不等于图片已查看、附件已解析或规则已确认。关联文档递归去重，达到数量/深度上限和服务截断标记均计部分读取。`--previous <快照.json>` 可比较正文变化，图片链接签名刷新不算需求变更。附件仅下载为可验证文件，复杂Office/PDF解析和视觉理解由后续Agent完成；无法处理时保留待审阅项。
+
+## 配置业务系统
+
+代码辅助测试见`docs/runtime/code-assisted-testing.md`：将空路径示例复制到本地`.test-workbench/local/code-repositories.json`并填写仓库路径，使用`npm run code-assist -- status`检查，再以`agent init --with-code`启用code阶段。发布包不包含本机仓库路径或代码证据。
+
+正式用例设计先按`docs/requirement-understanding.md`建立规则清单。`requirements rules-init`冻结需求来源，当前Agent填写语义规则，再用`requirements rules-check`检查；`cases bind`核对范围、版本、确认和断言后才输出绑定用例。`npm run requirements:rules-smoke`运行本地合成规则示例，并验证错误页面绑定会被拒绝，不执行真实业务。
+
+在 projects/ 增加自己的项目目录，修改 test-workbench.yaml 的 project_config，在 environments/ 增加环境配置，再创建结构化用例和 TestTask。
+
+```text
+npm run cases -- scaffold --output cases/executable/example.json --id EXAMPLE-001 --title Example --url / --expect-selector h1 --expect-text Example
+npm run cases -- hash cases/executable/example.json
+npm run tasks -- create --file <task.yaml>
+npm run runs -- create --task <task.yaml>
+npm run execute -- --run <run.yaml> --dry-run
+npm run execute -- --run <run.yaml>
+```
+
+示例任务格式见 distribution/demo.cjs，revision 通过文件 SHA256 计算。默认项目 systems/runtime 为空；系统导航等能力需要补充项目配置。需求理解、定位器和预期数据由外部 Agent 与使用方提供。
+
+账号、登录态和集成凭证由使用方配置。不要分享 .env、.auth/ 或 .test-workbench/。数据库默认只读，写操作还需任务显式授权。
+
+## 已知依赖问题
+
+当前 npm audit 检测到现有 xlsx 0.18.5 的高危记录（原型污染及 ReDoS），当前 npm 依赖没有自动修复。解决依赖问题前，Excel 输入仅用于可信文件。本地标题演示不读取 Excel。
+
+## 版本与限制
+
+本包不包含 Node.js、Chromium、模型客户端、模型账号或 MCP 服务，首次安装需要网络。首版验证 Windows 单用户 CLI 和本地演示；真实项目、企业代理及 DeepSeek 内工具授权需要现场验证。
+
+升级请解压到新目录，迁移自己的配置并保留原运行证据。release-manifest.json 提供打包文件校验值。
+
+发布采用文件白名单，不包含原仓库业务配置、业务用例、凭证、快照和历史报告。通用源码仍可能包含业务命名或默认回退，正式公开发布前还需审查源码与依赖许可证；本版用于受控试用。

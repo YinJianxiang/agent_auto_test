@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "repositories": [
+    {
+      "id": "example-web",
+      "kind": "frontend",
+      "systems": ["example"],
+      "root": ""
+    },
+    {
+      "id": "example-api",
+      "kind": "backend",
+      "systems": ["example"],
+      "root": "",
+      "base_ref": "main",
+      "head_ref": "HEAD"
+    }
+  ]
+}

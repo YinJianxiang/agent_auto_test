@@ -1,12 +1,18 @@
 # Agent Auto Test
 
+目录职责与新增文件放置规则见[仓库目录约定](docs/repository-layout.md)。
+
 这是一个以 Playwright 为执行后端的任务级自动化测试框架。
+
+[本地代码辅助测试](docs/runtime/code-assisted-testing.md)支持通过本地Git仓库定位页面、接口、数据依赖及变更影响。仓库路径配置保存在Git忽略的`.test-workbench/local/code-repositories.json`，不会写入知识库或发布包；新工作流使用`--with-code`启用审阅阶段。
 
 框架级自动造数通过TestTask的`data_fixtures`配置多表数据、依赖和校验，普通执行器自动准备与清理；配置与异常恢复见[通用自动造数说明](docs/runtime/data-fixtures.md)。
 
 框架各模块完成度、优化优先级和逐项验收状态见 [测试框架全景与优化跟踪表](docs/framework-optimization-tracker.md)。后续优化统一按表中的 OPT 编号更新进度。
 
-Market项目现默认使用业务知识计划模式，实际读取 `market/.harness` 注册的深度知识正文；接入路径、草稿审核和使用方式见 [Market深度知识库接入说明](docs/market-deep-knowledge-integration.md)。
+Market 项目默认按需求规则生成待审核草稿。业务背景按[业务知识索引](docs/business-knowledge/README.md)查阅，验收预期以当前需求及已审阅规则为依据。
+
+规则清单生成会核对原文位置和版本；业务执行要求逐规则绑定独立断言。标准报告分别展示执行结果、业务验证及计划/实际规则覆盖，使用方式见[需求规则与业务验证](docs/runtime/requirement-verification.md)。
 
 ## 核心对象
 
@@ -68,13 +74,15 @@ npm run --silent execute -- --run <run.yaml>
 ```
 
 详细说明见 `docs/runtime/playwright-framework.md`。
+
+标准执行会同时导出 Allure 结果；多 Run 的需求汇总可附结构化业务判定，显示部分通过与未执行原因。使用方式见[Allure 可视化报告](docs/runtime/allure-reports.md)。
 ## 接入 TAPD 与飞书分析
 
-框架已提供与 `D:\Project\change_analyze` 对齐的两个适配器：
+框架内置 TAPD 需求分析与飞书通知能力：
 
 - `tools/integrations/tapd.js`：解析 TAPD Story URL，通过 TAPD OpenAPI 读取需求，支持 `TAPD_ACCESS_TOKEN` 或用户名密码，保留 HTML 描述中的图片为 Markdown。
 - `tools/integrations/feishu.js`：通过飞书 tenant access token 和 IM API 发送文本结果。
-- `tools/requirement-analysis.js`：将 TAPD 需求转换为分析输入；若配置 `CHANGE_ANALYZE_URL`，会调用 `change_analyze` 的 `/analyze` 服务，否则使用安全的确定性兜底分析。
+- `tools/requirement-analysis.js`：在本项目内从 TAPD 需求提取测试范围，并生成待完善的测试用例草稿。
 
 ### 从 TAPD 分析需求并通知飞书
 
@@ -88,9 +96,9 @@ npm run --silent requirements -- analyze `
 
 `--notify-feishu` 需要配置 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_RECEIVE_ID` 和 `FEISHU_RECEIVE_ID_TYPE`。不会把密码、Cookie、Token 写入分析产物；输出中的凭据字段会被框架统一脱敏。
 
-### 与 change_analyze 联动
+### 本地需求分析
 
-启动 `change_analyze` 的 LLM 服务后，将其 `/analyze` 地址放在 `CHANGE_ANALYZE_URL`（默认 `http://127.0.0.1:8081/analyze`）。适配器提交的是“需求-only”分析输入，不伪造 Git diff：仓库字段为空，分析模式为 `requirement-to-playwright-test-scope`。
+需求分析由本项目直接执行，无需启动额外分析服务。
 
 分析结果中的 `draft_case` 是**草稿**，不会直接执行。因为 TAPD 需求通常不包含可靠的 Playwright selector、登录态和测试数据，必须补齐 `actions` 后，再按现有流程创建 TestTask、dry-run 并执行。
 
@@ -102,7 +110,13 @@ npm run --silent execute -- --run .test-workbench/runs/<RUN-ID>/run.yaml --notif
 
 这会在 Playwright Run 完成后发送用例级 PASS/FAIL/ERROR 汇总。未传 `--notify-feishu` 时不会产生外部调用。
 
-> 当前不需要额外 MCP。`change_analyze` 中的 MCP 只服务于嵌套钉钉文档读取；TAPD 和飞书主链路分别使用 TAPD OpenAPI、飞书官方 HTTP API。后续若要自动读取 TAPD 描述中的钉钉文档，再单独接入 `DINGTALK_DOC_BRIDGE_URL`/MCP Bridge。
+> TAPD 和飞书主链路分别使用 TAPD OpenAPI、飞书官方 HTTP API。`npm run requirements -- fetch --url "<TAPD或钉钉链接>" --output .test-workbench/requirements/document.json` 使用本项目内置读取器；TAPD 正文关联的钉钉链接会自动展开。钉钉配置 `DINGTALK_MCP_URL` 后直接通过 MCP 读取，无需其他项目或本地 Bridge。`analyze --tapd-url` 仍是原有 TAPD 分析入口，不自动展开外链；需要关联正文时先用 `fetch`。读取技能随发布包提供于 `skills/requirement-document/SKILL.md`，图片链接需另行查看。
+
+`fetch --output` 会下载图片及支持的附件，生成来源文档、行号、哈希和待审阅清单。正文是否完整与 `analysis_readiness` 分开记录；下载图片不等于已完成视觉理解。关联文档递归去重并检查数量/深度上限，服务截断和分页标记会保留为证据缺口。可使用 `--previous <旧快照.json>` 比较需求正文变化。详细处理步骤见项目内读取技能。
+
+正式用例生成使用[结构化规则流程](docs/requirement-understanding.md)：`requirements rules-init`建立待Agent理解的来源与规则清单，`rules-check`检查范围、来源和确认版本，`cases bind`在绑定动作前校验已审阅规则与独立断言。关键词分析输出只作为候选方向。新流程显式启用`understanding_version: 1`，既有用例和通用执行框架保持兼容。
+
+DeepSeek Harness等Agent可从`npm run agent -- help`及[Agent操作流程](docs/agent-workflow.md)开始。阶段指引返回真实证据对应的下一步、缺口及命令，不另接模型。CLI与浏览器自检同客户端自主决策验收分开，不把流程完成或dry-run成功当作业务验收通过。
 
 ## 数据库、API 与网络 Mock Action
 

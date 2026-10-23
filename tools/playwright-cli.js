@@ -35,10 +35,13 @@ async function main() {
     if (!cli['dry-run']) {
       try { console.error(`测试报告：${writeRunReport(path.resolve(cli.run))}`); }
       catch (reportError) { console.error(`报告生成失败：${reportError.message}`); }
+      try { console.error(`Allure 结果：${require('./allure-report').exportRun(path.resolve(cli.run)).outputDir}`); }
+      catch (reportError) { console.error(`Allure 导出失败：${reportError.message}`); }
     }
     throw error;
   }
   if (!result.dry_run) result.report_file = writeRunReport(path.resolve(cli.run));
+  if (!result.dry_run) result.allure_results = require('./allure-report').exportRun(path.resolve(cli.run)).outputDir;
   if (cli['notify-feishu'] && !result.dry_run) {
     result.feishu_message_id = await sendAnalysis({
       analysis: { result: { message_type: 'final', summary: `Playwright Run ${result.run_id}: ${result.status}, ${result.summary?.outcome}` } },

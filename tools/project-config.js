@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { ROOT, readDocument } = require('./common');
+const { loadProjectCatalog } = require('./project-assets');
 
 function defaultCatalogRef() {
   const workbench = path.join(ROOT, 'test-workbench.yaml');
@@ -22,7 +23,7 @@ function resolveCatalogRef(ref) {
 function loadSystemCatalog(ref) {
   const file = resolveCatalogRef(ref);
   if (!fs.existsSync(file)) throw new Error(`SYSTEM_CATALOG_NOT_FOUND: ${file}`);
-  const catalog = readDocument(file);
+  const catalog = loadProjectCatalog(file);
   if (!catalog || typeof catalog !== 'object' || !catalog.systems || typeof catalog.systems !== 'object') {
     throw new Error(`INVALID_SYSTEM_CATALOG: ${file}`);
   }

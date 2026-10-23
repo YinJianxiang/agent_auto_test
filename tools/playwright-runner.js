@@ -14,6 +14,7 @@ const {
 const { loadTestTask, resolveCaseSource } = require('./test-task-state');
 const { fixturePlan, withTaskFixtures } = require('./data-fixtures');
 const { selectCases, executableIssues } = require('./case-source');
+const { verifyContext, contextBoundary, waitForPageReady } = require('./context-preflight');
 const { loadEnvFile } = require('./integrations/tapd');
 const { queryReadOnly, executeWrite } = require('./database');
 const { BUSINESS_ACTIONS, locatorFor, performBusinessAction, snapshotAll, waitSettled } = require('./business-actions');
@@ -67,14 +68,26 @@ function getPath(value, dottedPath) {
   return dottedPath.split('.').reduce((current, key) => current?.[key], value);
 }
 
+const fixtureSnapshot = Symbol('fixtureSnapshot');
+function runtimeValues(fixtureValues = {}) {
+  const values = structuredClone(fixtureValues);
+  values[fixtureSnapshot] = structuredClone(fixtureValues);
+  return values;
+}
+
 function resolveTemplates(value, values = {}) {
   if (Array.isArray(value)) return value.map((item) => resolveTemplates(item, values));
   if (value && typeof value === 'object') {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolveTemplates(item, values)]));
   }
   if (typeof value !== 'string') return value;
-  const exact = value.match(/^\$\{(ENV|RESULT):([^}]+)}$/);
+  const exact = value.match(/^\$\{(ENV|RESULT|FIXTURE):([^}]+)}$/);
   if (exact) {
+    if (exact[1] === 'FIXTURE') {
+      const result = getPath(values[fixtureSnapshot], exact[2]);
+      if (result === undefined) throw new Error(`FIXTURE_VALUE_NOT_FOUND: ${exact[2]}`);
+      return structuredClone(result);
+    }
     if (exact[1] === 'ENV') {
       if (process.env[exact[2]] === undefined) throw new Error(`ENV_VALUE_NOT_FOUND: ${exact[2]}`);
       return process.env[exact[2]];
@@ -84,7 +97,11 @@ function resolveTemplates(value, values = {}) {
     if (result === undefined) throw new Error(`RESULT_VALUE_NOT_FOUND: ${exact[2]}`);
     return result;
   }
-  return value.replace(/\$\{ENV:([^}]+)}/g, (_match, name) => {
+  return value.replace(/\$\{FIXTURE:([^}]+)}/g, (_match, ref) => {
+    const result = getPath(values[fixtureSnapshot], ref);
+    if (result === undefined) throw new Error(`FIXTURE_VALUE_NOT_FOUND: ${ref}`);
+    return String(result);
+  }).replace(/\$\{ENV:([^}]+)}/g, (_match, name) => {
     if (process.env[name] === undefined) throw new Error(`ENV_VALUE_NOT_FOUND: ${name}`);
     return process.env[name];
   }).replace(/\$\{RESULT:([^}]+)}/g, (_match, ref) => {
@@ -137,6 +154,7 @@ function assertApiResponse(result, action) {
       }
     }
   }
+  if (expected.records !== undefined) return require('./record-oracle').assertObjectRecords(getPath(result.json, expected.records.path), expected.records);
 }
 
 function assertDatabaseResult(result, action) {
@@ -163,6 +181,7 @@ function assertDatabaseResult(result, action) {
       throw new Error(`ASSERTION_FAILED: DB scalar result ${scalar} does not equal expected value`);
     }
   }
+  if (expected.records !== undefined) return require('./record-oracle').assertObjectRecords(result.rows, expected.records);
 }
 
 async function performApiRequest(action, context) {
@@ -184,6 +203,8 @@ async function performApiRequest(action, context) {
   }
   if (action.form !== undefined) options.form = resolveTemplates(action.form, context.values);
   if (action.multipart !== undefined) options.multipart = resolveTemplates(action.multipart, context.values);
+  if (action.created_resource && !context.resources) throw new Error('RESOURCE_SESSION_REQUIRED');
+  const intent = action.created_resource ? context.resources.intent(action.created_resource.kind, context.stepIndex) : null;
   const response = await context.browserContext.request.fetch(
     resolveTemplates(action.url, context.values),
     options,
@@ -198,9 +219,10 @@ async function performApiRequest(action, context) {
     body,
     json,
   };
-  assertApiResponse(result, action);
+  if (intent && result.ok) context.resources.created(intent, getPath(json, action.created_resource.id_path));
+  const checks = assertApiResponse(result, resolveTemplates(action, context.values));
   if (action.saveAs) context.values[action.saveAs] = result;
-  return { type: 'api-request', method, status: result.status, saved_as: action.saveAs || null };
+  return { ...checks, type: 'api-request', method, status: result.status, saved_as: action.saveAs || null };
 }
 
 async function installMockResponse(page, action, context) {
@@ -239,9 +261,9 @@ async function performDatabaseQuery(action, context) {
     params: resolveTemplates(action.params || [], context.values),
     timeout: action.timeout || context.environment?.database?.queryTimeout || 30000,
   });
-  assertDatabaseResult(result, action);
+  const checks = assertDatabaseResult(result, resolveTemplates(action, context.values));
   if (action.saveAs) context.values[action.saveAs] = result;
-  return { type: 'db-query', row_count: result.rowCount, saved_as: action.saveAs || null };
+  return { ...checks, type: 'db-query', row_count: result.rowCount, saved_as: action.saveAs || null };
 }
 
 function assertDatabaseWriteResult(result, action) {
@@ -402,6 +424,11 @@ function assertDownloadedFile(action, context) {
 async function performFileAction(action, context) {
   const file = getSavedFile(context, action);
   const rows = workbookRows(file, action);
+  if (action.action === 'expect-file-records') {
+    const result = require('./table-records').assertTableRecords((rows[0] || []).map(normalizeText), rows.slice(1),
+      {...resolveTemplates(action,context.values),selector:file});
+    return {type:action.action,file,...result};
+  }
   if (action.action === 'expect-file-columns') {
     const actual = (rows[0] || []).map(normalizeText);
     assertExpectedColumns(actual, action.columns, action.ordered !== false);
@@ -468,10 +495,29 @@ async function performGotoSystem(page, action, context) {
 }
 
 async function performAction(page, action, context) {
+  const resolved = await require('./page-controls').resolveControl(page, action, locatorFor);
+  if (resolved.binding) {
+    const result = await performAction(page, resolved.action, context);
+    return { ...(result || {}), control_binding: resolved.binding };
+  }
   const name = action.action;
   const selector = action.selector;
   if (BUSINESS_ACTIONS.has(name)) return performBusinessAction(page, resolveTemplates(action, context.values), context);
   switch (name) {
+    case 'upload': {
+      const files = action.files.map(file => require('./common').resolveProjectPath(fs.realpathSync(require('./common').resolveProjectPath(file))));
+      await locatorFor(page, action.selector, action).setInputFiles(files, { timeout: action.timeout || 30000 });
+      return { type: 'upload', file_count: files.length };
+    }
+    case 'wait-for-state': {
+      const definition = resolveTemplates(action, context.values);
+      const loc = locatorFor(page, definition.selector, definition);
+      return require('./state-wait').waitForState(async remaining => {
+        if (await loc.count() !== 1) throw new Error('STATE_CONTROL_NOT_UNIQUE');
+        const timeout = Math.max(1, Math.min(remaining, 10000));
+        return definition.attribute ? loc.getAttribute(definition.attribute, { timeout }) : loc.innerText({ timeout });
+      }, definition);
+    }
     case 'goto':
       await page.goto(resolveTemplates(action.url, context.values), { waitUntil: action.waitUntil || 'domcontentloaded', timeout: action.timeout || 30000 });
       break;
@@ -479,6 +525,16 @@ async function performAction(page, action, context) {
       return performGotoSystem(page, action, context);
     case 'click':
       if (action.selector?.role === 'button' && action.selector?.name === '\u67e5\u8be2') context.values.__beforeQuery = await snapshotAll(page);
+      if (action.response_path_suffix) {
+        const [response] = await Promise.all([
+          page.waitForResponse(r => new URL(r.url()).pathname.endsWith(action.response_path_suffix), {timeout:action.timeout || 30000}),
+          locatorFor(page, selector, action).click({timeout:action.timeout || 30000}),
+        ]);
+        await response.finished();
+        const body = response.request().postDataJSON() || {};
+        return {type:'click',response_path:new URL(response.url()).pathname,status:response.status(),
+          request_fields:Object.fromEntries((action.request_fields || []).map(key=>[key,body[key]]))};
+      }
       for (let i = 0; i < Number(action.repeat || 1); i += 1) {
         await locatorFor(page, selector, action).click({ timeout: action.timeout || 30000 });
         if (action.interval_ms) await page.waitForTimeout(Number(action.interval_ms));
@@ -530,9 +586,10 @@ async function performAction(page, action, context) {
       break;
     }
     case 'expect-url': {
-      const url = page.url();
       const expected = resolveTemplates(action.includes || action.url || action.value, context.values);
-      if (!url.includes(String(expected))) throw new Error(`ASSERTION_FAILED: URL ${url} does not match`);
+      await page.waitForURL(url => url.href.includes(String(expected)), { timeout: action.timeout || 30000 }).catch(() => {
+        throw new Error(`ASSERTION_FAILED: URL ${page.url()} does not match`);
+      });
       break;
     }
     case 'expect-table-records':
@@ -574,6 +631,7 @@ async function performAction(page, action, context) {
     case 'assert-download':
       return assertDownloadedFile(action, context);
     case 'expect-file-columns':
+    case 'expect-file-records':
     case 'expect-file-row-count':
     case 'expect-file-cell-type':
       return performFileAction(action, context);
@@ -611,10 +669,47 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
   let browser;
   const contexts = new Map();
   const pages = new Map();
-  const values = structuredClone(fixtureValues);
+  const values = runtimeValues(fixtureValues);
+  const resourceOwner = { run_id: runId, case_id: testCase.case_id, attempt_id: attemptId };
+  values.__resource_owner = resourceOwner;
+  let resources;
+  let resourceResult;
+  let resourceFinishStarted = false;
   const actionResults = [];
+  const stepEvidence = [];
+  const evidence = [];
+  const screenshotFile = suffix => evidenceFile.replace(/\.png$/, `.${suffix}.png`);
+  function rememberScreenshot(file, index, kind) {
+    const ref = path.relative(ROOT,file).replaceAll(path.sep,'/');
+    if (!evidence.includes(ref)) evidence.push(ref);
+    stepEvidence.push({index,action:actions[index]?.action,kind,file:ref});
+    return ref;
+  }
   let activePage;
   let failedStep;
+  const designResults = (failurePhase) => require('./test-design').stepResults(testCase,{actual:{
+    case_revision:require('./business-verification').caseRevision(testCase),action_results:actionResults,step_evidence:stepEvidence,
+    ...(failurePhase ? {failure_phase:failurePhase,failed_step:failedStep} : {})}});
+  let executionPhase = 'navigation';
+  let designResourceCheck;
+  const boundary = contextBoundary(testCase);
+  const routes = [];
+  function watchPage(page, actor) {
+    page.on('framenavigated', frame => {
+      if (frame !== page.mainFrame()) return;
+      routes.push({ at: new Date().toISOString(), actor, url: require('./failure-evidence').safeUrl(frame.url()) });
+      if (routes.length > 100) routes.shift();
+    });
+  }
+  async function finishResources() {
+    if (!resources || resourceFinishStarted) return;
+    resourceFinishStarted = true;
+    const ref = path.relative(ROOT, resources.file).replaceAll(path.sep, '/');
+    evidence.push(ref);
+    resourceResult = await resources.finish();
+  }
+  const preflightPage = () => pages.get(testCase.metadata?.context_actor
+    || actions[Math.max(0, (boundary || 0) - 1)]?.actor || 'primary');
 
   function storageStateFor(actorId) {
     const suffix = actorId.toUpperCase().replace(/[^A-Z0-9]/g, '_');
@@ -623,6 +718,12 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
   }
 
   try {
+    executionPhase = 'resources';
+    designResourceCheck = require('./design-resources').verifyResources(testCase,{environmentRef:task.environment_ref});
+    executionPhase = 'navigation';
+    if (actions.some(a => a.created_resource)) resources = require('./business-resources').openResources({
+      file: evidenceFile.replace(/\.png$/, '.resources.json'), owner: resourceOwner, environment,
+    });
     browser = await chromium.launch({ headless: !headed });
     for (const actorId of actorIds) {
       if (!task.actors[actorId]) throw new Error(`ACTOR_NOT_DEFINED: ${actorId}`);
@@ -632,57 +733,104 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
       });
       contexts.set(actorId, browserContext);
       pages.set(actorId, await browserContext.newPage());
+      watchPage(pages.get(actorId), actorId);
     }
 
     for (let index = 0; index < actions.length; index += 1) {
       failedStep = index;
+      if (boundary !== null && index === boundary) {
+        executionPhase = 'page-ready';
+        activePage = preflightPage();
+        await waitForPageReady(activePage, testCase.metadata.page_ready || { checks: testCase.metadata.context_requirements }, values);
+      }
+      executionPhase = boundary === null ? 'action' : index < boundary ? 'navigation' : 'business';
+      if (testCase.metadata?.page_ready && index > boundary) {
+        executionPhase = 'page-ready';
+        const failures = await verifyContext(preflightPage(), testCase.metadata.page_ready.checks, values);
+        if (failures.length) throw new Error(`CONTEXT_PRECONDITION_FAILED: ${failures.join('; ')}`);
+        executionPhase = 'business';
+      }
       const action = actions[index];
       const actorId = action.actor || 'primary';
-      const page = pages.get(actorId);
+      let page = pages.get(actorId);
       if (!page) throw new Error(`ACTOR_PAGE_NOT_READY: ${actorId}`);
+      if (action.action === 'goto' && action.new_page === true) {
+        page = await contexts.get(actorId).newPage();
+        pages.set(actorId, page);
+        watchPage(page, actorId);
+      }
       activePage = page;
       updateCheckpoint(runFile, { caseId: testCase.case_id, attemptId, checkpoint: 'before_action', stepIndex: index });
+      const stepFile = screenshotFile(`step-${String(index + 1).padStart(4,'0')}`);
       const result = await performAction(page, action, {
-        evidenceFile,
+        evidenceFile:stepFile,
         browserContext: contexts.get(actorId),
         environment,
         values,
+        resources,
+        stepIndex: index,
         downloadsDir: path.join(path.dirname(evidenceFile), 'downloads'),
       });
-      if (result) actionResults.push({ index, action: action.action, ...redact(result) });
+      actionResults.push({ ...redact(result || {}), index, action: action.action, execution_status: 'passed',
+        action_revision: require('./common').hashDefinition(action) });
       updateCheckpoint(runFile, { caseId: testCase.case_id, attemptId, checkpoint: 'action_dispatched', stepIndex: index });
-      if (action.screenshot || action.action.startsWith('expect-')) {
-        await page.screenshot({ path: evidenceFile, fullPage: true });
+      if (action.action === 'screenshot' || action.screenshot || action.action.startsWith('expect-')) {
+        if (action.action !== 'screenshot') await page.screenshot({ path: stepFile, fullPage: true });
+        rememberScreenshot(stepFile,index,'step');
       }
       updateCheckpoint(runFile, { caseId: testCase.case_id, attemptId, checkpoint: 'effect_confirmed', stepIndex: index });
     }
-    if (!fs.existsSync(evidenceFile) && activePage) await activePage.screenshot({ path: evidenceFile, fullPage: true });
-    const relativeEvidence = path.relative(ROOT, evidenceFile).replaceAll(path.sep, '/');
+    if (boundary === actions.length) {
+      executionPhase = 'page-ready';
+      await waitForPageReady(preflightPage(), { checks: testCase.metadata.context_requirements }, values);
+    }
+    let relativeEvidence = evidence.at(-1) || null;
+    if (activePage) {
+      const finalFile=screenshotFile('final');
+      await activePage.screenshot({path:finalFile,fullPage:true});
+      relativeEvidence=rememberScreenshot(finalFile,actions.length-1,'final');
+    }
+    await finishResources();
     finishAttempt(runFile, {
       caseId: testCase.case_id,
       attemptId,
       outcome: 'PASS',
-      actual: { message: 'All actions completed successfully', action_results: actionResults },
-      evidence: [relativeEvidence],
+      actual: { message: 'All actions completed successfully', action_results: actionResults, step_evidence:stepEvidence, business_resources:resourceResult,
+        design_resources:designResourceCheck,design_steps:designResults(),
+        case_revision: require('./business-verification').caseRevision(testCase) },
+      evidence,
     });
-    return { case_id: testCase.case_id, outcome: 'PASS', attempt_id: attemptId, evidence: relativeEvidence, action_results: actionResults };
+    return { case_id: testCase.case_id, outcome: 'PASS', attempt_id: attemptId, evidence: relativeEvidence, evidence_files:evidence, action_results: actionResults };
   } catch (error) {
+    const failurePhase = resourceFinishStarted ? 'cleanup' : executionPhase;
     let relativeEvidence = null;
     try {
       if (activePage) {
-        await activePage.screenshot({ path: evidenceFile, fullPage: true });
-        relativeEvidence = path.relative(ROOT, evidenceFile).replaceAll(path.sep, '/');
+        const failureFile=screenshotFile('failure');
+        await activePage.screenshot({ path: failureFile, fullPage: true });
+        relativeEvidence = rememberScreenshot(failureFile,failedStep,'failure');
       }
     } catch {}
+    try {
+      if (activePage) {
+        const file = evidenceFile.replace(/\.png$/, '.failure.json');
+        require('./common').writeDocument(file, await require('./failure-evidence').captureFailure(activePage, routes));
+        evidence.push(path.relative(ROOT, file).replaceAll(path.sep, '/'));
+      }
+    } catch {}
+    let cleanupError;
+    try { await finishResources(); } catch (failure) { cleanupError = failure.message; }
+    if (resources && !resourceResult) resourceResult = require('./business-resources').resourceSummary(resources.file);
     finishAttempt(runFile, {
       caseId: testCase.case_id,
       attemptId,
       outcome: error.message.startsWith('ASSERTION_FAILED') ? 'FAIL' : 'ERROR',
-      actual: redact({ message:error.message, failed_step:failedStep, failed_action:actions[failedStep]?.action,
-        action_results:actionResults, comparison:error.comparison }),
-      evidence: relativeEvidence ? [relativeEvidence] : [],
+      actual: redact({ message:error.message, failed_step:failurePhase === 'cleanup' ? undefined : failedStep, failed_action:failurePhase === 'cleanup' ? 'cleanup-resources' : actions[failedStep]?.action, failure_phase:failurePhase, business_resources:resourceResult, cleanup_error:cleanupError, observations:error.observations,
+        action_results:actionResults, step_evidence:stepEvidence, comparison:error.comparison,design_resources:designResourceCheck,design_steps:designResults(failurePhase),
+        case_revision: require('./business-verification').caseRevision(testCase) }),
+      evidence,
     });
-    return { case_id: testCase.case_id, outcome: error.message.startsWith('ASSERTION_FAILED') ? 'FAIL' : 'ERROR', attempt_id: attemptId, error: error.message, evidence: relativeEvidence };
+    return { case_id: testCase.case_id, outcome: error.message.startsWith('ASSERTION_FAILED') ? 'FAIL' : 'ERROR', attempt_id: attemptId, error: error.message, evidence: relativeEvidence, evidence_files:evidence };
   } finally {
     for (const browserContext of contexts.values()) await browserContext.close();
     await browser?.close();
@@ -690,14 +838,29 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
 }
 
 async function executeRun(options) {
+  require('./runtime-version').runtimeVersion();
   const runFile = path.resolve(options.runFile);
   const run = loadRun(runFile);
   const taskFile = path.join(require('./common').TASKS_ROOT, run.test_task_id, 'task.yaml');
   const task = loadTestTask(taskFile);
   const source = resolveCaseSource(task);
+  const businessReview = require('./rule-trace').executionReview(source.metadata);
+  if (businessReview.blocked && !options.dryRun) throw new Error(`RULE_TRACE_REVIEW_REQUIRED: ${JSON.stringify(businessReview)}`);
   const selected = selectCases(source, task.selection).filter((item) => !options.caseId || item.case_id === options.caseId);
   if (selected.length === 0) throw new Error('NO_CASES_SELECTED');
+  // Validate the entire requested batch before any fixture or business write.
+  if (!options.dryRun) for (const testCase of selected) {
+    require('./design-resources').verifyResources(testCase,{environmentRef:task.environment_ref});
+    const issues = [...executableIssues(testCase), ...actionValidationIssues(testCase.actions || [])];
+    if (issues.length) throw new Error(`CASE_NOT_EXECUTABLE: ${testCase.case_id}: ${issues.join(', ')}`);
+    const disposition = task.case_dispositions?.[testCase.case_id]?.disposition;
+    if (disposition && disposition !== 'selected') throw new Error(`CASE_NOT_EXECUTABLE_DISPOSITION: ${testCase.case_id}`);
+  }
   const environment = environmentConfig(task.environment_ref);
+  for (const testCase of selected) if (testCase.actions.some(a => a.created_resource)) {
+    const { policy } = require('./business-resources').resourcePolicy(environment);
+    for (const action of testCase.actions.filter(a => a.created_resource)) if (!policy.kinds.includes(action.created_resource.kind)) throw new Error('RESOURCE_KIND_NOT_ALLOWED');
+  }
   if (task.data_fixtures?.length) {
     const { hashDefinition } = require('./common');
     const { taskDefinition } = require('./test-task-state');
@@ -705,17 +868,13 @@ async function executeRun(options) {
     if (!['planned', 'running'].includes(run.status) || run.cursor?.reconcile_required) throw new Error('FIXTURE_RUN_NOT_READY');
     fixturePlan({ ...task, execution_policy: run.execution_policy }, environment);
     fixturePlan(task, environment);
-    if (!options.dryRun) for (const testCase of selected) {
-      const issues = [...executableIssues(testCase), ...actionValidationIssues(testCase.actions || [])];
-      if (issues.length) throw new Error(`CASE_NOT_EXECUTABLE: ${testCase.case_id}: ${issues.join(', ')}`);
-      const disposition = task.case_dispositions?.[testCase.case_id]?.disposition;
-      if (disposition && disposition !== 'selected') throw new Error(`CASE_NOT_EXECUTABLE_DISPOSITION: ${testCase.case_id}`);
-    }
   }
   const results = [];
   const executeCases = async (fixtureValues = {}) => {
   for (const testCase of selected) {
     const issues = [...executableIssues(testCase), ...actionValidationIssues(testCase.actions || [])];
+    try { require('./design-resources').verifyResources(testCase,{environmentRef:task.environment_ref}); }
+    catch (error) { issues.push(error.message); }
     if (options.dryRun) {
       results.push({
         case_id: testCase.case_id,
@@ -755,12 +914,13 @@ async function executeRun(options) {
     }
   }
   const finalRun = !options.dryRun ? completeRun(runFile, { allowPartial: true }) : null;
-  return { run_id: run.run_id, dry_run: Boolean(options.dryRun), results, data_fixtures: fixture,
+  return { run_id: run.run_id, dry_run: Boolean(options.dryRun), business_review:businessReview, results, data_fixtures: fixture,
     ...(finalRun ? { status: finalRun.status, summary: finalRun.summary } : {}),
     ...(options.dryRun ? { fixture_plan: task.data_fixtures?.map((f) => ({ id: f.id, table: f.table, rows: f.rows.length })) || [] } : {}) };
 }
 
 module.exports = {
+  environmentConfig,
   executeRun,
   executeCase,
   performAction,
@@ -770,6 +930,7 @@ module.exports = {
   assertDatabaseResult,
   assertDatabaseWriteResult,
   resolveTemplates,
+  runtimeValues,
   performGotoSystem,
   systemTargetUrl,
   performTableAction,

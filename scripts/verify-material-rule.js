@@ -7,7 +7,6 @@ const { chromium } = require('playwright');
 const { performAction } = require('../tools/playwright-runner');
 const { actionValidationIssues } = require('../tools/action-contract');
 const fixture = require('../test/fixtures/material-rule.json');
-const original = require('../cases/generated/tapd-1166882899001024836.json').cases.find((c) => c.case_id.endsWith('UI-002'));
 
 // Inputs and expected verdicts are independent: the oracle is a reviewed literal
 // table in material-rule.json; this local model is deliberately mutated below.
@@ -36,13 +35,13 @@ function render(variant) {
   if (variant === 'wrong-id') rows[7][0] = 'unknown';
   if (variant === 'reordered') rows.reverse();
   const columns = headers.map((h) => variant === 'missing-column' && h === 'ROI' ? '未知列' : h);
-  return `<html><meta charset="utf-8"><body><h1>本地测出条件反例验证</h1><p>${original.actions.filter((a) => a.action === 'expect-text').map((a) => escape(a.text)).join(' · ')}</p>
+  return `<html><meta charset="utf-8"><body><h1>本地测出条件反例验证</h1>
     <table id="material-results"><thead><tr>${columns.map((h) => `<th>${escape(h)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${escape(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`;
 }
 
 async function main() {
-  const output = path.resolve(__dirname, '../.test-workbench/reports/material-rule-verification');
+  const output = path.resolve(__dirname, '../.test-workbench/reports/material-assertion-verification');
   fs.mkdirSync(output, { recursive: true });
   const action = fixture.cases[0].actions[0];
   assert.deepEqual(actionValidationIssues([action]), []);
@@ -52,7 +51,6 @@ async function main() {
     const page = await browser.newPage();
     for (const variant of variants) {
       await page.setContent(render(variant));
-      for (const check of original.actions.filter((a) => a.action === 'expect-text')) await performAction(page, check, { values: {} });
       const shouldPass = ['correct', 'reordered'].includes(variant);
       let actual, error = null;
       try { actual = await performAction(page, action, { values: {} }); }
@@ -60,7 +58,7 @@ async function main() {
       if (shouldPass) assert.equal(error, null, `${variant}: expected acceptance`);
       else assert.match(error || '', /^ASSERTION_FAILED:/, `${variant}: mutation must be rejected by an assertion`);
       if (['correct', 'iaa-inclusive'].includes(variant)) await page.screenshot({ path: path.join(output, `${variant}.png`), fullPage: true });
-      results.push({ variant, old_text_checks: 'PASS', new_check: error ? 'FAIL' : 'PASS', expected_check: shouldPass ? 'PASS' : 'FAIL',
+      results.push({ variant, new_check: error ? 'FAIL' : 'PASS', expected_check: shouldPass ? 'PASS' : 'FAIL',
         verification: 'PASS', error, actual: actual || null });
     }
   } finally { await browser.close(); }

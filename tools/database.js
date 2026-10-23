@@ -150,6 +150,7 @@ function mysqlConnectionOptions(environment = {}) {
     connectTimeout: Number(config.connectTimeout || 10000),
     multipleStatements: false,
     namedPlaceholders: false,
+    dateStrings: config.dateStrings === true,
     ssl: config.ssl,
   };
 }

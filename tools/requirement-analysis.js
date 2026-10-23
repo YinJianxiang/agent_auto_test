@@ -1,8 +1,7 @@
 ﻿'use strict';
 
-const fs = require('node:fs');
 const path = require('node:path');
-const { ROOT, ensureDir, writeDocument, readDocument } = require('./common');
+const { ensureDir, writeDocument } = require('./common');
 const { fetchStoryFromUrl } = require('./integrations/tapd');
 const { classifyRequirementSystem } = require('./system-routing');
 const { buildCoverageMatrix } = require('../core/coverage-planner');
@@ -11,43 +10,32 @@ function splitRequirementLines(content) {
   return String(content || '').split(/\r?\n/).map((line) => line.replace(/^\s*(?:[-*]|\d+[.)])\s*/, '').trim()).filter(Boolean);
 }
 
-function heuristicAnalysis(source) {
+function analyzeRequirement(source) {
   const lines = splitRequirementLines(source.content);
-  const acceptance = lines.filter((line) => /验收|预期|应该|支持|允许|不得|必须|成功|失败|展示|跳转/.test(line)).slice(0, 12);
-  const scope = acceptance.length ? acceptance : lines.filter((line) => !line.startsWith('#')).slice(0, 8);
+  const acceptance = lines.filter((line) => /验收|预期|应该|支持|允许|不得|必须|成功|失败|展示|跳转/.test(line));
+  const scope = acceptance.length ? acceptance : lines.filter((line) => !line.startsWith('#'));
+  const inventory = String(source.content || '').split(/\r?\n/).flatMap((text, index) => text.trim() ? [{
+    line: index + 1, text, status: 'needs-review',
+  }] : []);
+  const links = [...String(source.content || '').matchAll(/(!?)\[[^\]]*\]\(([^\s)]+)[^)]*\)/g)]
+    .map(match => ({ url: match[2], kind: match[1] ? 'image' : 'linked-document', status: 'not-reviewed' }));
   return {
     result: {
       message_type: 'confirmation',
-      summary: `已读取 TAPD 需求“${source.title}”，建议先覆盖 ${Math.max(scope.length, 1)} 个验收点。`,
+      summary: `已读取需求“${source.title}”，整理了${scope.length}个候选分析方向；尚未完成业务规则理解与确认。`,
       findings: [`来源：TAPD workspace=${source.workspace_id}, story=${source.story_id}`],
       risks: ['当前仅完成需求分析，尚未从需求文本推导可靠的页面 selector、账号和测试数据。'],
       test_scope: scope,
       uncertainties: ['需要确认目标环境 URL、登录态/账号、可执行页面路径以及是否允许真实写入。'],
     },
-    source: 'heuristic',
+    source: 'local',
+    understanding: { status: 'NEEDS_ANALYST', confirmed_rules: [], candidates: scope,
+      next_step: '先通过requirements rules-init建立来源快照，由当前Agent填写范围、条件、预期及出处，再rules-check；关键词候选不作为正式验收规则。',
+      dimensions: require('./requirement-understanding').dimensions,
+      automatic_semantic_confirmation: false },
+    requirement_inventory: { complete: false, truncated: false, lines: inventory, links,
+      note: '关键词仅用于列出候选验收点；其余正文、外链和图片仍须审核，不据此声明规则完整。' },
   };
-}
-
-function buildChangeAnalyzePayload(source) {
-  return {
-    mail_context: { message_id: `tapd-${source.workspace_id}-${source.story_id}`, subject: source.title, sender: 'tapd', body_text: source.content },
-    requirements: [{ title: source.title, content: source.content, acceptance_criteria: splitRequirementLines(source.content).slice(0, 30), source_url: source.url }],
-    requirement_urls: [source.url],
-    repositories: [{ project: 'requirement-only', base_branch: '', target_branch: '', commits: [], changed_files: [], diff: '' }],
-    analysis_mode: 'requirement-to-playwright-test-scope',
-    evidence_warnings: ['This request is requirement-only; no repository diff was supplied.'],
-  };
-}
-
-async function analyzeWithChangeAnalyze(source, url) {
-  const endpoint = url || process.env.CHANGE_ANALYZE_URL || process.env.LLM_SERVER_URL;
-  if (!endpoint) return heuristicAnalysis(source);
-  const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buildChangeAnalyzePayload(source)) });
-  const text = await response.text();
-  let value;
-  try { value = JSON.parse(text); } catch (error) { throw new Error(`CHANGE_ANALYZE_INVALID_JSON: ${text.slice(0, 300)}`); }
-  if (!response.ok) throw new Error(`CHANGE_ANALYZE_HTTP_${response.status}: ${value.error || text.slice(0, 300)}`);
-  return { ...value, source: 'change_analyze', endpoint };
 }
 
 function makeDraftCase(source, analysis, systemClassification = classifyRequirementSystem(source)) {
@@ -58,11 +46,12 @@ function makeDraftCase(source, analysis, systemClassification = classifyRequirem
     case_id: `TAPD-${source.workspace_id}-${source.story_id}`,
     title: source.title,
     steps,
-    expected: result.summary || '满足 TAPD 需求中的验收标准',
+    expected: '待逐条审核需求规则、精确预期与独立断言后进行业务验收',
     actions: [],
     boundaries: Array.isArray(result.risks) ? result.risks : [],
     metadata: {
       status: 'draft',
+      verification: { level: 'observation', limitations: ['当前是需求分析草稿，尚无已确认的业务验收规则'] },
       source: source.url,
       require_system_classification: true,
       target_system: systemClassification.target_system,
@@ -76,7 +65,16 @@ function makeDraftCase(source, analysis, systemClassification = classifyRequirem
 
 async function analyzeTapdUrl(url, options = {}) {
   const source = await fetchStoryFromUrl(url);
-  const analysis = await analyzeWithChangeAnalyze(source, options.analysisUrl);
+  const analysis = analyzeRequirement(source);
+  const imageCount = [...source.content.matchAll(/!\[[^\]]*\]\(/g)].length;
+  if (imageCount) {
+    source.image_evidence = options.imageDir
+      ? await require('./requirement-images').fetchTapdImages(source.content, source.workspace_id, options.imageDir)
+      : { status: 'not-fetched', image_count: imageCount };
+    if (!options.imageDir || source.image_evidence.images.some(image => image.status !== 'fetched')) {
+      analysis.result.risks.push('需求包含尚未取得的原型图，正文可读不代表图文证据完整。');
+    }
+  }
   const systemClassification = classifyRequirementSystem(source, { visualEvidence: options.visualEvidence, catalogRef: options.projectConfig });
   const enrichedAnalysis = { ...analysis, result: { ...(analysis.result || {}), system_classification: systemClassification } };
   return { source, analysis: enrichedAnalysis, system_classification: systemClassification, draft_case: makeDraftCase(source, enrichedAnalysis, systemClassification) };
@@ -89,4 +87,4 @@ function saveAnalysisArtifact(result, output) {
   return file;
 }
 
-module.exports = { splitRequirementLines, heuristicAnalysis, buildChangeAnalyzePayload, analyzeWithChangeAnalyze, makeDraftCase, analyzeTapdUrl, saveAnalysisArtifact };
+module.exports = { splitRequirementLines, analyzeRequirement, makeDraftCase, analyzeTapdUrl, saveAnalysisArtifact };

@@ -1,0 +1,18 @@
+navigation:
+  default_entry_system: market-admin
+  plans:
+    market-admin:
+      entry_system: market-admin
+      target_system: market-admin
+      handoff_required: false
+      strategy: 登录后停留在入口系统，再按该系统的页面目录定位目标页面。
+    dasheng:
+      entry_system: market-admin
+      target_system: dasheng
+      handoff_required: true
+      strategy: 先完成入口系统登录，再通过受控系统入口跳转目标系统，禁止跨系统盲目搜索。
+    cross-system:
+      entry_system: market-admin
+      target_system: cross-system
+      handoff_required: true
+      strategy: 按需求声明的系统顺序执行跨系统流程，每次切换必须验证目标系统身份。

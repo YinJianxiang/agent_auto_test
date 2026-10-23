@@ -1,0 +1,8 @@
+{
+  "systems": ["example"],
+  "terms": ["/projects", "createProject", "project_record"],
+  "max_files": 10000,
+  "max_matches": 200,
+  "max_file_bytes": 1048576,
+  "max_total_bytes": 33554432
+}

@@ -69,6 +69,12 @@ async function performTableRecords(page, action) {
   const { locatorFor } = require('./business-actions');
   const table = locatorFor(page, action.selector, action);
   if (await table.count() !== 1) throw new Error('ASSERTION_FAILED: expected exactly one table');
+  if (action.adapter === 'element-ui') {
+    const keys = await table.locator('thead th').evaluateAll(cells=>cells.map(c=>c.className.match(/el-table_\d+_column_\d+/)?.[0]));
+    if (keys.some(k=>!k) || new Set(keys).size !== keys.length || await table.locator('[colspan]:not([colspan="1"])').count()) throw new Error('ASSERTION_FAILED: unsupported Element table columns');
+    const {headersOf,rowsOf} = require('./business-actions');
+    return assertTableRecords(await headersOf(table),await rowsOf(table),action);
+  }
   const data = await table.evaluate((element) => ({
     headers: [...element.querySelectorAll('thead th')].map((cell) => cell.innerText),
     rows: [...element.querySelectorAll('tbody tr')].map((row) => [...row.querySelectorAll('td')].map((cell) => cell.innerText)),

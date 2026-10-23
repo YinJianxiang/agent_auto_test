@@ -2,9 +2,9 @@
   "schema_version": 1,
   "metadata": {
     "purpose": "Local assertion verification only; not a deployed business test",
-    "source_case": "cases/generated/tapd-1166882899001024836.json#TAPD-1166882899001024836-UI-002",
+    "source_case": "docs/requirements/process-management-20261013/rule-catalog.json#PM-material-threshold",
     "requirement": "IAA: cost > 10 AND ROI > 0.2; IAP: cost > 10 AND ROI > 0.4",
-    "limitations": "Thresholds are taken from the existing authored case, not re-confirmed against the original TAPD document. No deployment, database or production selector binding."
+    "limitations": "Literal thresholds match the newly fetched requirement. This fixture verifies local assertion behavior only; no deployment, database or production selector binding."
   },
   "cases": [{
     "case_id": "MATERIAL-RULE-LOCAL-001",

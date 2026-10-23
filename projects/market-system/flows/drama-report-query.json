@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "flows": [
+    {
+      "id": "drama-report-query",
+      "system": "dasheng",
+      "preconditions": [
+        "已有有效登录态",
+        "当前任务准备与日期和短剧匹配的数据",
+        "另行绑定独立业务断言；导航检查不等于业务验收"
+      ],
+      "proof": {
+        "source": {
+          "file": "cases/bound/process-management-20261013.json",
+          "sha256": "cba89ef87e8d786eb7aa041d97974ce2e96181a9fe2431d8f890289511cf00d9"
+        },
+        "run": {
+          "file": ".test-workbench/runs/RUN-20261014023204-50c358/run.yaml",
+          "sha256": "49d6579869d896defbf4719817e16ef44a85823155f7b7257f8fe0fa2114a1d5"
+        },
+        "case_id": "PROCESS-ID-SEARCH"
+      },
+      "action_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        8,
+        9
+      ],
+      "parameters": {
+        "date_range": {
+          "type": "date-range",
+          "bindings": [
+            {
+              "action_index": 4,
+              "field": "value"
+            }
+          ]
+        },
+        "book_id": {
+          "type": "string",
+          "bindings": [
+            {
+              "action_index": 5,
+              "field": "search"
+            },
+            {
+              "action_index": 5,
+              "field": "option"
+            }
+          ]
+        }
+      },
+      "steps": [
+        "进入大圣字节过程管理报表",
+        "设置日期 {{date_range}}",
+        "选择短剧 {{book_id}}",
+        "查询并执行本用例独立断言"
+      ]
+    }
+  ]
+}

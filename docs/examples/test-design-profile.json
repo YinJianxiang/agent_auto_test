@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "scenario_matrix": {
+    "version": 1,
+    "inventory_complete": false,
+    "dimensions": { "operation_mode": ["mode-a", "mode-b"] },
+    "rows": [
+      { "id": "mode-a", "values": { "operation_mode": "mode-a" }, "status": "pending", "reason": "示例占位，须按项目真实需求审阅适用范围", "layers": ["module", "flow"] },
+      { "id": "mode-b", "values": { "operation_mode": "mode-b" }, "status": "pending", "reason": "示例占位，须按项目真实需求审阅适用范围", "layers": ["module", "flow"] }
+    ]
+  },
+  "rule_scenarios": []
+}

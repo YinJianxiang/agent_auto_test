@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { ROOT, readDocument, writeDocument, sha256File, hashDefinition } = require('./common');
 const { scan } = require('./source-intelligence');
+const { loadProjectCatalog } = require('./project-assets');
 
 function parseArgs(argv) {
   const out = { _: [] };
@@ -118,7 +119,7 @@ function deriveFacts({ catalog, source, browser }) {
 
 function buildBusinessKnowledge(options = {}) {
   const catalogFile = resolveRef(options.catalog, path.join('projects', 'market-system', 'system-catalog.yaml'));
-  const catalog = readRequired(catalogFile, 'SYSTEM_CATALOG');
+  const catalog = loadProjectCatalog(catalogFile);
   const sourceFile = resolveRef(options.sourceCatalog, catalog.intelligence?.source_catalog);
   const browserFile = resolveRef(options.browserEvidence, catalog.intelligence?.browser_evidence);
   const source = readRequired(sourceFile, 'SOURCE_CATALOG');
@@ -166,7 +167,7 @@ function buildBusinessKnowledge(options = {}) {
 
 function refreshBusinessKnowledge(options = {}) {
   const catalogFile = resolveRef(options.catalog, path.join('projects', 'market-system', 'system-catalog.yaml'));
-  const catalog = readRequired(catalogFile, 'SYSTEM_CATALOG');
+  const catalog = loadProjectCatalog(catalogFile);
   const sourceFile = resolveRef(options.sourceCatalog, catalog.intelligence?.source_catalog);
   const sourceRoot = options.sourceRoot || catalog.intelligence?.source_root;
   if (!sourceFile || !sourceRoot) throw new Error('SOURCE_REFRESH_REQUIRES_SOURCE_ROOT_AND_OUTPUT');
@@ -188,7 +189,7 @@ function currentProvenanceState(knowledge) {
   return checks;
 }
 
-function loadBusinessKnowledge(ref = path.join('projects', 'market-system', 'business-knowledge.yaml')) {
+function loadBusinessKnowledge(ref = path.join('projects', 'market-system', 'snapshots', 'business-knowledge.yaml')) {
   const file = resolveRef(ref);
   const knowledge = readRequired(file, 'BUSINESS_KNOWLEDGE');
   if (knowledge.schema_version !== 1 || !knowledge.knowledge_hash) throw new Error(`INVALID_BUSINESS_KNOWLEDGE: ${file}`);
@@ -198,7 +199,7 @@ function loadBusinessKnowledge(ref = path.join('projects', 'market-system', 'bus
   return { ...knowledge, __file: file, __provenance: provenance, __stale: provenance.some((item) => item.status === 'changed' || item.status === 'missing') };
 }
 
-function statusBusinessKnowledge(ref = path.join('projects', 'market-system', 'business-knowledge.yaml')) {
+function statusBusinessKnowledge(ref = path.join('projects', 'market-system', 'snapshots', 'business-knowledge.yaml')) {
   const file = resolveRef(ref);
   if (!fs.existsSync(file)) return { status: 'missing', file };
   const knowledge = loadBusinessKnowledge(file);
@@ -219,7 +220,7 @@ function statusBusinessKnowledge(ref = path.join('projects', 'market-system', 'b
 function main() {
   const cli = parseArgs(process.argv.slice(2));
   const command = cli._[0];
-  const output = cli.output || path.join('projects', 'market-system', 'business-knowledge.yaml');
+  const output = cli.output || path.join('projects', 'market-system', 'snapshots', 'business-knowledge.yaml');
   try {
     let result;
     if (command === 'build') result = buildBusinessKnowledge({ catalog: cli.catalog, sourceCatalog: cli['source-catalog'], browserEvidence: cli['browser-evidence'], output });

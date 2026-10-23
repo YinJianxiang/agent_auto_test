@@ -1,0 +1,514 @@
+{
+  "schema_version": 1,
+  "kind": "knowledge-scenario-design-not-framework-case-source",
+  "source_manifest": "source-manifest.json",
+  "business_domain": "batch-creation",
+  "observed_at": "2026-10-20",
+  "execution_status": "not-executed",
+  "scenarios": [
+    {
+      "id": "STD-MAT-001",
+      "priority": "P0",
+      "title": "默认闭区间交集",
+      "evidence_ids": [
+        "management"
+      ],
+      "fixture_design": "同创建人同业务线同场景已有[0,1]默认规则，新增[1,2]",
+      "implementation_oracle": "返回默认规则冲突；不同创建人或场景另作对照",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-002",
+      "priority": "P0",
+      "title": "剧场网赚默认不按上架区间区分",
+      "evidence_ids": [
+        "management"
+      ],
+      "fixture_design": "同主体已有网赚默认规则，改变上架区间",
+      "implementation_oracle": "仍冲突",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-003",
+      "priority": "P1",
+      "title": "无上架日期分组",
+      "evidence_ids": [
+        "management"
+      ],
+      "fixture_design": "分别准备left=-1和普通范围的默认配置",
+      "implementation_oracle": "-1只与-1冲突，普通范围另按闭区间判定",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-004",
+      "priority": "P0",
+      "title": "名称AND与OR",
+      "evidence_ids": [
+        "name-sql"
+      ],
+      "fixture_design": "include=A,,B__C；四素材名AB、A、C、D",
+      "implementation_oracle": "仅AB与C满足包含条件；再加入exclude验证叠加",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-005",
+      "priority": "P0",
+      "title": "手动ID可见及有效性",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "存在且可见/不可见/非video/审核不可推送/不存在ID",
+      "implementation_oracle": "只有可见且通过本路径资格的ID进入有效集合；notExists不代表仅物理不存在",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-006",
+      "priority": "P1",
+      "title": "手动数字ID规范化",
+      "evidence_ids": [
+        "controller"
+      ],
+      "fixture_design": "逗号、中文逗号、换行、重复ID及含字母输入",
+      "implementation_oracle": "合法ID规范化去重；非法数字格式返回错误；market/media输出类型分开",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-007",
+      "priority": "P0",
+      "title": "头条视频规格",
+      "evidence_ids": [
+        "spec"
+      ],
+      "fixture_design": "尺寸比例合格，文件0/524288000/524288001；时长3999/4000；码率515/516",
+      "implementation_oracle": "规格边界分别排除/允许；保留原始字段单位",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-008",
+      "priority": "P1",
+      "title": "剧情关联内容上限",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "开启关系解析，准备四个以上链式关联内容与无关内容",
+      "implementation_oracle": "自动圈选展开最多3个关联ID；无关内容不因关系被纳入",
+      "recommended_layer": "unit-or-api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-009",
+      "priority": "P0",
+      "title": "新素材场景二级标签",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "同条件准备通用口播、网赚、其他标签",
+      "implementation_oracle": "剧场新素材仅通用口播，网赚仅网赚；HQ/ADX不照搬该条件",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-010",
+      "priority": "P1",
+      "title": "新素材自然日期起点",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "冻结时钟，准备D-1日零点前后，materialCdate=2",
+      "implementation_oracle": "从D-1日期起过滤；不是距现在48小时",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-011",
+      "priority": "P0",
+      "title": "项目关联数闭区间与缺行",
+      "evidence_ids": [
+        "sql"
+      ],
+      "fixture_design": "范围[0,2]，计数缺行、0、2、3",
+      "implementation_oracle": "缺行按0；0与2满足；3不满足",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-012",
+      "priority": "P0",
+      "title": "本主体拒审并集",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "两个项目账户分别主体A/B，素材只在B拒审，auditStatus=0",
+      "implementation_oracle": "批量池排除该素材；不能只验当前项目主体",
+      "recommended_layer": "unit-or-authorized-creation",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-013",
+      "priority": "P0",
+      "title": "标签包含排除主体并集",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "标签包含只在A命中；排除只在B命中",
+      "implementation_oracle": "任一主体包含可命中；任一主体排除则整批剔除",
+      "recommended_layer": "unit-or-authorized-creation",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-014",
+      "priority": "P0",
+      "title": "HQ每配置不扩池",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "单配置targetNum=2，3项目各需2，提供6个合格候选",
+      "implementation_oracle": "该HQ配置只查询最多2；不可期待自动扩为6",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-015",
+      "priority": "P0",
+      "title": "HQ跨配置去重无补查",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "两配置均返回相同2个ID",
+      "implementation_oracle": "合并按内部ID去重为2，不自行补取下一名",
+      "recommended_layer": "unit-or-api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-016",
+      "priority": "P0",
+      "title": "HQ预取后过滤短缺",
+      "evidence_ids": [
+        "sql"
+      ],
+      "fixture_design": "预取上限外有合格素材，上限内部分不合格",
+      "implementation_oracle": "可能不足targetNum；不得用全库有足量断言一定补满",
+      "recommended_layer": "unit-or-api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-017",
+      "priority": "P1",
+      "title": "HQ消耗指标配置边界",
+      "evidence_ids": [
+        "sql"
+      ],
+      "fixture_design": "minConsume=10/maxConsume=20；filterType=2配置指标边界",
+      "implementation_oracle": "上下界包含；不额外推断固定消耗>10；filterType!=2不应用指标范围",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-018",
+      "priority": "P1",
+      "title": "HQ最新统计分区",
+      "evidence_ids": [
+        "sql"
+      ],
+      "fixture_design": "当天无统计，历史最新分区有数据",
+      "implementation_oracle": "查询最新cdate分区；与素材创建时间分开",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-019",
+      "priority": "P0",
+      "title": "批量与单账户已用排除差异",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "同素材记录为账户已用，其他条件相同",
+      "implementation_oracle": "单账户传account时排除；批量池account=null不应用该排除；业务意图另审",
+      "recommended_layer": "unit-or-api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-020",
+      "priority": "P0",
+      "title": "足量切片",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "有序池6项，K=2，N=3",
+      "implementation_oracle": "每项目2项、项目间不重叠；非随机查询原始顺序必须已固定",
+      "recommended_layer": "unit",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-021",
+      "priority": "P0",
+      "title": "不足切片循环",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "有序池[101,102,103]，K=2，N=3",
+      "implementation_oracle": "依次[101,102]/[103,101]/[102,103]；跨项目可重复",
+      "recommended_layer": "unit",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-022",
+      "priority": "P0",
+      "title": "单项目不重复补足",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "池1项，K=2，多个项目",
+      "implementation_oracle": "每项目仅1项，不将自身复制为2项",
+      "recommended_layer": "unit-or-api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-023",
+      "priority": "P1",
+      "title": "分段配置统一参考index0",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "两个索引区间配置不同数量",
+      "implementation_oracle": "batch所有项目按index0对应配置需求，非逐项目分段",
+      "recommended_layer": "unit",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-024",
+      "priority": "P1",
+      "title": "ADX多排序组limit",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "两个排序组及多项目需求，存在交叉候选",
+      "implementation_oracle": "各组查询limit为总需求；按组顺序ID去重，不按原比例保证最终配比",
+      "recommended_layer": "unit-or-api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-025",
+      "priority": "P1",
+      "title": "随机开关和范围",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "开关false/true，syhplay网赚/剧情/cltplay",
+      "implementation_oracle": "仅开关true且syhplay网赚并有二级标签走随机查询；不要求严格均匀",
+      "recommended_layer": "unit",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-026",
+      "priority": "P1",
+      "title": "随机Redis故障和数据库故障",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "隔离mock Redis读失败/CAS冲突/候选DB异常",
+      "implementation_oracle": "Redis有降级、CAS最多3次；DB查询失败传播；不能声明跨批次去重",
+      "recommended_layer": "unit",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-027",
+      "priority": "P0",
+      "title": "4421批量接口语义",
+      "evidence_ids": [
+        "controller"
+      ],
+      "fixture_design": "totalProjectCount省略或2，设置不同projectIndex",
+      "implementation_oracle": "默认1；指定2返回两个项目；projectIndex不控制选中单项目",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-028",
+      "priority": "P1",
+      "title": "4421不存在规则",
+      "evidence_ids": [
+        "selection"
+      ],
+      "fixture_design": "隔离不存在的规则ID，N=2",
+      "implementation_oracle": "按项目占位返回两个空三类结果，不误判有素材",
+      "recommended_layer": "api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-029",
+      "priority": "P0",
+      "title": "创建前空池阻止",
+      "evidence_ids": [
+        "assembly"
+      ],
+      "fixture_design": "所有三类选择结果均为空",
+      "implementation_oracle": "资源组装非空校验失败；单次预览空结果不等于已创建失败广告",
+      "recommended_layer": "unit",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-030",
+      "priority": "P1",
+      "title": "前端场景切换清理",
+      "evidence_ids": [
+        "hema"
+      ],
+      "fixture_design": "剧情打开ADX并填上架时间，切换剧场/网赚",
+      "implementation_oracle": "上架字段隐藏清null；ADX关闭并重置；不发送旧值",
+      "recommended_layer": "ui-mock",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-031",
+      "priority": "P1",
+      "title": "短剧与小说数量上限不同",
+      "evidence_ids": [
+        "frontend-utils"
+      ],
+      "fixture_design": "短剧分配800/801，小说200/201；HQ各自边界",
+      "implementation_oracle": "短剧总分配1-800、小说1-200；不要采用VO旧注释统一200",
+      "recommended_layer": "ui-mock",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-032",
+      "priority": "P1",
+      "title": "前端复制与服务端复制不同",
+      "evidence_ids": [
+        "frontend-index"
+      ],
+      "fixture_design": "列表复制后保存；另测直接4419",
+      "implementation_oracle": "UI去id后走4416；4419服务端强制defaultType=0，不能互相替代",
+      "recommended_layer": "ui-mock-or-api",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-033",
+      "priority": "P1",
+      "title": "前端校验顺序",
+      "evidence_ids": [
+        "hema"
+      ],
+      "fixture_design": "空剧情表单直接保存；再逐步补齐业务字段",
+      "implementation_oracle": "先业务校验再基础必填，不能要求首次一定先出现名称错误",
+      "recommended_layer": "ui-mock",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-034",
+      "priority": "P1",
+      "title": "HQ重复键",
+      "evidence_ids": [
+        "hema"
+      ],
+      "fixture_design": "相同范围及metricType，但dayType不同的两条正targetNum",
+      "implementation_oracle": "仍按当前重复键校验重复；targetNum<=0跳过但原模型仍提交",
+      "recommended_layer": "ui-mock",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-035",
+      "priority": "P1",
+      "title": "cltmain提交转换",
+      "evidence_ids": [
+        "short"
+      ],
+      "fixture_design": "付费小说投短剧抽屉正常表单",
+      "implementation_oracle": "putScene=null，deliverBookType=1；不当作小说投小说",
+      "recommended_layer": "ui-mock",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    },
+    {
+      "id": "STD-MAT-036",
+      "priority": "P1",
+      "title": "小说隐藏字段及新书周期",
+      "evidence_ids": [
+        "novel"
+      ],
+      "fixture_design": "切换新书及近12个月；提交完整小说配置",
+      "implementation_oracle": "禁用并清近12个月；putScene/上架范围/关联数null，materialRule=1",
+      "recommended_layer": "ui-mock",
+      "status": "design-only-not-bound-not-executed",
+      "business_acceptance": "requires-current-requirement-review",
+      "actions": []
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { systemClassificationIssues } = require('./system-routing');
+const { contextIssues } = require('./context-preflight');
 const {
   ROOT,
   readDocument,
@@ -23,10 +24,13 @@ function normalizeCase(raw, sourceFile) {
   return {
     case_id: caseId,
     title,
+    module: value.module,
+    priority: value.priority,
     steps,
     preconditions: value.preconditions || [],
     expected,
     actions,
+    ...(value.test_design ? {test_design:value.test_design} : {}),
     boundaries: value.boundaries || value.edge_cases || [],
     metadata: value.metadata || {},
     source_file: sourceFile,
@@ -88,7 +92,9 @@ function parseMarkdown(text, sourceFile) {
 
 function parseJsonSource(value, sourceFile) {
   const rawCases = Array.isArray(value) ? value : (value.cases || value.testcases || [value]);
-  return rawCases.map((item) => normalizeCase(item, sourceFile));
+  return rawCases.map((item) => normalizeCase(value.metadata?.requirement_contract ? { ...item,
+    metadata: { ...item.metadata, requirement_contract: value.metadata.requirement_contract,
+      verification: item.metadata?.verification || { level: 'business', bindings: [] } } } : item, sourceFile));
 }
 
 function loadCaseSource(ref, projectRoot = ROOT) {
@@ -130,7 +136,17 @@ function executableIssues(testCase) {
   if (!Array.isArray(testCase.steps) || testCase.steps.length === 0) issues.push('missing steps');
   if (!testCase.expected) issues.push('missing expected');
   if (testCase.actions.length === 0) issues.push('missing Playwright actions');
-  if (testCase.metadata?.generated_type === 'business-rule-draft') {
+  const flow = testCase.metadata?.flow_binding;
+  if (flow?.status === 'expanded' && !testCase.metadata?.requirement_contract) {
+    const bindings = testCase.metadata.assertion_bindings || [];
+    const requirement = testCase.metadata.requirement_id || testCase.case_id;
+    if (!bindings.length || !bindings.every(b => b.requirement_id === requirement
+        && Number.isInteger(b.action_index) && b.action_index >= flow.action_count
+        && /^(expect-|assert-)/.test(testCase.actions[b.action_index]?.action || ''))) {
+      issues.push('reused operations require independent business assertion bindings');
+    }
+  }
+  if (testCase.metadata?.generated_type === 'business-rule-draft' && !testCase.metadata?.requirement_contract) {
     if (testCase.metadata.review_status !== 'approved') issues.push('business rule requires review and binding');
     const bindings = testCase.metadata.assertion_bindings || [];
     if (!bindings.length || !bindings.every((binding) => binding.requirement_id === testCase.metadata.requirement_id
@@ -140,6 +156,9 @@ function executableIssues(testCase) {
     }
   }
   issues.push(...systemClassificationIssues(testCase.metadata));
+  issues.push(...contextIssues(testCase));
+  issues.push(...require('./test-design').bindingIssues(testCase));
+  issues.push(...require('./business-verification').verificationIssues(testCase));
   return issues;
 }
 

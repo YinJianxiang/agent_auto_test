@@ -20,11 +20,40 @@ function args(argv) {
 }
 
 function usage() {
-  console.log(`Usage:\n  npm run requirements -- analyze --tapd-url <url> [--analysis-url <url>] [--project-config <file>] [--env-file <file>] [--output <file>] [--notify-feishu]\n  npm run requirements -- classify (--file <requirement.md> | --text <requirement>) [--title <title>] [--visual-evidence <text>] [--project-config <file>]\n\nEnvironment:\n  TAPD_ACCESS_TOKEN or TAPD_API_USER/TAPD_API_PASSWORD\n  CHANGE_ANALYZE_URL (optional; otherwise deterministic requirement analysis is used)\n  FEISHU_APP_ID, FEISHU_APP_SECRET, FEISHU_RECEIVE_ID, FEISHU_RECEIVE_ID_TYPE (when notifying)`);
+  console.log(`Usage:\n  npm run requirements -- rules-init --evidence <fetched.json> --output <rules.json>\n  npm run requirements -- rules-check --file <rules.json> [--previous <old-rules.json>] [--output <review.json>]\n  npm run requirements -- fetch --url <TAPD-or-DingTalk-url> [--env-file <file>] [--output <file>]\n  npm run requirements -- analyze --tapd-url <url> [--project-config <file>] [--env-file <file>] [--output <file>] [--notify-feishu]\n  npm run requirements -- classify (--file <requirement.md> | --text <requirement>) [--title <title>] [--visual-evidence <text>] [--project-config <file>]\n\nEnvironment:\n  TAPD_ACCESS_TOKEN or TAPD_API_USER/TAPD_API_PASSWORD\n  FEISHU_APP_ID, FEISHU_APP_SECRET, FEISHU_RECEIVE_ID, FEISHU_RECEIVE_ID_TYPE (when notifying)`);
 }
 
 async function main() {
   const cli = args(process.argv.slice(2));
+  if (cli._[0] === 'rules-init') {
+    if (!cli.evidence || !cli.output) throw Error('Usage: requirements rules-init --evidence <fetched.json> --output <rules.json>');
+    console.log(JSON.stringify(require('./requirement-understanding').scaffoldUnderstanding(path.resolve(cli.evidence), path.resolve(cli.output), { title: cli.title }), null, 2));
+    return;
+  }
+  if (cli._[0] === 'rules-check') {
+    if (!cli.file) throw Error('Usage: requirements rules-check --file <rules.json> [--previous <rules.json>] [--output <review.json>]');
+    const file = path.resolve(cli.file), catalog = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const { report } = require('./requirement-understanding').inspectUnderstanding(catalog, { catalogFile: file,
+      previous: cli.previous ? JSON.parse(fs.readFileSync(path.resolve(cli.previous), 'utf8')) : undefined });
+    if (cli.output) saveAnalysisArtifact(report, cli.output);
+    console.log(JSON.stringify(report, null, 2)); process.exitCode = report.status === 'RULES_REVIEWED' ? 0 : 1;
+    return;
+  }
+  if (cli._[0] === 'fetch') {
+    if (!cli.url) throw Error('Usage: npm run requirements -- fetch --url <TAPD or DingTalk URL> [--output <file>] [--env-file <file>]');
+    if (cli['env-file']) loadEnvFile(path.resolve(cli['env-file']));
+    const maxDocuments = cli['max-documents'] ? Number(cli['max-documents']) : undefined;
+    if (maxDocuments !== undefined && (!Number.isInteger(maxDocuments) || maxDocuments < 1 || maxDocuments > 100)) throw Error('--max-documents must be an integer from 1 to 100');
+    const result = await require('./requirement-document').fetchRequirementDocument(cli.url, {
+      assetDir: cli['assets-dir'] ? path.resolve(cli['assets-dir']) : cli.output ? path.resolve(cli.output + '.assets') : undefined,
+      maxDocuments,
+      previous: cli.previous ? JSON.parse(fs.readFileSync(path.resolve(cli.previous), 'utf8')) : undefined,
+    });
+    if (cli.output) saveAnalysisArtifact(result, cli.output);
+    console.log(JSON.stringify(result, null, 2));
+    process.exitCode = result.status === 'READY_FOR_CODEX' ? 0 : result.status === 'PARTIAL' ? 1 : 2;
+    return;
+  }
   if (cli._[0] === 'classify') {
     if (!cli.file && !cli.text) return usage();
     const content = cli.text || fs.readFileSync(path.resolve(cli.file), 'utf8');
@@ -38,9 +67,9 @@ async function main() {
   if (cli._[0] !== 'analyze' || !cli['tapd-url']) return usage();
   if (cli['env-file']) loadEnvFile(path.resolve(cli['env-file']));
   const result = await analyzeTapdUrl(cli['tapd-url'], {
-    analysisUrl: cli['analysis-url'],
     visualEvidence: cli['visual-evidence'] ? [cli['visual-evidence']] : [],
     projectConfig: cli['project-config'],
+    imageDir: cli['images-dir'] || (cli.output ? path.resolve(cli.output + '.images') : undefined),
   });
   let feishuMessageId;
   if (cli['notify-feishu']) {

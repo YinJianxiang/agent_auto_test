@@ -5,7 +5,7 @@
     "version": 5,
     "supersedes_quantity_expectations": "client-paid-novel-v4.json",
     "quantity_source": "docs/requirements/client-paid-novel-20261012/quantity-rules-20261016.md",
-    "generated_at": "2026-10-16T11:08:05.508Z",
+    "generated_at": "2026-10-19T02:07:49.977Z",
     "bound": 0,
     "executed": 0
   },
@@ -27,11 +27,11 @@
       ],
       "steps": [
         "冻结每配置行账号绑定数与填写数、抖音号及商品数量、三种叉乘／轮询方式",
-        "账号有效数取max；逐因子相乘得到每行数量，再求批次总数",
+        "账号有效数取min；逐因子相乘得到每行数量，再求批次总数",
         "发起创建并等待终态；按行、账户和媒体项目ID核对漏建、多建、错配",
         "独立核对无广告层级，不用该层级要求推导总数量"
       ],
-      "expected": "每行项目数按账号、抖音号、商品叉乘／轮询因子计算并逐行相加；默认抖音号及常规商品数为1；数量、账户和媒体项目关联符合冻结预期。",
+      "expected": "每行项目数按账号、抖音号、商品叉乘／轮询因子计算并逐行相加；账户信息身份的抖音号及常规商品库的商品有效数固定为1，不受填写数量影响；数量、账户和媒体项目关联符合冻结预期。",
       "actions": [],
       "metadata": {
         "test_part": "creation",
@@ -167,7 +167,7 @@
         "knowledge_evidence": [],
         "requirement_contract": {
           "version": 1,
-          "scope": "用户本轮确认的数量公式及默认值，不含轮询分配顺序与非法输入规则",
+          "scope": "用户本轮确认的数量公式及固定有效数量，不含轮询分配顺序与非法输入规则",
           "inventory_complete": false,
           "inventory_issues": [
             "SOURCE_INVENTORY_REQUIRED",
@@ -178,7 +178,7 @@
               "id": "NOVEL-QTY-USER-20261016",
               "module": "发起广告数量",
               "layer": "module",
-              "expected": "每行按账号、抖音号、商品的叉乘／轮询因子相乘；轮询因子为1；账号有效数max（绑定数，填写数）；抖音号和常规商品默认数为1。",
+              "expected": "每行按账号、抖音号、商品的叉乘／轮询因子相乘；轮询因子为1；账号有效数min（绑定数，填写数）；账户信息身份下抖音号有效数固定为1，常规商品库商品有效数固定为1，均不受填写数量影响。",
               "preconditions": [
                 "独立冻结数量输入及选择方式"
               ],
@@ -194,13 +194,13 @@
                   "line": 13,
                   "quote": "账号有效数量经用户追加确认",
                   "end_line": 13,
-                  "sha256": "fbcd6869969bc87200702948302321469818dea468daf63d4d2c51b1da04f0e9"
+                  "sha256": "2775ee23e1d37b05ad365faa1c91454788a00146b7466877ae51e338461c97bc"
                 }
               ],
               "review": {
                 "status": "confirmed",
                 "reviewer": "Codex",
-                "reason": "本轮用户明确说明并追加确认账号取最大值。"
+                "reason": "本轮用户明确说明并追加确认账号取最小值。"
               },
               "issues": [],
               "status": "confirmed"
@@ -210,10 +210,10 @@
           "revisions": [
             {
               "file": "D:\\Project\\agent-auto-test\\docs\\requirements\\client-paid-novel-20261012\\quantity-rules-20261016.md",
-              "sha256": "fbcd6869969bc87200702948302321469818dea468daf63d4d2c51b1da04f0e9"
+              "sha256": "2775ee23e1d37b05ad365faa1c91454788a00146b7466877ae51e338461c97bc"
             }
           ],
-          "revision": "sha256:5478e20ad9f5364fbbf22ece5921eb0a9c02b0d9ca32b0e18f391b53fc65315b"
+          "revision": "sha256:f748b2457082d158f370bf34a063d2cc85655768623f16c42a88c7528571703f"
         },
         "quantity_scenarios": [
           "NOVEL-QTY-XXX",
@@ -5896,11 +5896,11 @@
       ],
       "steps": [
         "冻结每配置行账号绑定数与填写数、抖音号及商品数量、三种叉乘／轮询方式",
-        "账号有效数取max；逐因子相乘得到每行数量，再求批次总数",
+        "账号有效数取min；逐因子相乘得到每行数量，再求批次总数",
         "发起创建并等待终态；按行、账户和媒体项目ID核对漏建、多建、错配",
         "独立核对无广告层级，不用该层级要求推导总数量"
       ],
-      "expected": "每行项目数按账号、抖音号、商品叉乘／轮询因子计算并逐行相加；默认抖音号及常规商品数为1；数量、账户和媒体项目关联符合冻结预期。",
+      "expected": "每行项目数按账号、抖音号、商品叉乘／轮询因子计算并逐行相加；账户信息身份的抖音号及常规商品库的商品有效数固定为1，不受填写数量影响；数量、账户和媒体项目关联符合冻结预期。",
       "actions": [],
       "metadata": {
         "test_part": "creation",
@@ -6032,7 +6032,7 @@
         "knowledge_evidence": [],
         "requirement_contract": {
           "version": 1,
-          "scope": "用户本轮确认的数量公式及默认值，不含轮询分配顺序与非法输入规则",
+          "scope": "用户本轮确认的数量公式及固定有效数量，不含轮询分配顺序与非法输入规则",
           "inventory_complete": false,
           "inventory_issues": [
             "SOURCE_INVENTORY_REQUIRED",
@@ -6043,7 +6043,7 @@
               "id": "NOVEL-QTY-USER-20261016",
               "module": "发起广告数量",
               "layer": "module",
-              "expected": "每行按账号、抖音号、商品的叉乘／轮询因子相乘；轮询因子为1；账号有效数max（绑定数，填写数）；抖音号和常规商品默认数为1。",
+              "expected": "每行按账号、抖音号、商品的叉乘／轮询因子相乘；轮询因子为1；账号有效数min（绑定数，填写数）；账户信息身份下抖音号有效数固定为1，常规商品库商品有效数固定为1，均不受填写数量影响。",
               "preconditions": [
                 "独立冻结数量输入及选择方式"
               ],
@@ -6059,13 +6059,13 @@
                   "line": 13,
                   "quote": "账号有效数量经用户追加确认",
                   "end_line": 13,
-                  "sha256": "fbcd6869969bc87200702948302321469818dea468daf63d4d2c51b1da04f0e9"
+                  "sha256": "2775ee23e1d37b05ad365faa1c91454788a00146b7466877ae51e338461c97bc"
                 }
               ],
               "review": {
                 "status": "confirmed",
                 "reviewer": "Codex",
-                "reason": "本轮用户明确说明并追加确认账号取最大值。"
+                "reason": "本轮用户明确说明并追加确认账号取最小值。"
               },
               "issues": [],
               "status": "confirmed"
@@ -6075,10 +6075,10 @@
           "revisions": [
             {
               "file": "D:\\Project\\agent-auto-test\\docs\\requirements\\client-paid-novel-20261012\\quantity-rules-20261016.md",
-              "sha256": "fbcd6869969bc87200702948302321469818dea468daf63d4d2c51b1da04f0e9"
+              "sha256": "2775ee23e1d37b05ad365faa1c91454788a00146b7466877ae51e338461c97bc"
             }
           ],
-          "revision": "sha256:5478e20ad9f5364fbbf22ece5921eb0a9c02b0d9ca32b0e18f391b53fc65315b"
+          "revision": "sha256:f748b2457082d158f370bf34a063d2cc85655768623f16c42a88c7528571703f"
         },
         "quantity_scenarios": [
           "NOVEL-QTY-XXX",
@@ -8933,11 +8933,11 @@
       ],
       "steps": [
         "冻结每配置行账号绑定数与填写数、抖音号及商品数量、三种叉乘／轮询方式",
-        "账号有效数取max；逐因子相乘得到每行数量，再求批次总数",
+        "账号有效数取min；逐因子相乘得到每行数量，再求批次总数",
         "发起创建并等待终态；按行、账户和媒体项目ID核对漏建、多建、错配",
         "独立核对无广告层级，不用该层级要求推导总数量"
       ],
-      "expected": "每行项目数按账号、抖音号、商品叉乘／轮询因子计算并逐行相加；默认抖音号及常规商品数为1；数量、账户和媒体项目关联符合冻结预期。",
+      "expected": "每行项目数按账号、抖音号、商品叉乘／轮询因子计算并逐行相加；账户信息身份的抖音号及常规商品库的商品有效数固定为1，不受填写数量影响；数量、账户和媒体项目关联符合冻结预期。",
       "actions": [],
       "metadata": {
         "test_part": "creation",
@@ -9072,7 +9072,7 @@
         "knowledge_evidence": [],
         "requirement_contract": {
           "version": 1,
-          "scope": "用户本轮确认的数量公式及默认值，不含轮询分配顺序与非法输入规则",
+          "scope": "用户本轮确认的数量公式及固定有效数量，不含轮询分配顺序与非法输入规则",
           "inventory_complete": false,
           "inventory_issues": [
             "SOURCE_INVENTORY_REQUIRED",
@@ -9083,7 +9083,7 @@
               "id": "NOVEL-QTY-USER-20261016",
               "module": "发起广告数量",
               "layer": "module",
-              "expected": "每行按账号、抖音号、商品的叉乘／轮询因子相乘；轮询因子为1；账号有效数max（绑定数，填写数）；抖音号和常规商品默认数为1。",
+              "expected": "每行按账号、抖音号、商品的叉乘／轮询因子相乘；轮询因子为1；账号有效数min（绑定数，填写数）；账户信息身份下抖音号有效数固定为1，常规商品库商品有效数固定为1，均不受填写数量影响。",
               "preconditions": [
                 "独立冻结数量输入及选择方式"
               ],
@@ -9099,13 +9099,13 @@
                   "line": 13,
                   "quote": "账号有效数量经用户追加确认",
                   "end_line": 13,
-                  "sha256": "fbcd6869969bc87200702948302321469818dea468daf63d4d2c51b1da04f0e9"
+                  "sha256": "2775ee23e1d37b05ad365faa1c91454788a00146b7466877ae51e338461c97bc"
                 }
               ],
               "review": {
                 "status": "confirmed",
                 "reviewer": "Codex",
-                "reason": "本轮用户明确说明并追加确认账号取最大值。"
+                "reason": "本轮用户明确说明并追加确认账号取最小值。"
               },
               "issues": [],
               "status": "confirmed"
@@ -9115,10 +9115,10 @@
           "revisions": [
             {
               "file": "D:\\Project\\agent-auto-test\\docs\\requirements\\client-paid-novel-20261012\\quantity-rules-20261016.md",
-              "sha256": "fbcd6869969bc87200702948302321469818dea468daf63d4d2c51b1da04f0e9"
+              "sha256": "2775ee23e1d37b05ad365faa1c91454788a00146b7466877ae51e338461c97bc"
             }
           ],
-          "revision": "sha256:5478e20ad9f5364fbbf22ece5921eb0a9c02b0d9ca32b0e18f391b53fc65315b"
+          "revision": "sha256:f748b2457082d158f370bf34a063d2cc85655768623f16c42a88c7528571703f"
         },
         "quantity_scenarios": [
           "NOVEL-QTY-XXX",
@@ -9157,11 +9157,11 @@
       ],
       "steps": [
         "冻结每配置行账号绑定数与填写数、抖音号及商品数量、三种叉乘／轮询方式",
-        "账号有效数取max；逐因子相乘得到每行数量，再求批次总数",
+        "账号有效数取min；逐因子相乘得到每行数量，再求批次总数",
         "发起创建并等待终态；按行、账户和媒体项目ID核对漏建、多建、错配",
         "独立核对无广告层级，不用该层级要求推导总数量"
       ],
-      "expected": "每行项目数按账号、抖音号、商品叉乘／轮询因子计算并逐行相加；默认抖音号及常规商品数为1；数量、账户和媒体项目关联符合冻结预期。",
+      "expected": "每行项目数按账号、抖音号、商品叉乘／轮询因子计算并逐行相加；账户信息身份的抖音号及常规商品库的商品有效数固定为1，不受填写数量影响；数量、账户和媒体项目关联符合冻结预期。",
       "actions": [],
       "metadata": {
         "test_part": "media",
@@ -9297,7 +9297,7 @@
         "knowledge_evidence": [],
         "requirement_contract": {
           "version": 1,
-          "scope": "用户本轮确认的数量公式及默认值，不含轮询分配顺序与非法输入规则",
+          "scope": "用户本轮确认的数量公式及固定有效数量，不含轮询分配顺序与非法输入规则",
           "inventory_complete": false,
           "inventory_issues": [
             "SOURCE_INVENTORY_REQUIRED",
@@ -9308,7 +9308,7 @@
               "id": "NOVEL-QTY-USER-20261016",
               "module": "发起广告数量",
               "layer": "module",
-              "expected": "每行按账号、抖音号、商品的叉乘／轮询因子相乘；轮询因子为1；账号有效数max（绑定数，填写数）；抖音号和常规商品默认数为1。",
+              "expected": "每行按账号、抖音号、商品的叉乘／轮询因子相乘；轮询因子为1；账号有效数min（绑定数，填写数）；账户信息身份下抖音号有效数固定为1，常规商品库商品有效数固定为1，均不受填写数量影响。",
               "preconditions": [
                 "独立冻结数量输入及选择方式"
               ],
@@ -9324,13 +9324,13 @@
                   "line": 13,
                   "quote": "账号有效数量经用户追加确认",
                   "end_line": 13,
-                  "sha256": "fbcd6869969bc87200702948302321469818dea468daf63d4d2c51b1da04f0e9"
+                  "sha256": "2775ee23e1d37b05ad365faa1c91454788a00146b7466877ae51e338461c97bc"
                 }
               ],
               "review": {
                 "status": "confirmed",
                 "reviewer": "Codex",
-                "reason": "本轮用户明确说明并追加确认账号取最大值。"
+                "reason": "本轮用户明确说明并追加确认账号取最小值。"
               },
               "issues": [],
               "status": "confirmed"
@@ -9340,10 +9340,10 @@
           "revisions": [
             {
               "file": "D:\\Project\\agent-auto-test\\docs\\requirements\\client-paid-novel-20261012\\quantity-rules-20261016.md",
-              "sha256": "fbcd6869969bc87200702948302321469818dea468daf63d4d2c51b1da04f0e9"
+              "sha256": "2775ee23e1d37b05ad365faa1c91454788a00146b7466877ae51e338461c97bc"
             }
           ],
-          "revision": "sha256:5478e20ad9f5364fbbf22ece5921eb0a9c02b0d9ca32b0e18f391b53fc65315b"
+          "revision": "sha256:f748b2457082d158f370bf34a063d2cc85655768623f16c42a88c7528571703f"
         },
         "quantity_scenarios": [
           "NOVEL-QTY-XXX",

@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "captured_date": "2026-10-20",
+  "evidence_status": "local-source-observation-not-deployment-validation",
+  "execution_status": "not-executed",
+  "sources": [
+    {
+      "id": "controller",
+      "file": "D:/Project/market/market-admin/market-admin/src/main/java/com/dz/market/api/tt/controller/TtStdAutoMaterialController.java",
+      "sha256": "7ce3b88bbe66090ca8788437f35bb28d785740f3bca453715f22efb8e19a725f",
+      "bytes": 16016,
+      "line_start": 62,
+      "line_end": 345
+    },
+    {
+      "id": "selection",
+      "file": "D:/Project/market/market-admin/market-admin/src/main/java/com/dz/market/admin/media/service/impl/StdAutoSpecifiedMaterialServiceImpl.java",
+      "sha256": "c76328febbac4a708e8c22d5cb7f8d9a41f1428050de26e7bd979a0f470729a9",
+      "bytes": 83865,
+      "line_start": 137,
+      "line_end": 1504
+    },
+    {
+      "id": "management",
+      "file": "D:/Project/market/market-admin/market-admin/src/main/java/com/dz/market/admin/media/service/impl/TtStdAutoMaterialServiceImpl.java",
+      "sha256": "9bb4b654f4fe77a747c17c162c525bd3b1f2b72b6097b61fb49a8370580219a6",
+      "bytes": 15719,
+      "line_start": 98,
+      "line_end": 274
+    },
+    {
+      "id": "sql",
+      "file": "D:/Project/market/market-admin/market-admin/src/main/java/com/dz/market/admin/material/mapper/xml/MaterialMapper.xml",
+      "sha256": "915323189d5a47612c032112c9a954c3243cd2b5c007a255ca4f15d326ef9d44",
+      "bytes": 118412,
+      "line_start": 1370,
+      "line_end": 1705
+    },
+    {
+      "id": "name-sql",
+      "file": "D:/Project/market/market-admin/market-admin/src/main/java/com/dz/market/admin/material/mapper/xml/MaterialMapper.xml",
+      "sha256": "915323189d5a47612c032112c9a954c3243cd2b5c007a255ca4f15d326ef9d44",
+      "bytes": 118412,
+      "line_start": 214,
+      "line_end": 255
+    },
+    {
+      "id": "spec",
+      "file": "D:/Project/market/market-admin/market-admin/src/main/java/com/dz/market/admin/material/model/MaterialQuery.java",
+      "sha256": "cab7c5729b71c127bfaa2267bd21ffd9661447b287481876a091e14bbb6e9dea",
+      "bytes": 20918,
+      "line_start": 503,
+      "line_end": 510
+    },
+    {
+      "id": "vo",
+      "file": "D:/Project/market/market-admin/market-admin/src/main/java/com/dz/market/api/tt/model/vo/TtStdAutoMaterialVo.java",
+      "sha256": "80797bd5f71b17199b34c6f574eb817caf16aa5532cd338cc2194254bb47abab",
+      "bytes": 7578,
+      "line_start": 19,
+      "line_end": 240
+    },
+    {
+      "id": "assembly",
+      "file": "D:/Project/market/market-admin/market-admin/src/main/java/com/dz/market/api/tt/service/impl/TtStdAutoLaunchResourceResolver.java",
+      "sha256": "8181225e6bb2f437ece1d0c731ed954483bec02972cf86e40e209a79757a338b",
+      "bytes": 34019,
+      "line_start": 261,
+      "line_end": 297
+    },
+    {
+      "id": "menu",
+      "file": "D:/Project/market/intelligent/src/enums/Menu.ts",
+      "sha256": "398ca625626ac8eb4cc40f59d933dfa90cac72701265e1ef4dc8a139c7af6b5a",
+      "bytes": 24503,
+      "line_start": 635,
+      "line_end": 638
+    },
+    {
+      "id": "frontend-index",
+      "file": "D:/Project/market/intelligent/src/views/byte-zhiqing-auto/material-config/index.vue",
+      "sha256": "c0002293f32ebe5a9418142a75298c4a7f23afbcbeac426b359b5157d91755d6",
+      "bytes": 12867,
+      "line_start": 140,
+      "line_end": 440
+    },
+    {
+      "id": "hema",
+      "file": "D:/Project/market/intelligent/src/views/byte-zhiqing-auto/material-config/components/HemaMaterialDrawer.vue",
+      "sha256": "0f88f1731cee3063c6b86f4fe664519e2781119bb9060bcb76ac85008050c0d5",
+      "bytes": 54756,
+      "line_start": 934,
+      "line_end": 1681
+    },
+    {
+      "id": "short",
+      "file": "D:/Project/market/intelligent/src/views/byte-zhiqing-auto/material-config/components/ShortPlayMaterialDrawer.vue",
+      "sha256": "b0d155744615c0e712397fecaf48d1645317410e2421bf2e0bcac505813b8ebf",
+      "bytes": 54623,
+      "line_start": 936,
+      "line_end": 1660
+    },
+    {
+      "id": "novel",
+      "file": "D:/Project/market/intelligent/src/views/byte-zhiqing-auto/material-config/components/NovelMaterialDrawer.vue",
+      "sha256": "7b9f447dfb33542965901986f80c4157bc11a653b21d08addcb6a33fc58f0a2c",
+      "bytes": 51146,
+      "line_start": 929,
+      "line_end": 1528
+    },
+    {
+      "id": "frontend-utils",
+      "file": "D:/Project/market/intelligent/src/views/byte-zhiqing-auto/material-config/utils.ts",
+      "sha256": "ff224369827f2df56306c13bab82c13cda78eb8f96c7db5e95cbf19aebd9c805",
+      "bytes": 13669,
+      "line_start": 52,
+      "line_end": 431
+    },
+    {
+      "id": "detail-14",
+      "file": "D:/Project/market/intelligent/src/store/modules/menu.ts",
+      "sha256": "1442dc3770223b6f2e1115cc983681bb87aef25bf56e0d7d732a8f2fbfaea993",
+      "bytes": 9615,
+      "line_start": 1,
+      "line_end": 303
+    },
+    {
+      "id": "detail-15",
+      "file": "D:/Project/market/intelligent/src/store/modules/dictionary.ts",
+      "sha256": "14980f0b8eee65ddd25f48fb5a43dff26889efaf66d95e7d8471db9f154217a7",
+      "bytes": 1806,
+      "line_start": 1,
+      "line_end": 75
+    },
+    {
+      "id": "detail-16",
+      "file": "D:/Project/market/intelligent/src/views/byte-zhiqing-auto/material-config/const.ts",
+      "sha256": "07af15091140a55590fc7086b761ee95adc302f6ed6e850f9d0bf6b3fa0feed7",
+      "bytes": 7678,
+      "line_start": 1,
+      "line_end": 220
+    },
+    {
+      "id": "detail-17",
+      "file": "D:/Project/market/intelligent/src/enums/accessiblePlines.ts",
+      "sha256": "3e709cb02e89fd1fc1b6c3fef2b413f26e1017c282a10690fc40cad9a4a2b771",
+      "bytes": 2440,
+      "line_start": 1,
+      "line_end": 91
+    },
+    {
+      "id": "detail-18",
+      "file": "D:/Project/market/intelligent/src/components/SearchForm/index.vue",
+      "sha256": "aa124f512323e6e7c7f4b2fe18da14124e3baff125540e3a83782f520a26fd39",
+      "bytes": 9909,
+      "line_start": 1,
+      "line_end": 344
+    },
+    {
+      "id": "detail-19",
+      "file": "D:/Project/market/intelligent/src/views/byte-zhiqing-auto/material-config/components/NovelHqMetricSection.vue",
+      "sha256": "c3b9508cb1acfc7ae993233f8186cb54378eb3e2654cbac069c0042dcd90ce8b",
+      "bytes": 7290,
+      "line_start": 1,
+      "line_end": 261
+    },
+    {
+      "id": "detail-20",
+      "file": "D:/Project/market/intelligent/src/views/byte-zhiqing-auto/material-config/components/HqMetricSection.vue",
+      "sha256": "2560a6a2f5c91f980107156bda2c6607226f5deb4aecab75836b8a741c335c05",
+      "bytes": 12005,
+      "line_start": 1,
+      "line_end": 430
+    },
+    {
+      "id": "detail-21",
+      "file": "D:/Project/market/intelligent/src/views/byte-zhiqing-auto/material-config/components/ShortPlayMetricSection.vue",
+      "sha256": "20ae579a029a2534b3a4aa83bbad2eb664250fe12a9ee4e1716a68caaac99a72",
+      "bytes": 11111,
+      "line_start": 1,
+      "line_end": 365
+    },
+    {
+      "id": "detail-22",
+      "file": "D:/Project/market/intelligent/src/views/byte-zhiqing-auto/material-config/components/AllocationRuleSection.vue",
+      "sha256": "a9329ad47183b9abaeea5cba3a57bd4cfdce5e9c78e7242ca1ea43cb25482d48",
+      "bytes": 2878,
+      "line_start": 1,
+      "line_end": 102
+    },
+    {
+      "id": "detail-23",
+      "file": "D:/Project/market/intelligent/src/api/byte-zhiqing-auto/material-config/index.ts",
+      "sha256": "477cc2769bc6bba5b51d729f2d7ed8910fc54616d08fb9d62a978ed4591b83de",
+      "bytes": 1255,
+      "line_start": 1,
+      "line_end": 56
+    },
+    {
+      "id": "detail-24",
+      "file": "D:/Project/market/intelligent/src/api/advert/index.ts",
+      "sha256": "7059dfefbd270886a4d63f6bee1efe9721ff3ec919b8ce8580e699b7f5a31d2b",
+      "bytes": 4234,
+      "line_start": 1,
+      "line_end": 249
+    },
+    {
+      "id": "detail-25",
+      "file": "D:/Project/market/intelligent/src/api/ad/index.ts",
+      "sha256": "b47406e743f882b124ae11bd359d6e259ff11be8d72d3cab2c242d4e663827fc",
+      "bytes": 12335,
+      "line_start": 1,
+      "line_end": 674
+    },
+    {
+      "id": "detail-26",
+      "file": "D:/Project/market/intelligent/src/utils/request.ts",
+      "sha256": "684a18306ab03986f0bbb50ea13aa8c9817488fbf6da3a44304848fd79dd0338",
+      "bytes": 3049,
+      "line_start": 1,
+      "line_end": 103
+    },
+    {
+      "id": "detail-27",
+      "file": "D:/Project/market/market-job/market-job/src/main/java/com/dz/glory/job/service/TtStdAutoDeliveryService.java",
+      "sha256": "6c8e47f218fc9b0ca548af94b73909cbd2a08afeb565bd68793619f16f577d4f",
+      "bytes": 23073,
+      "line_start": 1,
+      "line_end": 416
+    },
+    {
+      "id": "detail-28",
+      "file": "D:/Project/market/market-admin/market-admin/src/main/java/com/dz/market/admin/media/mapper/TtStdAutoMaterialMapper.java",
+      "sha256": "8bd53871acbfe4620474d8f6b12b6e498892748bb7d27135661db416ba3b16a6",
+      "bytes": 299,
+      "line_start": 1,
+      "line_end": 12
+    },
+    {
+      "id": "detail-29",
+      "file": "D:/Project/market/market-admin/market-admin/src/test/java/com/dz/market/admin/media/service/impl/StdAutoSpecifiedMaterialServiceImplTest.java",
+      "sha256": "b13ebef3d11cc560fe050a159d7deca3b69408796c7221b5cda072e70bccc24f",
+      "bytes": 1711,
+      "line_start": 1,
+      "line_end": 45
+    },
+    {
+      "id": "detail-30",
+      "file": "D:/Project/market/market-admin/market-admin/src/test/java/com/dz/market/admin/media/service/impl/StdAutoSpecifiedMaterialBatchQueryTest.java",
+      "sha256": "42e635497ebdc2708c77138b08042542d33303c2e82a2e0596ba74c5c4579b7d",
+      "bytes": 2583,
+      "line_start": 1,
+      "line_end": 67
+    },
+    {
+      "id": "detail-31",
+      "file": "D:/Project/market/market-admin/market-admin/src/test/java/com/dz/market/admin/material/mapper/MaterialMapperSqlTest.java",
+      "sha256": "af234e56050453adec83a8d002979b761362139f57b8a0852d5520eaf346492f",
+      "bytes": 22972,
+      "line_start": 1,
+      "line_end": 432
+    }
+  ]
+}
