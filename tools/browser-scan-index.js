@@ -170,7 +170,7 @@ function renderArchitecture(raw, pages, edges, apiMappings) {
   const dialogs = pages.reduce((sum, page) => sum + page.dialogs.length, 0);
   const errors = pages.reduce((sum, page) => sum + page.errors.length, 0);
   const lines = [
-    '# 智投系统浏览器运行时架构',
+    '# 系统浏览器运行时架构',
     '',
     `- 扫描批次：${raw.scan_id || 'unknown'}`,
     `- 扫描时间：${raw.completed_at || raw.captured_at || nowIso()}`,

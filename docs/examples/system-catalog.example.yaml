@@ -1,0 +1,28 @@
+schema_version: 1
+project_id: retail-example
+systems:
+  store-console:
+    label: Store console
+    classifier:
+      explicit: [Store Console]
+      routes: [/store-console/]
+  fulfillment-portal:
+    label: Fulfillment portal
+    classifier:
+      explicit: [Fulfillment Portal]
+      routes: [/fulfillment/]
+navigation:
+  default_entry_system: store-console
+runtime:
+  store-console:
+    baseURL: https://example.test/store-console/
+    urlIncludes: /store-console/
+  fulfillment-portal:
+    baseURL: https://example.test/fulfillment/
+    urlIncludes: /fulfillment/
+intelligence:
+  source_scan:
+    projects:
+      - {id: storefront, kind: frontend, path: storefront}
+      - {id: fulfillment-api, kind: backend, path: fulfillment-api}
+    business_terms: [order, fulfillment]

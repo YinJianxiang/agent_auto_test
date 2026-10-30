@@ -9,15 +9,28 @@ const pkg=JSON.parse(fs.readFileSync(path.join(out,'package.json'),'utf8').repla
 pkg.scripts={...Object.fromEntries(Object.entries(pkg.scripts).filter(([k])=>!k.startsWith('test'))),doctor:'node distribution/doctor.cjs',demo:'node distribution/demo.cjs','demo:dry-run':'node distribution/demo.cjs --dry-run'};
 fs.writeFileSync(path.join(out,'package.json'),JSON.stringify(pkg,null,2)+'\n');
 fs.cpSync(path.join(__dirname,'template'),out,{recursive:true});
-for (const skill of ['requirement-document','agent-workflow']) fs.cpSync(path.join(root,'skills',skill),path.join(out,'skills',skill),{recursive:true});
+for (const skill of ['requirement-document','agent-workflow','test-data']) fs.cpSync(path.join(root,'skills',skill),path.join(out,'skills',skill),{recursive:true});
 fs.mkdirSync(path.join(out,'docs'),{recursive:true});
+fs.cpSync(path.join(root,'docs','test-data'),path.join(out,'docs','test-data'),{recursive:true});
+fs.cpSync(path.join(root,'docs','business-knowledge','control'),path.join(out,'docs','business-knowledge','control'),{recursive:true});
+for(const name of ['data-fixtures.md','fixture-crash-recovery.md']) {
+ fs.mkdirSync(path.join(out,'docs','runtime'),{recursive:true});
+ fs.copyFileSync(path.join(root,'docs','runtime',name),path.join(out,'docs','runtime',name));
+}
+
 fs.copyFileSync(path.join(root,'docs','requirement-understanding.md'),path.join(out,'docs','requirement-understanding.md'));
 fs.copyFileSync(path.join(root,'docs','scenario-matrix.md'),path.join(out,'docs','scenario-matrix.md'));
+fs.copyFileSync(path.join(root,'docs','generation-review.md'),path.join(out,'docs','generation-review.md'));
 fs.mkdirSync(path.join(out,'docs','examples'),{recursive:true});
+fs.mkdirSync(path.join(out,'docs','framework'),{recursive:true});
+fs.copyFileSync(path.join(root,'docs','framework','system-routing.md'),path.join(out,'docs','framework','system-routing.md'));
+fs.copyFileSync(path.join(root,'docs','examples','system-catalog.example.yaml'),path.join(out,'docs','examples','system-catalog.example.yaml'));
 fs.copyFileSync(path.join(root,'docs','examples','test-design-profile.json'),path.join(out,'docs','examples','test-design-profile.json'));
 fs.copyFileSync(path.join(root,'docs','agent-workflow.md'),path.join(out,'docs','agent-workflow.md'));
 fs.mkdirSync(path.join(out,'docs','runtime'),{recursive:true});
 fs.copyFileSync(path.join(root,'docs','runtime','code-assisted-testing.md'),path.join(out,'docs','runtime','code-assisted-testing.md'));
+fs.copyFileSync(path.join(root,'docs','runtime','business-like-test-data.md'),path.join(out,'docs','runtime','business-like-test-data.md'));
+fs.copyFileSync(path.join(root,'docs','examples','business-like-fixtures.example.json'),path.join(out,'docs','examples','business-like-fixtures.example.json'));
 for(const name of ['code-repositories.example.json','code-query.example.json']) fs.copyFileSync(path.join(root,'docs','examples',name),path.join(out,'docs','examples',name));
 fs.copyFileSync(path.join(root,'docs','experience-workflow.md'),path.join(out,'docs','experience-workflow.md'));
 fs.copyFileSync(path.join(root,'docs','structured-test-design.md'),path.join(out,'docs','structured-test-design.md'));

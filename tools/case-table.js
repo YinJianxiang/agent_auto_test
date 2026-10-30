@@ -42,6 +42,20 @@ function buildRows(source){return source.cases.map(c=>{
 function renderTable(source,ref,revision){
  const rows=buildRows(source);
  const coverage=source.metadata?.requirement_rule_coverage;
+ const review=source.metadata?.generation_review_audit;
+ const reviewLines=review?[
+   `生成复核：${text(review.status)}。${text(review.note)}`, '',
+   ...(review.issues || []).map(issue=>`- ${text(issue.code)}${issue.id?'：'+text(issue.id):''}`), '']:[];
+ const selection=source.metadata?.generation_review?.test_selection;
+ const asList=value=>Array.isArray(value)?value:[];
+ if(review?.test_selection) reviewLines.push(`等价类与样本选择：${text(review.test_selection.status)}；声明分组 ${review.test_selection.partition_count||0}；类/边界目标 ${review.test_selection.target_count||0}；关联用例 ${review.test_selection.assigned_case_count||0}。这些统计不是已验证样本数。`,'');
+ if(selection) reviewLines.push(
+   '| 分组 | 类 / 边界 | 代表值 / 边界值 | 独立预期 | 状态 | 用例 |',
+   '|---|---|---|---|---|---|',
+   ...asList(selection.partitions).filter(Boolean).flatMap(p=>[...asList(p.classes),...asList(p.boundaries)].filter(Boolean)
+     .map(e=>`| ${text(p.id)} | ${text(e.id)} | ${text(Object.hasOwn(e,'representative')?e.representative:e.values)} | ${text(e.expected)} | ${text(e.status)} | ${text(e.case_ids)} |`)),
+   '', '| 用例 | 验证分支 | 类 / 边界 | 必要组合 | 新增验证价值 |', '|---|---|---|---|---|',
+   ...asList(selection.case_assignments).filter(Boolean).map(a=>`| ${text(a.case_id)} | ${text(a.branch)} | ${text(a.target_ids)} | ${text(a.interaction_ids)} | ${text(a.additional_value)} |`), '');
  const coverageLines=coverage?.total!==undefined
    ? [`规则清单：${coverage.total}条；模块已规划 ${coverage.counts?.['module-planned']||0}；主流程已规划 ${coverage.counts?.['flow-planned']||0}；待补依据 ${coverage.counts?.blocked||0}；未覆盖 ${coverage.counts?.uncovered||0}；引用错误 ${coverage.counts?.['invalid-reference']||0}。清单范围：${text(source.metadata?.rule_inventory_scope||'未说明')}；完整性：${source.metadata?.rule_inventory_complete?'已声明完整':'未声明完整'}。`,
      ...coverage.rules.filter(r=>['uncovered','invalid-reference'].includes(r.status)).map(r=>`- ${text(r.id)}：${text(r.expected)}（${text(r.status)}）`)]
@@ -58,6 +72,7 @@ function renderTable(source,ref,revision){
  '',`范围：${text(source.metadata?.scope || source.scope || source.metadata?.execution_scope || '未声明')}`,
  `需求入口：${text(source.metadata?.source || source.metadata?.requirement_id || '未声明')}`,
  `已知限制：${text(source.metadata?.limitations || source.metadata?.known_gaps || '未声明')}`,'',...coverageLines,'',...matrixLines,
+ ...reviewLines,
  '| 编号 | 模块 / 优先级 | 测什么 | 前置条件 | 怎么测 | 应得到什么 | 规则出处 | 待补信息 / 动作数 |',
  '|---|---|---|---|---|---|---|---|',
  ...rows.map(r=>`| ${text(r.id)} | ${text(r.module+' / '+r.priority)} | ${text(r.title)} | ${text(r.preconditions.length?r.preconditions:'未填写')} | ${text(r.steps.length?r.steps:'未填写；未自动补造')} | ${text(r.expected || '未填写')} | ${text(r.source)} | ${text(r.gaps.length?r.gaps:'未发现上述字段缺项；不代表业务覆盖完整')}<br>已绑定 ${r.action_count} 个动作 |`),

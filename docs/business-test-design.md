@@ -25,6 +25,8 @@ covered必须关联存在的step_id；not-applicable必须说明理由且step_id
 
 ## 2. 建立资源依赖
 
+默认采用黑盒方案：准备数据、用户流程配置规则、触发、核对最终记录中的目标对象。中间读库、队列和命中算法只在用户明确要求或失败后诊断时检查，不自动扩为强制步骤。业务数据按[造数质量约束](runtime/business-like-test-data.md)声明`kind: business-test-data`，核对母本、账号、身份、业务ID及隔离范围。
+
 把每个前置资源按准备顺序写入resources。depends_on只能引用前面已声明的资源，因此循环、自依赖、未知依赖和逆序会被拒绝。每个依赖必须有relationship，关联到一个实际核验条件。每步resource_ids声明使用的资源；不需要资源时填空数组并说明resource_review.reason。
 
 资源字段示例（示例值不是业务事实）：

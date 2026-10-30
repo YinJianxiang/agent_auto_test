@@ -7,6 +7,18 @@ const os = require('node:os');
 const path = require('node:path');
 const { scan } = require('../tools/source-intelligence');
 
+test('source scan loads repositories and vocabulary from an unrelated project catalog',t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'retail-source-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  fs.mkdirSync(path.join(root,'storefront'));
+  fs.writeFileSync(path.join(root,'storefront','app.js'),"fetch('/fulfillment/orders'); // parcel\nconst other = '/newdz/home';\n");
+  const catalog=path.join(root,'catalog.json');fs.writeFileSync(catalog,JSON.stringify({systems:{store:{}},intelligence:{source_scan:{projects:[{id:'storefront',kind:'frontend',path:'storefront'}],business_terms:['parcel']}}}));
+  const result=scan({sourceRoot:root,projectConfig:catalog});
+  assert.deepEqual(result.projects.map(x=>x.id),['storefront']);
+  assert.equal(result.projects[0].assets.api_calls[0].value,'/fulfillment/orders');
+  assert.deepEqual(result.projects[0].assets.business_terms.map(x=>x.term),['parcel']);
+  assert.throws(()=>scan({sourceRoot:root,projects:[]}),/SOURCE_PROJECTS_REQUIRED/);
+});
+
 test('source intelligence extracts frontend routes and backend mappings without secrets', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-source-'));
   fs.mkdirSync(path.join(root, 'intelligent'), { recursive: true });

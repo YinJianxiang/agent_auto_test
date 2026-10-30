@@ -14,10 +14,6 @@ function catalogSystemIds(catalog = loadSystemCatalog()) {
   return Object.freeze({ ...aliases, ...STATUS_IDS });
 }
 
-// Backward-compatible export for existing callers. The values come from the
-// project catalog; the routing engine itself does not contain business names.
-const SYSTEM_IDS = catalogSystemIds();
-
 function getCatalog(options = {}) {
   return options.catalog || loadSystemCatalog(options.catalogRef);
 }
@@ -166,7 +162,11 @@ function systemClassificationIssues(metadata = {}, options = {}) {
   else if (!allowed.has(target)) issues.push(`unsupported target system: ${target}`);
   if (target === STATUS_IDS.UNKNOWN) issues.push('target system is unknown');
   if (classification.requires_manual_confirmation) issues.push('target system requires manual confirmation');
-  // A requirement can be cross-system while an individual case targets one concrete system.\n  // In that case the case target is the executable routing target, not a conflict.\n  if (classification.target_system && target && classification.target_system !== target\n    && classification.target_system !== STATUS_IDS.CROSS_SYSTEM) {\n    issues.push('metadata.target_system conflicts with system_classification.target_system');\n  }
+  // A cross-system requirement may contain cases targeting one concrete system.
+  if (classification.target_system && target && classification.target_system !== target
+    && classification.target_system !== STATUS_IDS.CROSS_SYSTEM) {
+    issues.push('metadata.target_system conflicts with system_classification.target_system');
+  }
   return issues;
 }
 
@@ -186,7 +186,6 @@ function safeNavigationUrl(value) {
 }
 
 module.exports = {
-  SYSTEM_IDS,
   STATUS_IDS,
   normalizedRequirementText,
   collectSystemEvidence,
@@ -197,4 +196,8 @@ module.exports = {
   safeNavigationUrl,
   catalogSystemIds,
 };
+
+// Compatibility alias: resolve against the selected project when requested,
+// rather than loading a business project when this generic module is imported.
+Object.defineProperty(module.exports, 'SYSTEM_IDS', { enumerable: true, get: () => catalogSystemIds() });
 

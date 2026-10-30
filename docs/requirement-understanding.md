@@ -4,6 +4,8 @@
 
 ## 使用流程
 
+生成前与初稿生成后执行[业务知识阅读和覆盖复核](generation-review.md)，记录知识来源、动态覆盖清单、组合理由及遗漏处理；经验无匹配不能替代业务知识阅读。
+
 生成前按[场景矩阵与用例分层](scenario-matrix.md)梳理适用组合、排除原因及页面/流程层级。通用结构由框架检查，具体维度由项目配置提供，业务预期从已审阅规则取得。配置及静态 planned 均不能替代真实执行证据。
 
 1. `npm run requirements -- fetch --url "<链接>" --output .test-workbench/requirements/document.json`：读取正文、关联文档和资产。

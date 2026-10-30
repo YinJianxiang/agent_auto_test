@@ -9,7 +9,7 @@
     "Mixed service references remain other-unclassified.",
     "Execution artifacts are linked by topic, not exhaustively inventoried."
   ],
-  "source_count": 161,
+  "source_count": 164,
   "sources": [
     {
       "file": "D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/catalog/manifest.json",
@@ -339,8 +339,17 @@
       "kind": "topic-or-index",
       "review_status": "catalogued-not-revalidated",
       "sha256": "ad1ac23a219fafe40cffc9df9643339d6339c5cb82b491585f3596f66bdfca97",
-      "bytes": 8248,
-      "updated_on": "2026-10-20"
+      "bytes": 8248
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation/new-media-short-wechat.md",
+      "location": "workspace",
+      "title": "新媒体短篇接入微信小程序",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "689c28d13b38982bfa94d709243e0e7e913d28d0d32e7569909cfa4e7042f10c",
+      "bytes": 7853
     },
     {
       "file": "docs/business-knowledge/batch-creation/r3-material-boost.md",
@@ -359,9 +368,18 @@
       "category": "batch-creation",
       "kind": "topic-or-index",
       "review_status": "catalogued-not-revalidated",
-      "sha256": "6b528cb9c873ee3de124f14aa5f2eb3cd19af561a48a9634453c36ee74046dab",
-      "bytes": 2793,
-      "updated_on": "2026-10-20"
+      "sha256": "a81e5b367ca1bed25663498139ad65fc11c09c401431d0512513888aa4a89015",
+      "bytes": 3025
+    },
+    {
+      "file": "docs/business-knowledge/batch-creation/semi-auto-launch-testing-experience.md",
+      "location": "workspace",
+      "title": "半自动书单发起测试经验",
+      "category": "batch-creation",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "011176feb792e09ed7ba50766a24baf5488f9070b2e4550c954f7e9ca3ee9e8a",
+      "bytes": 10844
     },
     {
       "file": "docs/business-knowledge/batch-creation/std-auto-material-selection/backend-analysis.md",
@@ -414,24 +432,34 @@
       "bytes": 6477
     },
     {
+      "file": "docs/business-knowledge/control/auto-pause-delete-routing.md",
+      "location": "workspace",
+      "title": "配置自动执行任务（暂停/删除）：表路由与造数口径",
+      "category": "control-bytedance",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "2f9d46c3b50e714c204ca3d6520c06d194d4771affad5009e9cbc27b382ead99",
+      "bytes": 4651
+    },
+    {
       "file": "docs/business-knowledge/control/bytedance/business-lines.md",
       "location": "workspace",
       "title": "字节广告管控：业务线与知识查询",
       "category": "control-bytedance",
       "kind": "topic-or-index",
       "review_status": "catalogued-not-revalidated",
-      "sha256": "6f698a9adc8d0be21a92a19aec56d0694e2ff1eabd86ba038fb0d1004866f849",
-      "bytes": 3591
+      "sha256": "c1f74e1b76e99b8445f09988b896276acea872ab06b6a70033f265754a79ba71",
+      "bytes": 3947
     },
     {
       "file": "docs/business-knowledge/control/bytedance/README.md",
       "location": "workspace",
-      "title": "字节广告管控",
+      "title": "字节广告管控（DataControl）",
       "category": "control-bytedance",
       "kind": "topic-or-index",
       "review_status": "catalogued-not-revalidated",
-      "sha256": "8373a28aef9fc1577f54fbf0798a9cfc38817de29a7b80b9a3747ff076c85865",
-      "bytes": 2807
+      "sha256": "ca67237020f4d9bd1bdd2b8cb462601abcf4ea0f5e5d6d03f1c2e0f2281f11dd",
+      "bytes": 3078
     },
     {
       "file": "docs/business-knowledge/control/bytedance/seed-preparation.md",
@@ -440,8 +468,8 @@
       "category": "control-bytedance",
       "kind": "topic-or-index",
       "review_status": "catalogued-not-revalidated",
-      "sha256": "e2a46ff8a33ff964edf027a4dd738c47c9f72b809ccc23303f1af95e4c5237e2",
-      "bytes": 5959
+      "sha256": "ee79df9188697d553a5c7182abdb43a641d5866b13bb3e18212119f03c0b8459",
+      "bytes": 6395
     },
     {
       "file": "docs/business-knowledge/control/bytedance/source-status.json",
@@ -460,8 +488,28 @@
       "category": "control-bytedance",
       "kind": "topic-or-index",
       "review_status": "catalogued-not-revalidated",
-      "sha256": "1fc06ec884444db40ca417f2d31ed8905d700eabf9c3b0fae88f424036001316",
-      "bytes": 929
+      "sha256": "c297145cf54dde88a092c0fd3de1c343fd39f3091d87464bd697148f150e1be5",
+      "bytes": 1183
+    },
+    {
+      "file": "docs/business-knowledge/control/sql-selection-testing.md",
+      "location": "workspace",
+      "title": "自动管控规则的 SQL 圈选测试",
+      "category": "control-bytedance",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "4261864c80925cbb5ffdc01823c32dffff63c907135ea092be0a5e7a7385281c",
+      "bytes": 4445
+    },
+    {
+      "file": "docs/business-knowledge/control/testing-method.md",
+      "location": "workspace",
+      "title": "管控类需求：页面、圈选与媒体动作验收",
+      "category": "control-bytedance",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "dad55682cdc0380ee8090b2d56479fe1a06e988a012724c33912823f3160cd8c",
+      "bytes": 6059
     },
     {
       "file": "docs/business-knowledge/dashboards/bytedance/client-dashboard-age.md",
@@ -514,6 +562,16 @@
       "bytes": 2284
     },
     {
+      "file": "docs/business-knowledge/other/account-authorization-assets.md",
+      "location": "workspace",
+      "title": "测试账户、授权身份与资产组织",
+      "category": "other-unclassified",
+      "kind": "topic-or-index",
+      "review_status": "catalogued-not-revalidated",
+      "sha256": "68af5b20424a3d63c6464d959d5f546846eed468e482e41fb95eb35c090ba8b2",
+      "bytes": 3342
+    },
+    {
       "file": "docs/business-knowledge/other/account-classification.md",
       "location": "workspace",
       "title": "账户分类",
@@ -541,8 +599,7 @@
       "kind": "topic-or-index",
       "review_status": "catalogued-not-revalidated",
       "sha256": "64ce8bffd310d6b1d28b38f4fa6b738ac213dafaad0deef16ea29b17b176928f",
-      "bytes": 1590,
-      "updated_on": "2026-10-20"
+      "bytes": 1590
     },
     {
       "file": "docs/business-knowledge/README.md",
@@ -551,9 +608,8 @@
       "category": "other-unclassified",
       "kind": "topic-or-index",
       "review_status": "catalogued-not-revalidated",
-      "sha256": "5c7145ba7f7af12dca1326d3948820ba25770878447bb2b984223d0cea42b703",
-      "bytes": 3504,
-      "updated_on": "2026-10-20"
+      "sha256": "83ee67dca249f9370cacefe27204d992f52936d5393cc900604c916d51e4a5f1",
+      "bytes": 3742
     },
     {
       "file": "docs/requirements/client-dashboard-1166882899001025722/age-status-execution-20261019.md",
@@ -1594,40 +1650,6 @@
       "review_status": "catalogued-not-revalidated",
       "sha256": "12a2cb6649f25f6f0a9ed6813b459f3b289be70db462b5bba9bfeea2510f9588",
       "bytes": 12657
-    },
-    {
-      "file": "D:/Project/agent-auto-test/docs/business-knowledge/batch-creation/new-media-short-wechat.md",
-      "location": "project",
-      "title": "new-media-short-wechat.md",
-      "category": "batch-creation",
-      "kind": "knowledge-document",
-      "review_status": "documented-with-evidence-and-limitations",
-      "sha256": "689c28d13b38982bfa94d709243e0e7e913d28d0d32e7569909cfa4e7042f10c",
-      "bytes": 7853,
-      "updated_on": "2026-10-20"
-    },
-    {
-      "file": "D:/Project/agent-auto-test/docs/business-knowledge/batch-creation/new-media-short-wechat.facts.json",
-      "location": "project",
-      "title": "new-media-short-wechat.facts.json",
-      "category": "batch-creation",
-      "kind": "structured-knowledge",
-      "review_status": "documented-with-evidence-and-limitations",
-      "sha256": "c5030cf9b57c728f702afcbd73550910f5469f607c8b44377ad6d3c43b572833",
-      "bytes": 30623,
-      "updated_on": "2026-10-20"
-    },
-    {
-      "file": "D:/Project/agent-auto-test/docs/business-knowledge/other/account-authorization-assets.md",
-      "location": "project",
-      "title": "account-authorization-assets.md",
-      "category": "other",
-      "kind": "knowledge-document",
-      "review_status": "documented-with-evidence-and-limitations",
-      "sha256": "68af5b20424a3d63c6464d959d5f546846eed468e482e41fb95eb35c090ba8b2",
-      "bytes": 3342,
-      "updated_on": "2026-10-20"
     }
-  ],
-  "last_incremental_update": "2026-10-20"
+  ]
 }

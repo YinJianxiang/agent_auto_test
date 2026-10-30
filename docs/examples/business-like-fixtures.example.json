@@ -1,0 +1,107 @@
+{
+  "description": "Template only: replace placeholders with verified local test resources; never run unchanged.",
+  "environment": {
+    "database_mode": "read-write",
+    "database": {
+      "host": "127.0.0.1",
+      "port": 3306,
+      "database": "fixture_test",
+      "userFromEnv": "FIXTURE_DB_USER",
+      "passwordFromEnv": "FIXTURE_DB_PASSWORD"
+    },
+    "fixture_policy": {
+      "enabled": true,
+      "environment": "test",
+      "require_business_quality": true,
+      "readiness_mode": "direct-database",
+      "target": {
+        "host": "127.0.0.1",
+        "port": 3306,
+        "database": "fixture_test"
+      },
+      "tables": {
+        "project": {
+          "name": "test_projects",
+          "lease_column": "fixture_lease",
+          "quality": "business-like",
+          "mutable_columns": [
+            "media_project_id",
+            "name",
+            "ctime",
+            "consume"
+          ],
+          "constraints": {
+            "id": {
+              "format": "positive-integer"
+            },
+            "account": {
+              "format": "positive-integer"
+            },
+            "media_project_id": {
+              "format": "positive-integer"
+            }
+          },
+          "unique_columns": [
+            "id",
+            "media_project_id"
+          ],
+          "references": [
+            {
+              "table": "test_accounts",
+              "columns": {
+                "account": "account",
+                "pline_form": "pline_form",
+                "app_id": "app_id",
+                "creator": "owner"
+              },
+              "where": {
+                "enabled": 1
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "task_fields": {
+    "execution_policy": {
+      "allowed": [
+        "test-data-create",
+        "direct-db-write",
+        "db-read"
+      ],
+      "forbidden": []
+    },
+    "data_fixtures": [
+      {
+        "id": "project",
+        "table": "project",
+        "generated_id": "id",
+        "baseline": {
+          "where": {
+            "id": "<CONFIRMED_SAME_TYPE_BASELINE_ID>"
+          }
+        },
+        "rows": [
+          {
+            "media_project_id": "<UNUSED_VALID_POSITIVE_PROJECT_ID>",
+            "name": "<RUN_MARKER>",
+            "ctime": "<BUSINESS_DATE_D_MINUS_1>",
+            "consume": 7.5
+          }
+        ],
+        "checks": [
+          {
+            "sql": "SELECT id FROM test_projects WHERE media_project_id = ? AND account = ? AND consume = ?",
+            "params": [
+              "${FIXTURE:fixtures.project.rows.0.media_project_id}",
+              "${FIXTURE:fixtures.project.rows.0.account}",
+              7.5
+            ],
+            "rowCount": 1
+          }
+        ]
+      }
+    ]
+  }
+}

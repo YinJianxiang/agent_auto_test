@@ -6,6 +6,7 @@ const { randomUUID } = require('node:crypto');
 const mysql = require('mysql2/promise');
 const { readDocument, writeDocument, hashDefinition } = require('./common');
 const { mysqlConnectionOptions, assertReadOnlySql } = require('./database');
+const quality = require('./fixture-quality');
 
 const identifier = (value) => typeof value === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(value);
 const quote = (value) => { if (!identifier(value)) throw new Error('FIXTURE_INVALID_IDENTIFIER'); return `\`${value}\``; };
@@ -57,15 +58,20 @@ function fixturePlan(task, environment) {
   const tables = fixtures.map((f) => {
     const allowed = policy.tables?.[f.table];
     if (!allowed || !identifier(allowed.name) || !identifier(allowed.lease_column)) throw new Error(`FIXTURE_TABLE_NOT_ALLOWED: ${f.table}`);
+    if (policy.require_business_quality === true && allowed.quality !== 'business-like') throw new Error('FIXTURE_QUALITY_BUSINESS_CONTRACT_REQUIRED');
+    quality.validateQuality(f, allowed, policy);
     if (f.rows.some((row) => Object.hasOwn(row, allowed.lease_column))) throw new Error('FIXTURE_LEASE_COLUMN_RESERVED');
     if (f.generated_id === allowed.lease_column) throw new Error('FIXTURE_GENERATED_ID_CANNOT_BE_LEASE');
     if (allowed.tenant_column !== undefined) {
       if (!identifier(allowed.tenant_column) || allowed.tenant_value === undefined || allowed.tenant_value === null
-        || allowed.tenant_column === allowed.lease_column || f.rows.some(row => row[allowed.tenant_column] !== allowed.tenant_value)) throw new Error('FIXTURE_TENANT_MISMATCH');
+        || allowed.tenant_column === allowed.lease_column || f.rows.some(row => (!f.baseline || Object.hasOwn(row, allowed.tenant_column))
+          && row[allowed.tenant_column] !== allowed.tenant_value)) throw new Error('FIXTURE_TENANT_MISMATCH');
     }
     return { id: f.id, table: allowed.name, lease_column: allowed.lease_column };
   });
-  return { connection, target, tables, fixtures, definition_hash: hashDefinition(fixtures), target_hash: hashDefinition(target) };
+  const readiness_mode = quality.readinessMode(policy);
+  const skipped_reader_checks = readiness_mode === 'direct-database' ? fixtures.flatMap(f => (f.checks || []).filter(c => c.reader !== undefined).map(c => ({fixture_id:f.id,reader:c.reader}))) : [];
+  return { connection, target, tables, fixtures, policy, readiness_mode, skipped_reader_checks, definition_hash: hashDefinition(fixtures), target_hash: hashDefinition(target) };
 }
 
 function expand(value, values) {
@@ -113,6 +119,8 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
   const file = path.join(manifestDirectory, `${lease}.json`);
   const manifest = { schema_version: 1, run_id: runId, task_id: task.test_task_id, lease,
     definition_hash: plan.definition_hash, target_hash: plan.target_hash, tables: plan.tables,
+    policy_hash: hashDefinition(plan.policy), data_snapshot: {}, cleanup: { status: 'pending' },
+    readiness_mode: plan.readiness_mode, skipped_reader_checks: plan.skipped_reader_checks,
     status: 'intent', created_at: new Date().toISOString() };
   const save = (status) => { manifest.status = status; manifest.updated_at = new Date().toISOString(); writeDocument(file, manifest); };
   save('intent');
@@ -125,11 +133,23 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
       await connection.beginTransaction();
       for (let index = 0; index < plan.fixtures.length; index++) {
         const fixture = plan.fixtures[index], mapping = plan.tables[index];
+        const tablePolicy = plan.policy.tables[fixture.table];
+        const baseline = await quality.loadBaseline(connection, fixture, tablePolicy);
         const owned = [];
+        manifest.data_snapshot[fixture.id] = {
+          quality: tablePolicy.quality || 'synthetic',
+          baseline: fixture.baseline ? { where: fixture.baseline.where, copied_values: baseline } : null,
+          overrides: fixture.rows, rows: owned,
+          constraints: tablePolicy.constraints || {}, references: tablePolicy.references || [],
+          tenant: tablePolicy.tenant_column ? { column: tablePolicy.tenant_column, value: tablePolicy.tenant_value } : null,
+          checks: [], writer_verified: false,
+        };
         exports[fixture.id] = { rows: owned, lease };
         for (let rowIndex = 0; rowIndex < fixture.rows.length; rowIndex++) {
           values.row = `${lease}-${fixture.id}-${rowIndex}`;
-          const row = Object.fromEntries(Object.entries(fixture.rows[rowIndex]).map(([k, v]) => [k, expand(v, values)]));
+          const row = { ...baseline, ...Object.fromEntries(Object.entries(fixture.rows[rowIndex]).map(([k, v]) => [k, expand(v, values)])) };
+          if (tablePolicy.tenant_column && row[tablePolicy.tenant_column] !== tablePolicy.tenant_value) throw new Error('FIXTURE_TENANT_MISMATCH');
+          await quality.verifyRow(connection, row, tablePolicy, fixture.generated_id);
           row[mapping.lease_column] = lease;
           const cols = Object.keys(row);
           const [inserted] = await connection.query(`INSERT INTO ${quote(mapping.table)} (${cols.map(quote).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, Object.values(row));
@@ -137,6 +157,7 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
             const generated = inserted?.insertId;
             if (!/^[1-9]\d*$/.test(String(generated)) || (typeof generated === 'number' && !Number.isSafeInteger(generated))) throw new Error('FIXTURE_GENERATED_ID_UNAVAILABLE');
             row[fixture.generated_id] = generated;
+            quality.validateValues(row, tablePolicy.constraints);
           }
           owned.push(row);
         }
@@ -154,6 +175,10 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
           unmatched.splice(match, 1);
         }
         if (unmatched.length) throw new Error('FIXTURE_UNEXPECTED_OWNED_ROWS');
+        manifest.data_snapshot[fixture.id].writer_verified = true;
+        // Persist the exact generated keys before committing; lease cleanup also
+        // covers a crash between commit and the next manifest update.
+        save('preparing');
       }
       await connection.commit();
     } catch (error) { await connection.rollback().catch(() => {}); throw error; }
@@ -168,8 +193,15 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
         if (Number(visible[0]?.count) !== wanted) throw new Error('FIXTURE_COMMITTED_ROWS_NOT_VISIBLE');
       }
       for (const fixture of plan.fixtures) for (const check of fixture.checks || []) {
-        const [rows] = await reader.query(check.sql, (check.params || []).map((v) => expand(v, values)));
-        if (!Array.isArray(rows) || rows.length !== check.rowCount) throw new Error('FIXTURE_READINESS_CHECK_FAILED');
+        if (plan.readiness_mode === 'direct-database' && check.reader !== undefined) continue;
+        const declaredReader = check.reader ? await connect(quality.readerConnection(plan.policy, check.reader)) : reader;
+        try {
+          const [rows] = await declaredReader.query(check.sql, (check.params || []).map((v) => expand(v, values)));
+          if (!Array.isArray(rows) || rows.length !== check.rowCount) throw new Error('FIXTURE_READINESS_CHECK_FAILED');
+          manifest.data_snapshot[fixture.id].checks.push({
+            reader: check.reader || 'writer', expected_count: check.rowCount, actual_count: rows.length,
+          });
+        } finally { if (declaredReader !== reader) await declaredReader.end(); }
       }
     } finally { await reader.end(); }
     save('running');
@@ -179,14 +211,17 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
   try {
     save('cleaning');
     await cleanLease(plan, lease, connect);
+    manifest.cleanup = { status: 'verified', remaining_rows: 0, completed_at: new Date().toISOString() };
     save('cleaned');
   } catch (error) {
     manifest.failure_stage = 'cleanup';
+    manifest.cleanup = { status: 'failed', remaining_rows: null };
     save('cleanup-failed');
     throw new Error(`FIXTURE_CLEANUP_FAILED: ${file}`, { cause: error });
   }
   if (primaryError) {
     manifest.failure_stage = 'prepare-or-execute';
+    manifest.failure_code = primaryError.message;
     save('cleaned');
     throw new Error(`FIXTURE_EXECUTION_FAILED: ${file}`, { cause: primaryError });
   }
@@ -219,6 +254,7 @@ async function recoverFixtures({ task, environment, manifestFile, expectedRunId,
   if (!plan || m.schema_version !== 1 || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(m.lease || '')
     || (expectedRunId !== undefined && m.run_id !== expectedRunId)
     || m.task_id !== task.test_task_id || m.definition_hash !== plan.definition_hash || m.target_hash !== plan.target_hash
+    || (m.policy_hash !== undefined && m.policy_hash !== hashDefinition(plan.policy))
     || hashDefinition(m.tables) !== hashDefinition(plan.tables)) throw new Error('FIXTURE_RECOVERY_MANIFEST_MISMATCH');
   const lock = path.join(path.dirname(manifestFile), '.fixture.lock');
   if (fs.existsSync(lock)) {
@@ -234,10 +270,12 @@ async function recoverFixtures({ task, environment, manifestFile, expectedRunId,
   fs.closeSync(fd);
   try {
   await cleanLease(plan, m.lease, connect);
-  writeDocument(manifestFile, { ...m, status: 'cleaned', recovered_at: new Date().toISOString() });
+  writeDocument(manifestFile, { ...m, status: 'cleaned', recovered_at: new Date().toISOString(),
+    cleanup: { status: 'verified', remaining_rows: 0, completed_at: new Date().toISOString() } });
   return { status: 'cleaned', lease: m.lease };
   } catch (error) {
-    writeDocument(manifestFile, { ...m, status: 'cleanup-failed', recovery_failed_at: new Date().toISOString() });
+    writeDocument(manifestFile, { ...m, status: 'cleanup-failed', recovery_failed_at: new Date().toISOString(),
+      cleanup: { status: 'failed', remaining_rows: null } });
     throw error;
   } finally { fs.unlinkSync(lock); }
 }

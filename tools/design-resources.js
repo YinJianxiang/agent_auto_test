@@ -3,6 +3,7 @@ const fs = require('node:fs'), path = require('node:path');
 const { ROOT, readDocument, sha256File, hashDefinition } = require('./common');
 const text = v => typeof v === 'string' && !!v.trim();
 const strings = v => Array.isArray(v) && v.every(text) && new Set(v).size === v.length;
+const dataChecks = ['baseline', 'account', 'identity', 'identifiers', 'isolation'];
 function definition(resource) { const { verification, ...value } = resource; return hashDefinition(value); }
 
 function resourceIssues(d) {
@@ -21,6 +22,17 @@ function resourceIssues(d) {
       || r.conditions.some(x=>!x || !text(x.id) || !text(x.description) || !Object.hasOwn(x,'expected'))
       || new Set((r.conditions || []).map(x=>x?.id)).size !== r.conditions?.length
       || !r.verification?.file || !/^[a-f0-9]{64}$/.test(r.verification?.sha256 || '')) issues.push(`DESIGN_RESOURCE_INCOMPLETE:${r.id}`);
+    if (r.kind === 'business-test-data') {
+      const quality = r.data_quality;
+      if (quality?.mode !== 'business-like' || !['simulated', 'real'].includes(quality.media_objects)
+        || !['selection', 'platform-records', 'media'].includes(quality.validation_layer)
+        || quality.media_objects === 'simulated' && quality.validation_layer === 'media'
+        || !quality.checks || dataChecks.some(key => !text(quality.checks[key])
+          || !r.conditions.some(c => c.id === quality.checks[key] && c.expected === true))
+        || new Set(dataChecks.map(key => quality?.checks?.[key])).size !== dataChecks.length) {
+        issues.push(`DESIGN_BUSINESS_DATA_QUALITY_REQUIRED:${r.id}`);
+      }
+    }
     if ((r.depends_on || []).some(id=>!seen.has(id))) issues.push(`DESIGN_RESOURCE_DEPENDENCY_ORDER:${r.id}`);
     if (!Array.isArray(r.relationships) || r.relationships.some(x=>!x || !r.depends_on?.includes(x.resource_id)
       || !text(x.description) || !r.conditions?.some(c=>c.id===x.condition_id))
@@ -67,7 +79,7 @@ function verifyResources(c, { environmentRef, now = Date.now() } = {}) {
           || hashDefinition(result.actual) !== hashDefinition(condition.expected)) throw Error('condition not satisfied');
       }
       checked.push({id:r.id,status:'ready',evidence:{file:r.verification.file,sha256:r.verification.sha256}});
-    } catch { throw Error(`RESOURCE_PRECONDITION_FAILED:${r.id}:local proof missing, changed, expired, wrong environment or unsatisfied`); }
+    } catch (error) { throw Error(`RESOURCE_PRECONDITION_FAILED:${r.id}:` + (error.message.startsWith('RUNTIME_READ_') ? error.message : 'local proof missing, changed, expired, wrong environment or unsatisfied')); }
   }
   return {status:'ready',resources:checked,checked_at:new Date(now).toISOString()};
 }

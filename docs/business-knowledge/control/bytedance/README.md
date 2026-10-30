@@ -1,13 +1,15 @@
-# 字节广告管控
+# 字节广告管控（DataControl）
 
-业务归属：智投／管控。平台限定：字节／头条广告管控，不泛化为腾讯、快手等其他媒体，也不等于批创或账户分类。2026-10-15根据用户指定的 `D:/Project/ad_control_skill` 只读整理。
+业务归属：智投／管控。平台限定：字节／头条 **DataControl** 广告管控，来源 `D:/Project/ad_control_skill`（2026-10-15 只读整理）。不泛化为腾讯、快手；也不等于批创或账户分类。
+
+与页面「配置自动执行任务」（暂停/删除，`TtAutoPauseDeleteRule`）是**另一套链路**：表路由与造数见[专文](../auto-pause-delete-routing.md)。本目录的造数方法、业务线指标数、`ad_data_control_log` **不适用于**该自动任务。
 
 ## 业务与资料入口
 
 | 内容 | 入口 |
 |---|---|
 | 规则数据准备、命中/不命中、时间和范围过滤、大盘层及清理 | [造数与验收方法](seed-preparation.md) |
-| 九条业务线、指标公式来源和状态限制 | [业务线与知识查询](business-lines.md) |
+| 九条业务线、指标公式来源和状态限制（仅 DataControl） | [业务线与知识查询](business-lines.md) |
 | 原项目说明 | [原README](D:/Project/ad_control_skill/README.md) |
 | 原知识Skill | [ad-control-knowledge](D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/SKILL.md) |
 | 原造数Skill | [ad-control-seed-data](D:/Project/ad_control_skill/.cursor/skills/ad-control-seed-data/SKILL.md) |
@@ -17,9 +19,9 @@
 
 确认规则上下文及已授权公式→准备规则ID→构造范围和指标均可归因的HIT/MISS样本→触发规则→完整窗口观测匹配管控日志→按写入前保存的清单清理测试数据。
 
-这是对原项目的链路描述，不是本仓库新接入的执行流程。本次没有创建规则、连接数据库、触发管控或修改原项目文件；原Skill的Python执行器、状态机和授权机制没有导入本仓库执行框架。
+这是对原 DataControl 项目的链路描述，不是本仓库新接入的执行流程；原 Skill 执行器未导入本仓库框架。
 
-原项目以`ad_data_control_log`验证规则结果。日志命中不自动证明媒体侧启停、预算等动作已真实生效；若具体需求验收媒体动作，还应准备媒体账号并定义独立最终状态及参数检查，不能将原日志验收扩大为媒体闭环通过。
+DataControl 以`ad_data_control_log`验证规则结果。日志命中不自动证明媒体侧启停、预算等动作已真实生效；若具体需求验收媒体动作，还应准备媒体账号并定义独立最终状态及参数检查。**配置自动执行任务**的验收对象是任务明细与 Opt 日志，见[表路由](../auto-pause-delete-routing.md)。
 
 ## 来源状态与缺口
 

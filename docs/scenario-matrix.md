@@ -16,7 +16,9 @@
 
 矩阵包含 `version:1`、`dimensions`、`rows` 和 `inventory_complete`。每个维度为非空且不重复的字符串枚举；每行包含唯一 id、完整 values、status、reason 和 layers。layers 可为 module（页面/模块验证）、flow（完整流程验证），同一组合可要求二者。
 
-所有维度组合都必须给出决定：适用为 applicable，明确排除为 excluded，待确认为 pending，均须说明原因。未列出的组合报告 omitted_combinations，pending 保留缺口，不自动判成排除。超过一万个组合拒绝展开，应缩小需求范围。
+所有维度组合都必须给出适用性决定：适用为 applicable，明确排除为 excluded，待确认为 pending，均须说明原因。未列出的组合报告 omitted_combinations，pending 保留缺口，不自动判成排除。超过一万个组合拒绝展开，应缩小需求范围。
+
+适用性矩阵用于梳理支持范围。每个组合需要哪些独立测试，按[等价类与样本选择](generation-review.md)分析共用逻辑和差异分支；单条件边界通过代表组合验证，额外组合说明新增验证价值。矩阵缺项不意味着应把所有筛选边界套到所有组合中。
 
 配置的 rule_scenarios 每项写明 id、title、rule_ids、matrix_row_id、layer，按需要提供 preconditions 和 steps。matrix_row_id 必须关联 applicable 行，layer 必须在该行 layers 中。相同规则可在不同场景重复引用，但单个场景内禁止重复；仍保留原有同模块、同范围与规则确认检查。跨模块主流程需要先梳理对应流程规则，不通过矩阵绕过范围检查。
 

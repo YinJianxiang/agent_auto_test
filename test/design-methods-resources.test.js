@@ -19,7 +19,7 @@ function fixture(t){
  function proofs(env='test-210'){
   for(const r of c.test_design.resources){const file=path.join(dir,r.id+'.json');writeDocument(file,{operation:'test_resource_verification',resource_id:r.id,status:'ready',definition_revision:definition(r),
    dependency_revisions:Object.fromEntries(r.depends_on.map(id=>[id,definition(c.test_design.resources.find(x=>x.id===id))])),environment_ref:env,reviewer:'fixture',checked_at:new Date(Date.now()-1000).toISOString(),valid_until:new Date(Date.now()+60000).toISOString(),
-   source_evidence:[{file:observed,sha256:sha256File(observed)}],checks:[{condition_id:'ready',expected:true,actual:true,passed:true}]});r.verification={file,sha256:sha256File(file)};}
+   source_evidence:[{file:observed,sha256:sha256File(observed)}],checks:r.conditions.map(c=>({condition_id:c.id,expected:c.expected,actual:c.expected,passed:true}))});r.verification={file,sha256:sha256File(file)};}
  }
  proofs();return {c,dir,proofs,observed};
 }
@@ -53,6 +53,21 @@ test('self-declared ready without observation and false actual conditions are re
   assert.throws(()=>verifyResources(c),/RESOURCE_PRECONDITION/);
  }
 });
+
+test('black-box business data resources need preparation evidence but no internal read proof',t=>{
+ const {c,proofs}=fixture(t),r=c.test_design.resources[1];r.kind='business-test-data';
+ assert.match(resourceIssues(c.test_design).join(),/BUSINESS_DATA_QUALITY/);
+ const keys=['baseline','account','identity','identifiers','isolation'];
+ r.conditions=keys.map(id=>({id,description:'Observed '+id,expected:true}));
+ r.relationships[0].condition_id='account';
+ r.data_quality={mode:'business-like',media_objects:'simulated',validation_layer:'platform-records',checks:Object.fromEntries(keys.map(k=>[k,k]))};
+ proofs();assert.deepEqual(resourceIssues(c.test_design),[]);
+ assert.equal(verifyResources(c).status,'ready');
+ const p=readDocument(r.verification.file);p.checks.find(x=>x.condition_id==='account').actual=false;
+ writeDocument(r.verification.file,p);r.verification.sha256=sha256File(r.verification.file);
+ assert.throws(()=>verifyResources(c),/RESOURCE_PRECONDITION/);
+ r.data_quality.validation_layer='media';assert.match(resourceIssues(c.test_design).join(),/BUSINESS_DATA_QUALITY/);
+});
 test('actual runner blocks wrong environment before actions and records verified resources on success',async t=>{
  const {c,dir,proofs}=fixture(t),source=path.join(dir,'cases.json');
  async function run(env){proofs(env);writeDocument(source,{cases:[c]});const task=require('../tools/test-task-state').createTestTask({schema_version:1,test_task_id:'RESOURCE-'+randomUUID(),title:'Resource gate',status:'planned',case_source:{kind:'file',ref:path.relative(ROOT,source),revision:'sha256:'+sha256File(source)},selection:{mode:'all'},environment_ref:'test-210',actors:{primary:{account_profile:'anonymous'}},execution_policy:{allowed:[],forbidden:[]},data_refs:[]});return require('../tools/run-state').createRun({taskFile:task.file});}
@@ -60,6 +75,9 @@ test('actual runner blocks wrong environment before actions and records verified
  assert.match(JSON.stringify(preview),/RESOURCE_PRECONDITION/);
  await assert.rejects(require('../tools/playwright-runner').executeRun({runFile:bad.file}),/RESOURCE_PRECONDITION/);
  assert.equal(Object.keys(readDocument(bad.file).results||{}).length,0);
+ const business=c.test_design.resources[1],keys=['baseline','account','identity','identifiers','isolation'];
+ business.kind='business-test-data';business.data_quality={mode:'business-like',media_objects:'simulated',validation_layer:'platform-records',checks:Object.fromEntries(keys.map(k=>[k,k]))};
+ business.conditions.push(...keys.map(id=>({id,description:'Prepared '+id,expected:true})));
  const good=await run('test-210');await require('../tools/playwright-runner').executeRun({runFile:good.file});
  const attempt=readDocument(good.file).results.RESOURCE.attempts.at(-1);assert.equal(attempt.outcome,'PASS');assert.equal(attempt.actual.design_resources.resources.length,2);assert.equal(attempt.actual.design_steps[0].status,'passed');
 });

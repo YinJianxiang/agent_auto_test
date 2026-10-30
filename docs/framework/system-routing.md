@@ -1,4 +1,22 @@
-﻿# 新旧系统识别与导航约定
+# 通用系统识别与项目配置
+
+框架只提供配置加载、识别、导航和页面身份检查。系统名称、品牌、URL、功能特征、入口及源码仓库/词表由项目配置提供；业务知识库解释业务含义，不替代执行配置。默认仍按黑盒功能流程执行，系统识别只负责进入正确页面。
+
+## 接入其他项目
+
+1. 参考[通用项目目录示例](../examples/system-catalog.example.yaml)创建项目配置，登记自己的`systems`、`navigation`和`runtime`。
+2. 在`test-workbench.yaml`设置`project_config`，或使用`HARNESS_PROJECT_CONFIG`，命令支持时也可传`--project-config`。优先级为显式参数、环境变量、工作区配置；工作区只设置`project_id`时使用其目录下的`system-catalog.yaml`。
+3. 输入目标页面的名称、路由或已观察的页面证据，框架按该项目规则分类并导航。实际地址可由环境配置覆盖。
+
+未选择项目时返回`SYSTEM_CATALOG_NOT_CONFIGURED`，不会默认加载智投。仅导入框架模块或显式传入独立目录进行识别时，不要求预先加载某个业务项目。没有足够页面信息时保留待定位，不猜业务系统。
+
+源码扫描是可选辅助能力。仓库清单和业务词表配置在`intelligence.source_scan.projects`和`business_terms`；源码根目录通过命令`--source-root`、`HARNESS_SOURCE_ROOT`或项目`intelligence.source_root`提供。`MARKET_SOURCE_ROOT`仅为旧配置兼容别名。扫描器识别通用路由/接口语法，不包含某业务的URL前缀白名单。
+
+```powershell
+npm run requirements -- classify --project-config docs/examples/system-catalog.example.yaml --text "Fulfillment Portal /fulfillment/orders"
+```
+
+以下智投系统是本仓库项目的配置实例，不是框架内置系统列表。
 
 ## 目标
 

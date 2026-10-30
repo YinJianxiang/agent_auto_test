@@ -5,6 +5,8 @@ description: 在DeepSeek Harness、Codex或其他能执行本地命令的Agent�
 
 在实际项目根目录执行。若工作区只是外层试用目录，先进入包含package.json、tools和skills的子目录。
 
+准备业务数据时先读[统一造数技能](../test-data/SKILL.md)，从[模块配方索引](../../docs/test-data/README.md)选择对应方法；业务知识维护规则和公式，模块配方引用，执行共用fixture工具。
+
 新任务先运行 `npm run code-assist -- status`。本地仓库已配置时，下面的init增加 `--with-code`，按[本地代码辅助测试](../../docs/runtime/code-assisted-testing.md)在knowledge之后完成code收集与审阅，再确定范围和规则。代码用于页面定位、接口链路、数据依赖及变更影响；源码路径从本地配置读取，报告留在本地任务目录，验收预期仍引用需求。明确要求代码辅助但配置缺失时，报告具体缺口；未要求且无配置可按原流程测试。
 
 ```powershell
@@ -20,11 +22,17 @@ npm run agent -- record --workflow <workflow.json> --stage evidence --file <实�
 
 新工作流v3先完成knowledge检索审阅，再登记scope业务阶段范围，然后进入rules、cases、bound、task、run、diagnosis，最后登记feedback。按[业务阶段覆盖](../../docs/business-coverage.md)明确选择业务类型；批创必须覆盖配置、提交、批次结果、媒体核验。每阶段关联具体步骤，缺资源保留阻塞用例；排除项精确引用用户指导，不自动扩大到依赖链。字段、命令和诊断格式见[操作流程](../../docs/agent-workflow.md)，规则格式见[需求理解](../../docs/requirement-understanding.md)。next和record只检查和指导，不替Agent填写业务语义或授权写入。
 
+knowledge与生成阶段按[知识阅读和覆盖复核](../../docs/generation-review.md)执行：先读项目业务知识索引及适用方法，再检索经验；经验为0不能结束业务知识阅读。生成前划分等价类，选择代表值、边界及必要组合；生成后按版本2记录覆盖、样本选择和复核。框架提示遗漏与重复候选，允许保存草稿；具体业务维度和等价性由Agent理解，不写入框架。
+
 用户纠正操作、补充业务口径或确认测试方法时，按[经验闭环](../../docs/experience-workflow.md)将脱敏原话、消息来源及明确范围写入指导文件，运行experience capture形成候选；Agent审阅类别、触发条件、处理方式和例外后再publish。明确用户业务指导可在原范围内登记user-confirmed，不重复索要确认；操作经验验证后才登记verified。任务开始检索并逐项记录采用/参考/拒绝，采用项关联实际用例；任务结束按Run证据回流，单次PASS不自动发布、扩大范围或替代旧经验。
 
 Agent负责：阅读原型与正文、确认实际缺口、在正确页面观察控件、准备有授权的数据、审阅规则与断言、解释真实执行结果。阶段返回ANALYST_ACTION_REQUIRED时继续做明确的分析工作；只对缺失账号/数据/业务预期等依赖询问用户，不把所有明确规则重新要求确认。
 
-准备测试数据时按[测试数据边界](../../docs/experience-workflow.md#测试数据边界)将实例数据和清理记录保存在本地任务目录，用例通过引用使用；知识库只接收拆分、脱敏并审阅后的可复用规则或方法。
+默认按黑盒流程执行：准备数据、通过用户流程配置规则、触发、核对最终记录中的目标对象。最终记录满足用例预期即验收通过；在等待期限内没有预期记录则报告未达到预期，不把无记录表述为内部零命中。读库映射、队列、内部命中集合和源码SQL仅在用户明确要求专项诊断时检查，不作为默认前置或验收项。
+
+造数统一直接写环境配置的测试数据库，使用默认`fixture_policy.readiness_mode: direct-database`，只回读写入库确认保存。准备流程不增加ADB写入、同步等待、读取配置解析或执行器映射检查。失败后也不自行扩大成ADB验证流程；只有用户明确要求专项诊断时再处理。规则仍通过页面保存，最终任务和动作记录必须由业务触发产生。
+
+准备数据按[接近业务实际的造数流程](../../docs/runtime/business-like-test-data.md)核验有效隔离账号、同类型母本、必要关联、业务ID及隔离范围。业务数据资源声明`kind: business-test-data`；规则等被测对象通过正常用户流程创建。实例和清理记录按[测试数据边界](../../docs/experience-workflow.md#测试数据边界)留在本地。
 
 新正式用例采用test_design.version=2，先按[专项测试设计与资源依赖](../../docs/business-test-design.md)选择看板、流程、批创或混合方法，逐项关联验证步骤或说明不适用。按依赖顺序准备资源并核对关联，保存本地核验来源、环境、有效期及清理要求；资源未就绪时保留草稿，停止依赖操作。方法检查项只提示覆盖方向，业务预期仍来自审阅后的规则。
 

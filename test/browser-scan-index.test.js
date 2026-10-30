@@ -31,6 +31,7 @@ test('browser scan index builds page, navigation, api and architecture artifacts
   assert.equal(result.manifest.statistics.pages, 1);
   assert.equal(result.manifest.statistics.api_mappings, 1);
   assert.ok(fs.existsSync(path.join(result.current_root, 'pages.json')));
-  assert.match(fs.readFileSync(path.join(result.current_root, 'architecture.md'), 'utf8'), /智投系统浏览器运行时架构/);
+  assert.match(fs.readFileSync(path.join(result.current_root, 'architecture.md'), 'utf8'), /系统浏览器运行时架构/);
+  assert.doesNotMatch(fs.readFileSync(path.join(result.current_root, 'architecture.md'), 'utf8'), /智投/);
   assert.match(fs.readFileSync(path.join(result.current_root, 'architecture.md'), 'utf8'), /计划列表/);
 });

@@ -1,8 +1,12 @@
 # 项目能力入口
 
+准备业务测试数据时先读 `skills/test-data/SKILL.md`，从 `docs/test-data/README.md` 按模块选择配方，再引用业务知识；执行共用现有fixture工具，实际账号、参数与证据留在本地任务目录。
+
+业务造数默认直接写环境配置的测试数据库，只回读写入库；不增加ADB写入、同步等待或读取端校验。按最终记录验收，内部专项诊断需用户明确要求。规则仍走用户操作，任务及动作记录由业务触发产生。
+
 测试任务先运行`npm run code-assist -- status`。本地源码已配置时init加`--with-code`，按`docs/runtime/code-assisted-testing.md`完成代码证据审阅；仓库路径与源码证据仅保存在本地`.test-workbench/`，知识库保留通用方法。
 
-准备测试数据按`docs/experience-workflow.md`的测试数据边界执行，实例数据留在本地任务目录。新正式用例按`docs/business-test-design.md`选择专项方法、登记资源依赖和本地核验；缺失或过期前置阻断执行。
+测试默认按黑盒流程：准备数据、用户流程配置规则、触发、核对最终记录中的目标对象。读库映射、队列和内部命中集合属于失败后可选诊断。造数按`docs/runtime/business-like-test-data.md`保留有效隔离账号、母本、业务ID和关联检查；实例按`docs/experience-workflow.md`保留在本地。正式用例按`docs/business-test-design.md`登记必要资源。
 
 收到用户纠正、明确业务口径或可复用测试指导时，按`docs/experience-workflow.md`将脱敏原话及适用范围捕获为候选。新工作流在规则设计前登记knowledge检索审阅，诊断后登记feedback；采用的经验需关联实际用例。
 
@@ -12,4 +16,4 @@
 
 运行 `npm run doctor` 检查安装条件；`npm run requirements:smoke` 用本地模拟 MCP 验证完整文档读取链路，不访问真实文档。真实访问需在本包 `.env` 配置目标环境凭证。安装和使用入口见 README.md。
 
-需要从需求生成正式业务用例时，按`docs/requirement-understanding.md`建立来源可追溯的规则清单，使用rules-init/rules-check和cases bind。关键词候选、未确认推断或扩展范围不能直接绑定为正式验收；明确规则由Agent审阅，无需重复询问用户。
+从需求生成用例时，先按`docs/generation-review.md`读取项目业务知识、划分等价类并选择边界与必要组合，使用版本2记录样本选择及复核；经验无匹配不代表业务知识已读。正式用例按`docs/requirement-understanding.md`建立来源可追溯的规则清单，使用rules-init/rules-check和cases bind。关键词候选、未确认推断或扩展范围不能直接绑定为正式验收；明确规则由Agent审阅，无需重复询问用户。

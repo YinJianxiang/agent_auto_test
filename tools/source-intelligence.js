@@ -5,22 +5,12 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { ROOT, ensureDir, writeDocument, sha256File } = require('./common');
 
-const DEFAULT_PROJECTS = [
-  { id: 'intelligent', kind: 'frontend', path: 'intelligent' },
-  { id: 'market-admin', kind: 'backend', path: 'market-admin/market-admin' },
-  { id: 'market-api', kind: 'backend', path: 'market-api' },
-  { id: 'market-job', kind: 'job', path: 'market-job/market-job' },
-  { id: 'market-opt', kind: 'backend', path: 'market-opt/market-opt' },
-];
+const { loadSystemCatalog } = require('./project-config');
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'target', 'dist', 'build', 'coverage', '.idea', '.vscode', '.cache']);
 const TEXT_EXTENSIONS = new Set(['.java', '.xml', '.ts', '.tsx', '.js', '.jsx', '.vue', '.html', '.yml', '.yaml', '.sql', '.md', '.json', '.properties']);
 const MAX_EVIDENCE_PER_KIND = 400;
 const SECRET_RE = /(password|passwd|token|secret|cookie|authorization|private.?key|access.?key|jdbc|datasource|connection.?string)/i;
-const BUSINESS_TERMS = [
-  'bytedance', 'newdz', '投放', '选剧', '测剧', '追剧', '素材', '广告', '账户分类', '自动投放',
-  'processmanage', 'IAA-cbo', 'IAP-cbo', 'ROI', 'dym', '报表', '任务', '下载', '结算', '重复',
-];
 
 function parseArgs(argv) {
   const out = { _: [] };
@@ -83,7 +73,7 @@ function extractFrontend(project, file, text, result) {
       line.match(/router\.(?:push|replace|addRoute)\s*\(\s*['"`]([^'"`]+)['"`]/i),
     ].filter(Boolean);
     for (const match of routeMatches) addLimited(result, 'routes', evidence(project, file, lineNumber, line, { value: match[1] }));
-    const apiMatches = line.match(/(?:axios|request|fetch|http)\s*\.?\s*(?:get|post|put|delete|patch)?\s*\(?\s*['"`]([^'"`]*\/(?:api|ajax|admin|market|material|advert|report|process|newdz)[^'"`]*)['"`]/i);
+    const apiMatches = line.match(/(?:axios|request|fetch|http)\s*\.?\s*(?:get|post|put|delete|patch)?\s*\(?\s*['"`]([^'"`]*\/[^'"`]*)['"`]/i);
     if (apiMatches) addLimited(result, 'api_calls', evidence(project, file, lineNumber, line, { value: apiMatches[1] }));
     const component = line.match(/(?:import\s+[^;]+from\s+|component\s*:\s*|components\s*:\s*).*?([A-Za-z][A-Za-z0-9_-]+\.vue)/i);
     if (component) addLimited(result, 'components', evidence(project, file, lineNumber, line, { value: component[1] }));
@@ -91,7 +81,7 @@ function extractFrontend(project, file, text, result) {
     if (selector) addLimited(result, 'ui_contracts', evidence(project, file, lineNumber, line, { value: selector[1] }));
     const permission = line.match(/(?:permission|权限|role|角色|authority|authorize|can[A-Z]|has[A-Z])[^\n]{0,160}/i);
     if (permission) addLimited(result, 'permissions', evidence(project, file, lineNumber, line));
-    for (const term of BUSINESS_TERMS) if (line.toLowerCase().includes(term.toLowerCase())) {
+    for (const term of project.businessTerms || []) if (line.toLowerCase().includes(term.toLowerCase())) {
       addLimited(result, 'business_terms', evidence(project, file, lineNumber, line, { term }));
     }
   }
@@ -121,7 +111,7 @@ function extractJava(project, file, text, result) {
     if (table) addLimited(result, 'table_references', evidence(project, file, lineNumber, line, { table: table[1] }));
     const permission = line.match(/(?:permission|权限|role|角色|authority|authorize|security|preAuthorize|RequiresPermissions)[^\n]{0,180}/i);
     if (permission) addLimited(result, 'permissions', evidence(project, file, lineNumber, line));
-    for (const term of BUSINESS_TERMS) if (line.toLowerCase().includes(term.toLowerCase())) {
+    for (const term of project.businessTerms || []) if (line.toLowerCase().includes(term.toLowerCase())) {
       addLimited(result, 'business_terms', evidence(project, file, lineNumber, line, { term }));
     }
   }
@@ -165,9 +155,15 @@ function projectSummary(project) {
 }
 
 function scan(options = {}) {
-  const sourceRoot = path.resolve(options.sourceRoot || process.env.MARKET_SOURCE_ROOT || 'D:/Project/market');
-  const definitions = options.projects || DEFAULT_PROJECTS;
-  const projects = definitions.map((item) => ({ ...item, root: path.resolve(sourceRoot, item.path) }));
+  const intelligence = options.projects ? {} : loadSystemCatalog(options.projectConfig).intelligence || {};
+  const scanConfig = intelligence.source_scan || {};
+  const root = options.sourceRoot || process.env.HARNESS_SOURCE_ROOT || process.env.MARKET_SOURCE_ROOT || intelligence.source_root;
+  if (!root) throw Error('SOURCE_ROOT_REQUIRED');
+  const sourceRoot = path.resolve(root), definitions = options.projects || scanConfig.projects;
+  if (!Array.isArray(definitions) || !definitions.length) throw Error('SOURCE_PROJECTS_REQUIRED');
+  const businessTerms = options.businessTerms || scanConfig.business_terms || [];
+  if (!Array.isArray(businessTerms) || businessTerms.some(t => typeof t !== 'string' || !t.trim())) throw Error('SOURCE_TERMS_INVALID');
+  const projects = definitions.map((item) => ({ ...item, businessTerms, root: path.resolve(sourceRoot, item.path) }));
   const result = {
     schema_version: 1,
     generated_at: new Date().toISOString(),
@@ -184,11 +180,11 @@ function scan(options = {}) {
 function main() {
   const cli = parseArgs(process.argv.slice(2));
   if (cli._[0] !== 'scan') {
-    console.error('Usage: node tools/source-intelligence.js scan --source-root <dir> --output <yaml>');
+    console.error('Usage: node tools/source-intelligence.js scan --project-config <catalog> --source-root <dir> --output <yaml>');
     process.exitCode = 1;
     return;
   }
-  const result = scan({ sourceRoot: cli['source-root'], output: cli.output });
+  const result = scan({ projectConfig: cli['project-config'], sourceRoot: cli['source-root'], output: cli.output });
   console.log(JSON.stringify({
     source_root: result.source_root,
     projects: result.projects.map((item) => ({ id: item.id, kind: item.kind, files: item.file_count, routes: item.assets.routes.length, api_calls: item.assets.api_calls.length, api_endpoints: item.assets.api_endpoints.length, sql_statements: item.assets.sql_statements.length })),
@@ -198,4 +194,5 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { scan, walk, safeSnippet, DEFAULT_PROJECTS };
+module.exports = { scan, walk, safeSnippet };
+Object.defineProperty(module.exports, 'DEFAULT_PROJECTS', { enumerable: true, get: () => loadSystemCatalog().intelligence?.source_scan?.projects || [] });

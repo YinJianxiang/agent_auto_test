@@ -178,9 +178,9 @@ function preflightIssues(result) {
 function nextStep(file, ignoreLock = false) {
   file = own(file);
   const s = load(file), dir = path.dirname(file);
-  let businessCoverage = null;
+  let businessCoverage = null, generationReview = null;
   const reply = (status, stage, instruction, commands = [], extra = {}) => ({ operation: 'agent_workflow_next', status, stage,
-    instruction, commands, workflow: file, business_coverage: businessCoverage,
+    instruction, commands, workflow: file, business_coverage: businessCoverage, generation_review: generationReview,
     code_assistance: s.code_assistance?.enabled ? {enabled:true,evidence:s.artifacts.code||null,note:'代码仅辅助定位、影响分析和用例设计；预期以需求为准，部署与实际页面另行核验。'} : {enabled:false},
     business_coverage_gate: s.workflow_version >= 3 ? 'required' : 'legacy-not-enforced', requires_agent: status !== 'COMPLETE', ...extra });
   if (!ignoreLock && fs.existsSync(file + '.lock')) return reply('BUSY_OR_INTERRUPTED', 'reconcile', '工作流正在处理或异常退出留下锁；检查进程和Run现场，不重复发起执行。');
@@ -193,8 +193,8 @@ function nextStep(file, ignoreLock = false) {
     const evidence = artifact(s, 'evidence');
     if (!evidence.requirement_documents?.some(d => d.content)) return reply('BLOCKED', 'fetch', '未取得正文。按error_detail检查本项目配置、文档权限或连接，不能按需求已读处理。');
     if (s.workflow_version >= 2 && !s.artifacts.knowledge) return reply('ANALYST_ACTION_REQUIRED','knowledge',
-      '先确定本次系统、业务线、页面和角色范围，检索经验；逐项阅读来源并登记adopt/reference/reject及理由。没有匹配项也需登记检索范围与缺口；用户纠正先capture成候选，不自动提升为通用规则。',
-      [cmd('experience-cli.js','retrieve','--query',s.goal,'--scope',f('scope.json'),'--evidence',s.artifacts.evidence.file,'--output',f('knowledge.json'))],{knowledge_output:f('knowledge.json'),scope_output:f('scope.json')});
+      '先按docs/generation-review.md读取业务知识索引及适用主题/测试方法，记录来源、采用范围及未读缺口；再确定系统、业务线、页面和角色范围，检索经验并逐项登记adopt/reference/reject。经验为0只表示经验无匹配，不代表业务知识已阅读。用户纠正先capture成候选。',
+      [cmd('experience-cli.js','retrieve','--query',s.goal,'--scope',f('scope.json'),'--evidence',s.artifacts.evidence.file,'--output',f('knowledge.json'))],{knowledge_output:f('knowledge.json'),scope_output:f('scope.json'),business_knowledge_review:{instruction_document:'docs/generation-review.md',output_field:'business_knowledge_review',status:'agent-reading-required'}});
     if (s.workflow_version >= 2) require('./experience').validateReview(artifact(s,'knowledge'));
     if (s.code_assistance?.enabled && !s.artifacts.code) return reply('ANALYST_ACTION_REQUIRED','code',
       '按本地代码配置收集本次系统的路由、接口、数据依赖及变更候选；Agent实际阅读相关代码并逐项审阅。源码不替代需求预期，部署版本仍需运行环境证据。代码路径和报告只保存在本地任务目录。',
@@ -217,8 +217,9 @@ function nextStep(file, ignoreLock = false) {
     const catalog = artifact(s, 'rules'), { report } = inspectUnderstanding(catalog, { catalogFile: s.artifacts.rules.file });
     const eligibleRules = report.rules.filter(r => r.status === 'confirmed').map(r => r.id);
     if (!eligibleRules.length) return reply('NEEDS_RULE_REVIEW', 'understand', '当前没有可正式验收的规则。按规则缺口补充审阅或提出具体业务问题；全部执行不代表业务确认。', [cmd('requirement-cli.js', 'rules-check', '--file', s.artifacts.rules.file)], { rule_issues: report.rules, questions: (catalog.open_questions || []).filter(q => q.status !== 'resolved').map(q => ({ id: q.id, question: q.question, rule_ids: q.rule_ids })) });
-    if (!s.artifacts.cases) return reply('ANALYST_ACTION_REQUIRED', 'generate', '按规则目录准备生成输入，再运行生成器。保留待确认方向，绑定时只选已审阅规则。', [cmd('case-generator.js', 'generate', '--input', f('generation.json'), '--output', f('cases.json'))], { eligible_rule_ids: eligibleRules, generation_metadata: { rule_catalog: s.artifacts.rules.file, generate_from_rule_catalog: true } });
+    if (!s.artifacts.cases) return reply('ANALYST_ACTION_REQUIRED', 'generate', '按docs/generation-review.md先划分等价类并选代表值，再补边界、实现分支及必要组合；共用逻辑复用样本，一次流程可核对多个对象。对照原始需求与知识复核，在metadata.generation_review版本2中登记清单和test_selection，说明重复用例的新增价值。框架提示遗漏与重复候选，允许保存草稿；待确认项保留无动作方向。', [cmd('case-generator.js', 'generate', '--input', f('generation.json'), '--output', f('cases.json'))], { eligible_rule_ids: eligibleRules, generation_metadata: { rule_catalog: s.artifacts.rules.file, generate_from_rule_catalog: true }, generation_review_document:'docs/generation-review.md' });
     const cases = artifact(s, 'cases');
+    generationReview = require('./generation-review').auditGenerationReview(cases, cases.cases, { baseDir: path.dirname(s.artifacts.cases.file) });
     const reviewedCases=cases.cases.filter(c=>c.metadata.design_status==='reviewed');
     const designed=reviewedCases.filter(c=>!c.metadata.test_design_required || !require('./test-design').designIssues(c).length);
     if (!s.artifacts.bound && reviewedCases.length && !designed.length) return reply('ANALYST_ACTION_REQUIRED','design',

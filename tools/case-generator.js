@@ -93,6 +93,12 @@ function knowledgeContext(knowledge) {
 
 function generateCaseSource(inputFile, outputFile, options = {}) {
   const source = readDocument(inputFile);
+  // Freeze local review references relative to the input, since outputs may be
+  // saved in a different directory and later re-audited by the workflow.
+  const review = source.metadata?.generation_review;
+  if (Array.isArray(review?.items)) review.items = review.items.map(item => item && typeof item === 'object'
+    ? { ...item, ...(Array.isArray(item.source_refs) ? { source_refs: item.source_refs.map(ref => ref && typeof ref.file === 'string'
+      && !/^[a-z]+:\/\//i.test(ref.file) ? { ...ref, file: path.resolve(path.dirname(inputFile), ref.file) } : ref) } : {}) } : item);
   const profileRef = source.metadata?.test_design_profile;
   if (profileRef) {
     if (source.metadata?.scenario_matrix || source.metadata?.rule_scenarios) throw Error('TEST_DESIGN_PROFILE_CONFLICT');
@@ -248,6 +254,7 @@ function generateCaseSource(inputFile, outputFile, options = {}) {
       deep_knowledge: deepKnowledge,
       business_plan: businessPlan ? { ...businessPlan, cases: undefined } : null,
       requirement_rule_coverage: require('./case-plan-coverage').auditCasePlan(source, cases),
+      generation_review_audit: require('./generation-review').auditGenerationReview(source, cases, { baseDir: path.dirname(inputFile) }),
       generated_by: 'tools/case-generator.js',
       requirement_contract: requirementContract,
       quality_review: assessCaseQuality({ cases }),
@@ -262,7 +269,7 @@ function generateCaseSource(inputFile, outputFile, options = {}) {
   writeDocument(outputFile, output);
   const tableFile=outputFile+'.table.md';
   atomicWrite(tableFile,require('./case-table').renderTable(output,outputFile,'sha256:'+sha256File(outputFile)));
-  return { outputFile, tableFile, caseCount: cases.length, classification, coverage, atomicPlan, knowledgePlan, businessPlan, mode, ruleTrace:output.metadata.rule_trace };
+  return { outputFile, tableFile, caseCount: cases.length, classification, coverage, atomicPlan, knowledgePlan, businessPlan, mode, ruleTrace:output.metadata.rule_trace, generationReview:output.metadata.generation_review_audit };
 }
 
 function main() {
@@ -279,6 +286,7 @@ function main() {
     mode: result.mode,
     case_count: result.caseCount,
     rule_trace: result.ruleTrace,
+    generation_review: result.generationReview,
     target_system: result.classification.target_system,
     coverage: result.coverage.summary,
     atomic_plan: result.atomicPlan.summary,

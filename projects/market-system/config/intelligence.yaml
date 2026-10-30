@@ -1,4 +1,12 @@
 intelligence:
+  source_scan:
+    projects:
+      - { id: intelligent, kind: frontend, path: intelligent }
+      - { id: market-admin, kind: backend, path: market-admin/market-admin }
+      - { id: market-api, kind: backend, path: market-api }
+      - { id: market-job, kind: job, path: market-job/market-job }
+      - { id: market-opt, kind: backend, path: market-opt/market-opt }
+    business_terms: [bytedance, newdz, 投放, 选剧, 测剧, 追剧, 素材, 广告, 账户分类, 自动投放, processmanage, IAA-cbo, IAP-cbo, ROI, dym, 报表, 任务, 下载, 结算, 重复]
   generation_mode: business-knowledge-plan
   source_catalog: projects/market-system/snapshots/source-catalog.yaml
   browser_evidence: projects/market-system/snapshots/browser-evidence.json

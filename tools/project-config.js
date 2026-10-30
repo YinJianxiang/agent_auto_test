@@ -5,14 +5,13 @@ const path = require('node:path');
 const { ROOT, readDocument } = require('./common');
 const { loadProjectCatalog } = require('./project-assets');
 
-function defaultCatalogRef() {
-  const workbench = path.join(ROOT, 'test-workbench.yaml');
+function defaultCatalogRef(workbench = path.join(ROOT, 'test-workbench.yaml')) {
   if (fs.existsSync(workbench)) {
     const config = readDocument(workbench);
     if (config.project_config) return config.project_config;
     if (config.project_id) return path.join('projects', config.project_id, 'system-catalog.yaml');
   }
-  return 'projects/market-system/system-catalog.yaml';
+  throw new Error('SYSTEM_CATALOG_NOT_CONFIGURED: set project_config, project_id or HARNESS_PROJECT_CONFIG');
 }
 
 function resolveCatalogRef(ref) {
