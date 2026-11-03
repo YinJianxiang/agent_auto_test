@@ -10,11 +10,11 @@ description: 在DeepSeek Harness、Codex或其他能执行本地命令的Agent�
 新任务先运行 `npm run code-assist -- status`。本地仓库已配置时，下面的init增加 `--with-code`，按[本地代码辅助测试](../../docs/runtime/code-assisted-testing.md)在knowledge之后完成code收集与审阅，再确定范围和规则。代码用于页面定位、接口链路、数据依赖及变更影响；源码路径从本地配置读取，报告留在本地任务目录，验收预期仍引用需求。明确要求代码辅助但配置缺失时，报告具体缺口；未要求且无配置可按原流程测试。
 
 ```powershell
-npm run agent -- init --workflow .test-workbench/agent-session/workflow.json --url "<需求链接>" --goal "<本次授权测试范围>"
-npm run agent -- next --workflow .test-workbench/agent-session/workflow.json
+npm run agent -- init --url "<需求链接>" --title "<需求短名>" --goal "<本次授权测试范围>"
+npm run agent -- next --workflow <init返回的workflow路径>
 ```
 
-读取结构化返回的status、stage、instruction、commands；argv是参数数组，不拼接为可执行shell文本。按当前阶段完成动作后登记真实产物，再调用next：
+业务产物统一保存在 `output/`；命名、历史迁移及每条用例执行留痕见[产物目录](../../docs/runtime/output-layout.md)。读取结构化返回的status、stage、instruction、commands；argv是参数数组，不拼接为可执行shell文本。按当前阶段完成动作后登记真实产物，再调用next：
 
 ```powershell
 npm run agent -- record --workflow <workflow.json> --stage evidence --file <实际文档证据.json>

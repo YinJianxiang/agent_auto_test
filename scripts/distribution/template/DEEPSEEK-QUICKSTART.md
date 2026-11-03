@@ -33,6 +33,6 @@
 
 演示通过后，再配置自己的系统地址、账号、页面定位器和预期数据。可用 CLI：cases、tasks、runs、execute、requirements、generate-cases、allure-report。不要将 dry-run 当作真实测试通过，也不要将执行 PASS 当作完整需求覆盖。
 
-读取钉钉或 TAPD 需求时，阅读 `skills/requirement-document/SKILL.md`，运行 `npm run requirements -- fetch --url "<链接>" --output .test-workbench/requirements/document.json`。钉钉读取已随包提供；缺少 `DINGTALK_MCP_URL` 时报告配置缺失。可先运行 `npm run requirements:smoke` 验证本包链路，无需另一个项目。
+读取钉钉或 TAPD 需求时，阅读 `skills/requirement-document/SKILL.md`，运行 `npm run requirements -- fetch --url "<链接>" --output .test-workbench/requirements/document.json`。钉钉适配已随包提供；需要安装并登录 DWS。可先运行 `npm run requirements:smoke` 验证离线链路，无需另一个项目。报告投递见 `docs/runtime/dingtalk-cli.md`。
 
 读取后检查 `review_items`、`assets` 和 `analysis_readiness`，实际查看已下载原型图、审阅表格和附件，再提取规则。READY_FOR_CODEX仅代表正文取得，不能将未读图片或待确认范围计入完整验收。

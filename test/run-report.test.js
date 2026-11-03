@@ -58,6 +58,9 @@ test('standard CLI writes a readable failure report with exact mismatch and scre
   try { await promisify(execFile)(process.execPath,[path.join(ROOT,'tools/playwright-cli.js'),'--run',run.file],{windowsHide:true});assert.fail('negative control must fail'); }
   catch(error){assert.equal(error.code,1);result=JSON.parse(error.stdout);}
   const report=fs.readFileSync(result.report_file,'utf8');
+  const current=readDocument(path.join(path.dirname(result.report_file),'current-report.json'));
+  assert.equal(readDocument(current.state_file).counts.FAIL,1);
+  assert.match(report,/需求当前总报告/);
   assert.match(report,/本次结果：失败/);
   assert.match(report,/Amount \| 2 \| 1 \| 失败/);
   assert.match(report,/失败位置：第 4 步/);

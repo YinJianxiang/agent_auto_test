@@ -1,5 +1,9 @@
 # Agent Auto Test — Windows 试用包
 
+需求匹配、先冒烟再全量、失败后本人钉钉卡片确认：`npm run acceptance -- help`，见 `docs/runtime/acceptance-workflow.md`。该入口的TAPD适配另需Python 3（仅标准库），卡片需要已安装并登录的DWS CLI。
+
+业务测试产物使用 `output/index.html` 统一入口；目录命名及历史迁移见 `docs/runtime/output-layout.md`。
+
 独立部署的测试引擎，通过 CLI 接入 DeepSeek Harness 或其他能够执行本地命令的 Agent。
 
 Agent测试入口为`skills/agent-workflow/SKILL.md`及`npm run agent -- help`。用`init/next/record`读取阶段状态和登记实际产物，用`preflight/execute`委托原有执行器；详细流程见`docs/agent-workflow.md`。`agent:smoke`和`agent:failure-smoke`只验证本地CLI与浏览器链路，不代表DeepSeek客户端的自主决策已验收。
@@ -24,7 +28,7 @@ Agent测试入口为`skills/agent-workflow/SKILL.md`及`npm run agent -- help`�
 
 ## 读取 TAPD 和钉钉需求文档
 
-在本包 `.env` 配置 `TAPD_ACCESS_TOKEN`（或 TAPD API 用户和密码）；钉钉配置 `DINGTALK_MCP_URL`。后者为已获授权的钉钉文档 MCP 地址，可能带密钥，请勿分享。
+在本包 `.env` 配置 `TAPD_ACCESS_TOKEN`（或 TAPD API 用户和密码）；钉钉需要安装 DWS 并登录，可配置 `DINGTALK_CLI_PROFILE` 固定组织账号。测试报告投递的收件人通过 `.env` 配置，见 [钉钉 CLI 接入](docs/runtime/dingtalk-cli.md)。
 
 ```powershell
 npm run requirements -- fetch --url "https://alidocs.dingtalk.com/i/nodes/<nodeId>" --output .test-workbench/requirements/document.json
@@ -34,7 +38,7 @@ npm run requirements:smoke
 
 TAPD 正文中的钉钉文档链接会自动读取并分别保留来源。成功返回 `READY_FOR_CODEX`（退出码0），正文截断或关联文档读取失败返回 `PARTIAL`（1），无可用正文为 `FAILED`、不支持的链接为 `UNSUPPORTED`（2）。图片仅保留链接，需另外查看，不以正文成功代替图文完整验收。
 
-读取代码、CLI、MCP 客户端和技能说明均在本包内；无需其他项目、Python、Cursor 或另起本地 Bridge。`requirements:smoke` 只访问临时本地模拟 MCP；实际钉钉访问仍需网络、MCP 地址有效和文档权限。可选兼容已有 `DINGTALK_DOC_BRIDGE_URL`，独立部署推荐直接 MCP。
+需求读取器和技能说明均在本包内；钉钉调用已安装的 DWS CLI。`requirements:smoke` 仅运行离线 CLI 夹具；实际访问需网络、DWS 登录及文档权限。旧 MCP/Bridge 配置不再使用。
 
 Agent 入口为 `AGENTS.md` 和 `skills/requirement-document/SKILL.md`，即使客户端不自动加载 Skill，也可按 README 直接运行 CLI。
 
@@ -67,7 +71,7 @@ npm run execute -- --run <run.yaml>
 
 ## 版本与限制
 
-本包不包含 Node.js、Chromium、模型客户端、模型账号或 MCP 服务，首次安装需要网络。首版验证 Windows 单用户 CLI 和本地演示；真实项目、企业代理及 DeepSeek 内工具授权需要现场验证。
+本包不包含 Node.js、Chromium、模型客户端、模型账号或 DWS CLI，首次安装需要网络。首版验证 Windows 单用户 CLI 和本地演示；真实项目、企业代理及 DeepSeek 内工具授权需要现场验证。
 
 升级请解压到新目录，迁移自己的配置并保留原运行证据。release-manifest.json 提供打包文件校验值。
 

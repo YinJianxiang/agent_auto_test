@@ -5,6 +5,10 @@
 .auth/
 output/
 .artifacts/
+target/
+cases/bound/
+projects/market-system/snapshots/
+projects/market-system/browser-scan/legacy/
 
 # Dependencies
 node_modules/

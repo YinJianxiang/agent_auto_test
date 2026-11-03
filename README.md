@@ -1,5 +1,9 @@
 # Agent Auto Test
 
+新增[需求匹配、冒烟、全量与本人卡片确认流程](docs/runtime/acceptance-workflow.md)：`npm run acceptance -- help`。冒烟未全过即暂停，确认提单或拒绝后都结束本轮，不自动重测。
+
+测试产物统一入口为本地 `output/index.html`：按需求查看用例、当前报告、历次执行及每条用例的尝试过程。目录命名、历史迁移和命令见[产物目录说明](docs/runtime/output-layout.md)。
+
 目录职责与新增文件放置规则见[仓库目录约定](docs/repository-layout.md)。
 
 这是一个以 Playwright 为执行后端的任务级自动化测试框架。
@@ -110,7 +114,7 @@ npm run --silent execute -- --run .test-workbench/runs/<RUN-ID>/run.yaml --notif
 
 这会在 Playwright Run 完成后发送用例级 PASS/FAIL/ERROR 汇总。未传 `--notify-feishu` 时不会产生外部调用。
 
-> TAPD 和飞书主链路分别使用 TAPD OpenAPI、飞书官方 HTTP API。`npm run requirements -- fetch --url "<TAPD或钉钉链接>" --output .test-workbench/requirements/document.json` 使用本项目内置读取器；TAPD 正文关联的钉钉链接会自动展开。钉钉配置 `DINGTALK_MCP_URL` 后直接通过 MCP 读取，无需其他项目或本地 Bridge。`analyze --tapd-url` 仍是原有 TAPD 分析入口，不自动展开外链；需要关联正文时先用 `fetch`。读取技能随发布包提供于 `skills/requirement-document/SKILL.md`，图片链接需另行查看。
+> TAPD 和飞书主链路分别使用 TAPD OpenAPI、飞书官方 HTTP API。`npm run requirements -- fetch --url "<TAPD或钉钉链接>" --output .test-workbench/requirements/document.json` 使用本项目内置读取器；TAPD 正文关联的钉钉链接会自动展开。钉钉通过已安装并登录的 DWS CLI 读取，可用 `DINGTALK_CLI_PROFILE` 固定组织与账号，无需 MCP 地址。报告投递配置见 [钉钉 CLI 接入](docs/runtime/dingtalk-cli.md)。`analyze --tapd-url` 仍是原有 TAPD 分析入口，不自动展开外链；需要关联正文时先用 `fetch`。读取技能随发布包提供于 `skills/requirement-document/SKILL.md`，图片链接需另行查看。
 
 `fetch --output` 会下载图片及支持的附件，生成来源文档、行号、哈希和待审阅清单。正文是否完整与 `analysis_readiness` 分开记录；下载图片不等于已完成视觉理解。关联文档递归去重并检查数量/深度上限，服务截断和分页标记会保留为证据缺口。可使用 `--previous <旧快照.json>` 比较需求正文变化。详细处理步骤见项目内读取技能。
 

@@ -14,8 +14,10 @@ const slash = value => value.replaceAll('\\', '/');
 const nonblank = s => typeof s === 'string' && Boolean(s.trim());
 const strings = a => Array.isArray(a) && a.every(nonblank);
 
-function localFile(file) {
-  const resolved = path.resolve(ROOT, file), base = path.join(ROOT, '.test-workbench');
+function localFile(file, configuration=false) {
+  const resolved = require('./output-store').resolve(path.resolve(ROOT, file));
+  const output=path.relative(path.join(ROOT,'output'),resolved);
+  const base = path.join(ROOT, !configuration && output && !output.startsWith('..') && !path.isAbsolute(output)?'output':'.test-workbench');
   const rel = path.relative(base, resolved);
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) throw Error('CODE_LOCAL_TASK_PATH_REQUIRED');
   // Reject symlink/junction escapes, including non-existing output leaf paths.
@@ -30,7 +32,7 @@ function localFile(file) {
 }
 
 function loadConfig(ref, { optional = false } = {}) {
-  const file = localFile(ref || process.env.CODE_ASSIST_CONFIG || DEFAULT_CONFIG);
+  const file = localFile(ref || process.env.CODE_ASSIST_CONFIG || DEFAULT_CONFIG,true);
   if (!fs.existsSync(file)) {
     if (optional) return null;
     throw Error('LOCAL_CODE_CONFIG_NOT_FOUND');

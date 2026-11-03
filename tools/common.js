@@ -4,7 +4,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const YAML = require('yaml');
-const { atomicWrite } = require('./atomic-write');
+const { atomicWrite: writeAtomically } = require('./atomic-write');
+function atomicWrite(file, body) {
+  return writeAtomically(require('./output-store').resolve(file), body);
+}
 
 const ROOT = path.resolve(__dirname, '..');
 const RUNTIME_ROOT = path.join(ROOT, '.test-workbench');
@@ -20,6 +23,7 @@ function nowIso() {
 }
 
 function readText(file) {
+  file = require('./output-store').resolve(file);
   return fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
 }
 
@@ -32,6 +36,7 @@ function readDocument(file) {
 }
 
 function writeDocument(file, value) {
+  file = require('./output-store').resolve(file);
   ensureDir(path.dirname(file));
   const ext = path.extname(file).toLowerCase();
   const body = ext === '.json'
@@ -49,6 +54,7 @@ function sha256Text(text) {
 }
 
 function sha256File(file) {
+  file = require('./output-store').resolve(file);
   return sha256Bytes(fs.readFileSync(file));
 }
 
@@ -69,12 +75,12 @@ function hashDefinition(value) {
 
 function resolveProjectPath(ref, baseDir = ROOT) {
   if (!ref || typeof ref !== 'string') throw new Error('PATH_REQUIRED');
-  const absolute = path.resolve(baseDir, ref);
+  const absolute = path.resolve(path.isAbsolute(ref)?baseDir:require('./output-store').originalDirectory(baseDir), ref);
   const relative = path.relative(ROOT, absolute);
   if (relative.startsWith('..') || path.isAbsolute(relative)) {
     throw new Error(`PATH_OUTSIDE_PROJECT: ${ref}`);
   }
-  return absolute;
+  return require('./output-store').resolve(absolute);
 }
 
 function id(prefix) {

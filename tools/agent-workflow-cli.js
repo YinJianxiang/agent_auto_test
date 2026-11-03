@@ -10,10 +10,14 @@ for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) {
 (async () => {
   if (!command || ['help', '--help'].includes(command)) {
     console.log(JSON.stringify({ commands: ['init', 'next', 'record', 'preflight', 'execute'],
-      entry: 'npm run agent -- init --workflow .test-workbench/agent-session/workflow.json --url <requirement-url>',
+      entry: 'npm run agent -- init --url <requirement-url> --title <需求短名>',
       code_assistance: '本地代码配置就绪时 init 加 --with-code；配置路径可用 --code-config 指定，只允许 .test-workbench 内本地文件。',
       skill: 'skills/agent-workflow/SKILL.md', runbook: 'docs/agent-workflow.md',
       note: '新工作流v2强制经验检索审阅及执行后回流；Agent负责指导提取、语义、定位器和诊断，本入口不自带模型客户端。' }, null, 2)); return;
+  }
+  if (!options.workflow && command === 'init') {
+    const item=require('./output-store').requirement({url:options.url,title:options.title || options.goal});
+    options.workflow=require('node:path').join(require('./output-store').allocate(require('node:path').join(item.dir,'02-analysis','workflows')),'workflow.json');
   }
   if (!options.workflow) throw Error('WORKFLOW_ARGUMENT_REQUIRED');
   let result;

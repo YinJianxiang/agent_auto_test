@@ -19,7 +19,7 @@ function generationReview(file) {
    stale:previous.stale,note:'新生成用例必须重新审核映射，不能继承历史Run的通过结论。'};
 }
 function evaluate(manifest) {
-  const stale = (manifest.revisions || []).filter(ref=>!fs.existsSync(ref.file)||sha256File(ref.file)!==ref.sha256).map(ref=>ref.file);
+  const stale = (manifest.revisions || []).filter(ref=>!fs.existsSync(require('./output-store').resolve(ref.file))||sha256File(ref.file)!==ref.sha256).map(ref=>ref.file);
   const pinned = new Set((manifest.revisions || []).map(ref=>ref.file));
   if (!pinned.has(manifest.baseline)) throw new Error('BASELINE_REVISION_REQUIRED');
   if (stale.length) return {status:'needs-review',stale,coverage:null,rules:[],note:'文件变化或缺失，原审核结论不再代表当前版本。'};

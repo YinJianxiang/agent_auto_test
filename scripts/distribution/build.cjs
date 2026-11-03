@@ -3,17 +3,17 @@ const root=path.resolve(__dirname,'../..');
 const out=path.join(root,'.artifacts','releases',`agent-auto-test-${Date.now()}`);
 fs.mkdirSync(out,{recursive:true});
 // Explicit source allowlist: never copy workspace configuration or credentials.
-for(const dir of ['tools','core']) fs.cpSync(path.join(root,dir),path.join(out,dir),{recursive:true,filter:s=>fs.lstatSync(s).isDirectory() || /\.(js|cjs|json)$/.test(s)});
+for(const dir of ['tools','core']) fs.cpSync(path.join(root,dir),path.join(out,dir),{recursive:true,filter:s=>fs.lstatSync(s).isDirectory() || /\.(js|cjs|json|py)$/.test(s)});
 for(const name of ['package.json','package-lock.json']) fs.copyFileSync(path.join(root,name),path.join(out,name));
 const pkg=JSON.parse(fs.readFileSync(path.join(out,'package.json'),'utf8').replace(/^\uFEFF/,''));
 pkg.scripts={...Object.fromEntries(Object.entries(pkg.scripts).filter(([k])=>!k.startsWith('test'))),doctor:'node distribution/doctor.cjs',demo:'node distribution/demo.cjs','demo:dry-run':'node distribution/demo.cjs --dry-run'};
 fs.writeFileSync(path.join(out,'package.json'),JSON.stringify(pkg,null,2)+'\n');
 fs.cpSync(path.join(__dirname,'template'),out,{recursive:true});
-for (const skill of ['requirement-document','agent-workflow','test-data']) fs.cpSync(path.join(root,'skills',skill),path.join(out,'skills',skill),{recursive:true});
+for (const skill of ['requirement-document','agent-workflow','acceptance-workflow','test-data']) fs.cpSync(path.join(root,'skills',skill),path.join(out,'skills',skill),{recursive:true});
 fs.mkdirSync(path.join(out,'docs'),{recursive:true});
 fs.cpSync(path.join(root,'docs','test-data'),path.join(out,'docs','test-data'),{recursive:true});
 fs.cpSync(path.join(root,'docs','business-knowledge','control'),path.join(out,'docs','business-knowledge','control'),{recursive:true});
-for(const name of ['data-fixtures.md','fixture-crash-recovery.md']) {
+for(const name of ['data-fixtures.md','fixture-crash-recovery.md','dingtalk-cli.md','current-report.md','output-layout.md','acceptance-workflow.md']) {
  fs.mkdirSync(path.join(out,'docs','runtime'),{recursive:true});
  fs.copyFileSync(path.join(root,'docs','runtime',name),path.join(out,'docs','runtime',name));
 }

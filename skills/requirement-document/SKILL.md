@@ -6,12 +6,12 @@ description: 读取 TAPD 需求或钉钉在线文档，包含 TAPD 正文关联�
 在项目根目录执行：
 
 ```powershell
-npm run requirements -- fetch --url "<TAPD或钉钉文档链接>" --output .test-workbench/requirements/document.json
+npm run requirements -- fetch --url "<TAPD或钉钉文档链接>" --title "<需求短名>"
 ```
 
-指定 `--output` 时自动将图片及支持的附件下载到 `<输出文件>.assets/`，也可用 `--assets-dir <目录>` 指定位置。`--max-documents 20` 限制递归关联文档数量；循环链接会去重。与已有快照比较时增加 `--previous <上次输出.json>`。
+默认写入 `output/<需求编号_短名>/01-requirement/v001/document.json`，后续快照递增。显式 `--output` 可用于隔离自测；图片及附件下载到 `<输出文件>.assets/`，也可用 `--assets-dir <目录>` 指定位置。`--max-documents 20` 限制递归关联文档数量；循环链接会去重。与已有快照比较时增加 `--previous <上次输出.json>`。
 
-运行时只依赖本包的 Node.js、npm 依赖和目标环境凭证。钉钉通过项目 `.env` 中的 `DINGTALK_MCP_URL` 直连文档 MCP，无需另一个项目、Python、Cursor 配置或本地 Bridge。配置缺失时报告缺少的配置，不将其描述为不具备读取能力。已有 Bridge 可选兼容，但独立移植使用直接 MCP 模式。
+运行时依赖本包的 Node.js、npm 依赖及已安装并登录的 DWS CLI。项目 `.env` 可配置 `DINGTALK_CLI_PATH` 和 `DINGTALK_CLI_PROFILE`；未指定 profile 时仅采用唯一 `isOrgCurrent=true` 账号，否则报告缺口。节点先核对类型并解析 dlink，再读取完整 JSONML；原始结构随输出资产保存，未支持节点保持待审阅。旧 MCP/Bridge 地址不再使用。详见 [钉钉 CLI 接入](../../docs/runtime/dingtalk-cli.md)。
 
 检查输出的 `operation=requirement_document_fetch`、顶层 `status`、每个 `requirement_documents[].status` 和 `warnings`：
 

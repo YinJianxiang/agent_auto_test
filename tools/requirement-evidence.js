@@ -6,6 +6,20 @@ const { imageType } = require('./requirement-images');
 const { parseDingTalkUrl } = require('./integrations/dingtalk');
 
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
+// Visually verified service error artwork. A valid PNG/HTTP 200 is not proof
+// that a protected document image was retrieved. Unknown artwork stays pending.
+const permissionPlaceholders = new Set([
+  '06834905b43b9aae0acc978c0661e5841b91f523a628474ed7e431e858e82706',
+]);
+const assetRecovery = code => code === 'ASSET_PERMISSION_PLACEHOLDER'
+  ? '服务返回“暂无权限访问”提示图，未取得原图。请结合本资产 transport 核对授权下载方式及资源权限；不能仅重试匿名地址或据此断定正文读取身份无权限。'
+  : code.startsWith('ASSET_EXPORT_') || code === 'ASSET_AUTHORIZED_EXPORT_FAILED'
+    ? '同一 DWS 身份导出图片失败或导出内容与正文不一致；保留正文和导出证据，核对下载权限及版本后重试。未回退匿名图片地址。'
+  : code.startsWith('ASSET_DINGTALK_')
+    ? 'DWS 授权导出未完成；检查当前组织登录态、文档下载权限及 CLI 返回状态。正文读取成功不代表导出成功。'
+  : /HTTP_401|HTTP_403/.test(code)
+    ? '图片服务拒绝访问；请核对图片下载所用身份和资源权限，正文可读不代表图片授权已传递。'
+    : '未取得有效资产；保留正文及待审阅项，按错误码检查资源、网络或下载限制。';
 const safeUrl = value => { try { const url = new URL(value); url.search = ''; url.hash = ''; return url.href; } catch { return ''; } };
 function contentRevisionHash(content) {
   // Expiring image signatures are transport metadata, not requirement changes.
@@ -32,12 +46,13 @@ function evidenceInventory(content, docId) {
       continue;
     }
     if (line.trim()) {
-      const kind = /^\s*#{1,6}\s/.test(line) ? 'heading' : /^\s*\|/.test(line) ? 'table-row' : 'text';
+      const kind = /^\s*#{1,6}\s/.test(line) ? 'heading' : /^\s*\||<\/?(?:table|tr|td|th)\b/i.test(line) ? 'table-row' : 'text';
       fragments.push({ kind, line_start: i + 1, line_end: i + 1, text: line });
     }
     const matches = [...line.matchAll(/(!?)\[([^\]]*)\]\(([^\s)]+)(?:\s+"[^"]*")?\)/g)];
     for (const m of matches) links.push({ url: m[3].replace(/&amp;/g, '&'), label: m[2], kind: m[1] ? 'image' : 'link', line: i + 1 });
     for (const m of line.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) links.push({ url: m[1].replace(/&amp;/g, '&'), label: 'image', kind: 'image', line: i + 1 });
+    for (const m of line.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)) links.push({ url: m[1].replace(/&amp;/g, '&'), label: 'link', kind: 'link', line: i + 1 });
     for (const m of line.matchAll(/https:\/\/(?:alidocs|docs)\.dingtalk\.com\/i\/nodes\/[A-Za-z0-9_-]+/g)) {
       if (!links.some(l => l.line === i + 1 && l.url.startsWith(m[0]))) links.push({ url: m[0], label: 'linked-document', kind: 'link', line: i + 1 });
     }
@@ -65,7 +80,17 @@ async function downloadAsset(asset, directory, options = {}) {
   if (asset.kind === 'external-link') return { ...asset, error: 'EXTERNAL_LINK_REQUIRES_REVIEW' };
   if (!directory) return { ...asset, error: 'ASSET_DIRECTORY_NOT_SET' };
   fs.mkdirSync(directory, { recursive: true });
+  const transport = [];
   try {
+    const maxBytes = options.maxAssetBytes || 20 * 1024 * 1024;
+    let bytes, provenance;
+    if (options.readAsset) {
+      transport.push({ authentication: 'dws-profile', method: 'doc +export' });
+      const result = await options.readAsset(asset, directory);
+      if (!Buffer.isBuffer(result?.bytes)) throw Error('ASSET_INVALID_IMAGE');
+      bytes = result.bytes; provenance = result.provenance;
+      if (bytes.length > maxBytes) throw Error('ASSET_TOO_LARGE');
+    } else {
     let url = allowedAssetUrl(asset.original_url, options.assetHosts);
     if (options.workspaceId && /(^|\.)tapd\.cn$/.test(url.hostname) && asset.kind === 'image') {
       const resolve = options.resolveImage || require('./integrations/tapd').fetchImageDownloadUrl;
@@ -74,19 +99,22 @@ async function downloadAsset(asset, directory, options = {}) {
     let response;
     for (let redirects = 0; redirects < 4; redirects++) {
       response = await (options.fetchAsset || fetch)(url.href, { redirect: 'manual', signal: AbortSignal.timeout(30000) });
+      // Deliberately omit paths, signed queries, cookies and authorization.
+      transport.push({ host: url.hostname, status: response.status, content_type: response.headers.get('content-type'), authentication: 'anonymous-or-signed-url' });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         await response.body?.cancel();
         url = allowedAssetUrl(new URL(response.headers.get('location'), url).href, options.assetHosts);
       } else break;
     }
     if (!response.ok) throw Error(`ASSET_HTTP_${response.status}`);
-    const maxBytes = options.maxAssetBytes || 20 * 1024 * 1024;
     if (Number(response.headers.get('content-length')) > maxBytes) { await response.body?.cancel(); throw Error('ASSET_TOO_LARGE'); }
     const reader = response.body.getReader(), chunks = []; let size = 0;
     try {
       while (true) { const { value, done } = await reader.read(); if (done) break; size += value.length; if (size > maxBytes) throw Error('ASSET_TOO_LARGE'); chunks.push(Buffer.from(value)); }
     } finally { await reader.cancel(); }
-    const bytes = Buffer.concat(chunks); if (!bytes.length) throw Error('ASSET_EMPTY');
+    bytes = Buffer.concat(chunks);
+    }
+    if (!bytes.length) throw Error('ASSET_EMPTY');
     let type = imageType(bytes);
     if (!type && bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP') type = 'webp';
     if (asset.kind === 'image' && !type) throw Error('ASSET_INVALID_IMAGE');
@@ -98,9 +126,17 @@ async function downloadAsset(asset, directory, options = {}) {
     }
     const digest = sha256(bytes), file = path.resolve(directory, digest + '.' + type);
     fs.writeFileSync(file, bytes);
-    return { ...asset, status: 'downloaded', file, sha256: digest, bytes: bytes.length, media_type: type, review_status: 'pending' };
+    if (asset.kind === 'image' && permissionPlaceholders.has(digest)) {
+      // Keep the response as diagnostics, never as the requested prototype.
+      const { file: _oldFile, diagnostic_file: _oldDiagnostic, ...source } = asset;
+      const code = 'ASSET_PERMISSION_PLACEHOLDER';
+      return { ...source, status: 'failed', error: code, error_detail: { code, message: assetRecovery(code) },
+        diagnostic_file: file, sha256: digest, bytes: bytes.length, media_type: type, transport, ...(provenance ? { provenance } : {}), review_status: 'pending' };
+    }
+    return { ...asset, status: 'downloaded', file, sha256: digest, bytes: bytes.length, media_type: type, transport, ...(provenance ? { provenance } : {}), review_status: 'pending' };
   } catch (error) {
-    return { ...asset, status: 'failed', error: /^ASSET_[A-Z0-9_]+$/.test(error.message) ? error.message : 'ASSET_DOWNLOAD_FAILED' };
+    const code = /^ASSET_[A-Z0-9_]+$/.test(error.message) ? error.message : 'ASSET_DOWNLOAD_FAILED';
+    return { ...asset, status: 'failed', error: code, error_detail: { code, message: assetRecovery(code) }, transport, review_status: 'pending' };
   }
 }
 

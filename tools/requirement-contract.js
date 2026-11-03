@@ -3,12 +3,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { ROOT, sha256File, hashDefinition } = require('./common');
+const sourcePath=(base,ref)=>require('./output-store').resolve(path.resolve(require('./output-store').originalDirectory(base),ref));
 
 // A reviewer (including an AI reviewer) supplies meaning. This module verifies
 // provenance and completeness; matching a quotation cannot establish semantics.
 function evidence(ref, baseDir = ROOT) {
   if (!ref || !ref.file || /^[a-z]+:\/\//i.test(ref.file)) return { issue: 'LOCAL_SOURCE_REQUIRED' };
-  const file = path.resolve(baseDir, ref.file);
+  const file = sourcePath(baseDir, ref.file);
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return { issue: `SOURCE_MISSING: ${ref.file}` };
   const sha256 = sha256File(file);
   if (ref.sha256 && ref.sha256.replace(/^sha256:/, '') !== sha256) return { issue: `SOURCE_CHANGED: ${ref.file}` };
@@ -70,7 +71,7 @@ function compileRequirementContract(catalog, options = {}) {
     }
   }
   const documents = (catalog.documents || []).map(document => {
-    const file = path.resolve(baseDir, document.file);
+    const file = sourcePath(baseDir, document.file);
     if (!fs.existsSync(file)) return { file, issues: ['SOURCE_MISSING'], uncovered_lines: [] };
     const pin = { file, sha256: sha256File(file) }; pins.set(file, pin);
     const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
@@ -82,7 +83,7 @@ function compileRequirementContract(catalog, options = {}) {
     const links = [...lines.join('\n').matchAll(/!?\[[^\]]*\]\(([^\s)]+)(?:[^)]*)\)/g)].map(match => match[1]);
     const unresolved = [...new Set(links)].filter(url => !(document.links || []).some(link => {
       if (link.url !== url || link.status !== 'reviewed' || !link.reviewer || !link.reason || !link.file) return false;
-      const target = path.resolve(baseDir, link.file);
+      const target = sourcePath(baseDir, link.file);
       if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return false;
       pins.set(target, { file: target, sha256: sha256File(target) }); return true;
     }));
@@ -94,7 +95,7 @@ function compileRequirementContract(catalog, options = {}) {
   const unlistedSources = rules.flatMap(rule => rule.evidence_refs).filter(ref => !documents.some(document => document.file === ref.file)).map(ref => ref.file);
   const packetIssues = [];
   if (catalog.understanding_version === 1 && catalog.source_packet) {
-    const packet = path.resolve(baseDir, catalog.source_packet.file);
+    const packet = sourcePath(baseDir, catalog.source_packet.file);
     if (!fs.existsSync(packet) || sha256File(packet) !== catalog.source_packet.sha256) packetIssues.push('SOURCE_PACKET_CHANGED');
     else {
       pins.set(packet, { file: packet, sha256: sha256File(packet) });
@@ -106,7 +107,7 @@ function compileRequirementContract(catalog, options = {}) {
     && (catalog.review_items || []).every(item => {
       if (item.status !== 'reviewed' || !item.reviewer || !item.reason) return false;
       if (!['image', 'attachment'].includes(item.kind)) return true;
-      const file = item.file && path.resolve(baseDir, item.file);
+      const file = item.file && sourcePath(baseDir, item.file);
       if (!file || !item.sha256 || !fs.existsSync(file) || sha256File(file) !== item.sha256.replace(/^sha256:/, '')) return false;
       pins.set(file, { file, sha256: sha256File(file) }); return true;
     });
@@ -124,7 +125,7 @@ function contractIssues(contract) {
   const { revision, ...content } = contract;
   const issues = revision !== hashDefinition(content) ? ['RULE_CONTRACT_CHANGED'] : [];
   for (const ref of contract.revisions || []) {
-    if (!fs.existsSync(ref.file) || sha256File(ref.file) !== ref.sha256) issues.push(`RULE_SOURCE_CHANGED: ${ref.file}`);
+    if (!fs.existsSync(require('./output-store').resolve(ref.file)) || sha256File(ref.file) !== ref.sha256) issues.push(`RULE_SOURCE_CHANGED: ${ref.file}`);
   }
   return issues;
 }

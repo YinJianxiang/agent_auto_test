@@ -11,6 +11,8 @@
         "resources": "node tools/resource-cli.js",
         "reliability:smoke": "node scripts/distribution/template/distribution/page-data-smoke.cjs",
         "execute": "node tools/playwright-cli.js",
+        "notify:dingtalk": "node tools/dingtalk-report.js",
+        "acceptance": "node tools/acceptance-cli.js",
         "test:drama": "node scripts/create-drama-fixture-task.js --execute",
         "test:drama:metrics": "node scripts/create-drama-fixture-task.js --execute --metrics",
         "test:drama:usage": "node scripts/create-drama-fixture-task.js --execute --usage",
@@ -31,7 +33,6 @@
         "allure-report": "node tools/allure-report.js"
     },
     "dependencies": {
-        "@modelcontextprotocol/sdk": "^1.32.1",
         "mysql2": "^3.24.4",
         "playwright": "^1.55.0",
         "xlsx": "^0.18.5",

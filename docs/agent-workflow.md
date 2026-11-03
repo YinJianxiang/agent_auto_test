@@ -15,9 +15,9 @@ knowledge和generate阶段按[业务知识阅读和覆盖复核](generation-revi
 本地源码已配置时，init增加`--with-code`，在knowledge与scope之间启用code阶段，详见[本地代码辅助测试](runtime/code-assisted-testing.md)。工作流冻结本地配置及代码证据，后续检查来源变化；代码帮助定位与设计，不替代需求预期和运行结果。旧工作流没有code阶段，不自动改写。
 
 ```powershell
-npm run agent -- init --workflow .test-workbench/agent-session/workflow.json --url "<TAPD或钉钉链接>" --goal "<已授权范围>"
-npm run agent -- next --workflow .test-workbench/agent-session/workflow.json
-npm run agent -- record --workflow .test-workbench/agent-session/workflow.json --stage evidence --file <读取产物.json>
+npm run agent -- init --url "<TAPD或钉钉链接>" --title "<需求短名>" --goal "<已授权范围>"
+npm run agent -- next --workflow <init返回的workflow路径>
+npm run agent -- record --workflow <init返回的workflow路径> --stage evidence --file <读取产物.json>
 ```
 
 工作流文件和产物路径必须在项目内。只提供本地证据时可省略url，直接登记已有获取产物。每次Agent决策依据next的stage、instruction与commands；commands包含cwd和argv数组，不是待eval的shell命令。
@@ -77,6 +77,8 @@ execute只在EXECUTION_READY执行现有执行器并生成原有报告。调用�
 每个所选用例都需诊断，证据必须存在且哈希匹配，至少引用当前Run；可额外引用截图、报告或数据对照。登记diagnosis后返回COMPLETE，但execution_outcome仍可能FAIL，requirement_inventory_complete也可能false，不能混淆完成与通过。建议回归场景可记录为额外字段，由Agent审阅后进入新规则/用例版本，而不是直接执行建议。
 
 ## 客户端验收边界
+
+回归完成后按[当前总报告](runtime/current-report.md)核对固定入口。正式 Run 报告出口自动合并已完成结果；跨任务需求先登记完整清单和任务绑定。规则变更后的历史复核单独留痕，不能作为本轮实际执行；交付须同时说明剩余失败、待重测和未验证项。
 
 UI 正式绑定按[导航可靠性与回归测试方案](navigation-reliability.md)提供已观察导航与独立页面标志。运行时前置失败应报告业务未验证，并读取自动生成的失败 URL、净化 DOM 与截图。发布包可用 `npm run agent:navigation-smoke` 验证重定向、慢加载及错误页面阻断；它仍属于本地合成回归。
 

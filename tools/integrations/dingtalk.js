@@ -18,99 +18,83 @@ function extractDingTalkUrls(text) {
   return [...found.values()];
 }
 
-// Remote errors can contain the MCP URL's authentication query. Only publish
-// locally defined error codes; never persist transport exception messages.
 class DingTalkFetchError extends Error {
   constructor(code) { super(code); this.name = 'DingTalkFetchError'; this.code = code; }
 }
+const { runDws, selectProfile, errorCode } = require('./dws');
+const classifyDingTalkError = error => /timeout|timed.out|abort/i.test(String(error?.message)) ? 'DINGTALK_TIMEOUT' : errorCode(error);
 
-function classifyDingTalkError(error) {
-  const status = Number(error?.status || error?.statusCode || error?.code);
-  const text = String(error?.message || error || '');
-  if (status === 401 || /\b(?:HTTP|status|code)\W*401\b|unauthorized|invalid.{0,12}token|authentication|未登录|认证失败/i.test(text)) return 'DINGTALK_AUTH_FAILED';
-  if (status === 403 || /\b(?:HTTP|status|code)\W*403\b|forbidden|permission.denied|access.denied|无权限|权限不足/i.test(text)) return 'DINGTALK_PERMISSION_DENIED';
-  if (status === 404 || /\b(?:HTTP|status|code)\W*404\b|document.not.found|文档不存在/i.test(text)) return 'DINGTALK_DOCUMENT_NOT_FOUND';
-  if (status === 429 || /\b(?:HTTP|status|code)\W*429\b|rate.limit|too.many.requests/i.test(text)) return 'DINGTALK_RATE_LIMITED';
-  if (/timeout|timed.out|abort/i.test(text)) return 'DINGTALK_TIMEOUT';
-  return 'DINGTALK_MCP_CONNECTION_OR_CALL_FAILED';
+function jsonmlContent(value) {
+  let tree;
+  try { tree = typeof value === 'string' ? JSON.parse(value) : value; }
+  catch { throw new DingTalkFetchError('DINGTALK_UNSTRUCTURED_RESPONSE'); }
+  const unsupported = new Set();
+  const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  const url = value => { try { const u = new URL(value, 'https://alidocs.dingtalk.com'); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
+  function render(node, inTable = false) {
+    if (typeof node === 'string' || typeof node === 'number') return inTable ? esc(node) : String(node);
+    if (!Array.isArray(node) || typeof node[0] !== 'string') { unsupported.add('invalid-node'); return ''; }
+    const [tag] = node;
+    const attrs = node[1] && !Array.isArray(node[1]) && typeof node[1] === 'object' ? node[1] : {};
+    const children = node.slice(attrs === node[1] ? 2 : 1);
+    const body = children.map(n => render(n, inTable || tag === 'table')).join('');
+    if (tag === 'root') return body;
+    if (/^h[1-6]$/.test(tag)) return inTable ? `<${tag}>${body}</${tag}>` : `\n${'#'.repeat(Number(tag[1]))} ${body}\n`;
+    if (tag === 'p') return inTable ? `<p>${body}</p>` : `\n${attrs.list ? (attrs.list.isOrdered ? '1. ' : '- ') : ''}${body}\n`;
+    if (['span','strong','b','em','i','u','s'].includes(tag)) return body;
+    if (tag === 'br') return inTable ? '<br>' : '\n';
+    if (tag === 'a') return `<a href="${esc(url(attrs.href))}">${body}</a>`;
+    if (tag === 'img') return `<img src="${esc(url(attrs.src))}" alt="${esc(attrs.name || 'image')}">`;
+    if (['table','tr','tbody','thead'].includes(tag)) return `\n<${tag}>${body}</${tag}>\n`;
+    if (['tc','td','th'].includes(tag)) return `<td rowspan="${Number(attrs.rowSpan) || 1}" colspan="${Number(attrs.colSpan) || 1}">${body}</td>`;
+    if (['code','pre','blockquote','ul','ol','li'].includes(tag)) return `<${tag}>${body}</${tag}>`;
+    unsupported.add(tag);
+    return `\n[待审阅 JSONML 节点：${esc(tag)}]${body}\n`;
+  }
+  const content = render(tree).trim();
+  return { content, unsupported: [...unsupported] };
 }
 
-function documentBody(payload) {
-  if (!payload || typeof payload !== 'object' || payload.isError === true || payload.success === false || payload.ok === false) {
-    const code = classifyDingTalkError({ status: payload?.status || payload?.code, message: payload?.message || payload?.error });
-    throw new DingTalkFetchError(code === 'DINGTALK_MCP_CONNECTION_OR_CALL_FAILED' ? 'DINGTALK_REMOTE_ERROR' : code);
-  }
-  const candidates = [payload, payload.data, payload.result];
-  for (const obj of candidates) {
-    if (!obj || typeof obj !== 'object') continue;
-    const body = obj.markdown || obj.content;
-    if (typeof body === 'string' && body.trim()) return {
-      title: String(obj.title || payload.title || ''), content: body.trim(),
-      truncated: [obj, obj.meta, payload, payload.meta].some(m => m && (m.truncated === true || m.hasMore === true || m.has_more === true || m.nextCursor || m.next_cursor)),
-      pagination: { has_more: Boolean(obj.hasMore || obj.has_more || payload.hasMore || payload.has_more), next_cursor_present: Boolean(obj.nextCursor || obj.next_cursor || payload.nextCursor || payload.next_cursor) },
-      version: obj.version || obj.revision || payload.version || null,
-    };
-  }
-  throw new DingTalkFetchError('DINGTALK_EMPTY_OR_UNSUPPORTED_DOCUMENT');
-}
-
-function normalizeMcpResult(result) {
-  if (result.isError) {
-    const code = classifyDingTalkError({ message: (result.content || []).map(c => c.text || '').join('\n') });
-    throw new DingTalkFetchError(code === 'DINGTALK_MCP_CONNECTION_OR_CALL_FAILED' ? 'DINGTALK_REMOTE_ERROR' : code);
-  }
-  if (result.structuredContent) {
-    const body = documentBody(result.structuredContent);
-    if (result._meta?.truncated || result._meta?.hasMore) body.truncated = true;
-    return body;
-  }
-  const text = (result.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
-  if (!text) throw new DingTalkFetchError('DINGTALK_EMPTY_OR_UNSUPPORTED_DOCUMENT');
-  let parsed;
-  try { parsed = JSON.parse(text); } catch { throw new DingTalkFetchError('DINGTALK_UNSTRUCTURED_RESPONSE'); }
-  const body = documentBody(parsed);
-  if (result._meta?.truncated || result._meta?.hasMore) body.truncated = true;
-  return body;
+function normalizeCliResult(payload) {
+  if (!payload || payload.error || payload.success === false || payload.ok === false || ['failed','error'].includes(payload.status)) throw new DingTalkFetchError(classifyDingTalkError(payload));
+  const candidates = [payload, payload.content, payload.result, payload.data].filter(p => p && typeof p === 'object');
+  const obj = candidates.find(p => typeof p.jsonml === 'string' || Array.isArray(p.jsonml) || typeof p.markdown === 'string' || typeof p.content === 'string');
+  if (!obj || candidates.some(p => p._mock === true)) throw new DingTalkFetchError('DINGTALK_EMPTY_OR_UNSUPPORTED_DOCUMENT');
+  const converted = obj.jsonml ? jsonmlContent(obj.jsonml) : { content: obj.markdown || obj.content, unsupported: [] };
+  if (!converted.content?.trim()) throw new DingTalkFetchError('DINGTALK_EMPTY_OR_UNSUPPORTED_DOCUMENT');
+  const signals = candidates.flatMap(p => [p, p.meta, p.pagination, p._meta]).filter(Boolean);
+  const incomplete = signals.some(p => p.truncated === true || p.complete === false || p.partial === true || p.hasMore || p.has_more || p.nextCursor || p.next_cursor || p.nextPageToken || p.failures?.length);
+  return { title: String(obj.title || payload.title || ''), content: converted.content.trim(), truncated: Boolean(incomplete),
+    pagination: { has_more: Boolean(signals.some(p => p.hasMore || p.has_more)), next_cursor_present: Boolean(signals.some(p => p.nextCursor || p.next_cursor || p.nextPageToken)) },
+    version: obj.revision ?? obj.version ?? null,
+    review_items: converted.unsupported.map(tag => ({ kind: 'unsupported-jsonml', status: 'pending', reason: `JSONML ${tag} 节点需结合原始结构人工审阅。` })),
+    raw_jsonml: obj.jsonml || null };
 }
 
 async function fetchDingTalkDocument(url, options = {}) {
   loadEnvFile();
-  const nodeId = parseDingTalkUrl(url);
-  if (!nodeId) throw new DingTalkFetchError('DINGTALK_UNSUPPORTED_URL');
-  const env = options.env || process.env;
-  const seconds = Number(env.REQUIREMENT_FETCH_TIMEOUT_SEC || 30);
-  const timeout = Math.max(5, Number.isFinite(seconds) ? seconds : 30) * 1000;
-  let body, source;
-  if (env.DINGTALK_MCP_URL) {
-    const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
-    const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
-    const client = new Client({ name: 'agent-auto-test-requirements', version: '1.0.0' });
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
-    try {
-      let endpoint;
-      try { endpoint = new URL(env.DINGTALK_MCP_URL); } catch { throw new DingTalkFetchError('DINGTALK_INVALID_CONFIGURATION'); }
-      if (!['https:', 'http:'].includes(endpoint.protocol)) throw new DingTalkFetchError('DINGTALK_INVALID_CONFIGURATION');
-      const transport = new StreamableHTTPClientTransport(endpoint, {
-        fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.any([controller.signal, ...(init?.signal ? [init.signal] : [])]) }),
-      });
-      await client.connect(transport);
-      body = normalizeMcpResult(await client.callTool({ name: 'get_document_content', arguments: { nodeId, format: 'markdown' } }, undefined, { timeout }));
-      source = 'dingtalk_mcp';
-    } catch (error) {
-      throw error instanceof DingTalkFetchError ? error : new DingTalkFetchError(classifyDingTalkError(error));
-    } finally { clearTimeout(timer); await client.close().catch(() => {}); }
-  } else if (env.DINGTALK_DOC_BRIDGE_URL) {
-    try {
-      const response = await fetch(env.DINGTALK_DOC_BRIDGE_URL, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', ...(env.DINGTALK_DOC_BRIDGE_TOKEN ? { Authorization: `Bearer ${env.DINGTALK_DOC_BRIDGE_TOKEN}` } : {}) },
-        body: JSON.stringify({ nodeId, format: 'markdown' }), signal: AbortSignal.timeout(timeout),
-      });
-      if (!response.ok) throw new DingTalkFetchError(`DINGTALK_BRIDGE_HTTP_${response.status}`);
-      body = documentBody(await response.json()); source = 'dingtalk_bridge';
-    } catch (error) { throw error instanceof DingTalkFetchError ? error : new DingTalkFetchError('DINGTALK_BRIDGE_CONNECTION_FAILED'); }
-  } else { throw new DingTalkFetchError('DINGTALK_NOT_CONFIGURED'); }
-  return { ...body, title: body.title || nodeId, node_id: nodeId, url, source };
+  const entry = parseDingTalkUrl(url);
+  if (!entry) throw new DingTalkFetchError('DINGTALK_UNSUPPORTED_URL');
+  const call = options.runDws || runDws;
+  const profile = await selectProfile(options);
+  const scoped = { ...options, profile };
+  let nodeId = entry;
+  const visited = new Set();
+  for (;;) {
+    if (visited.has(nodeId) || visited.size >= 10) throw new DingTalkFetchError('DINGTALK_LINK_CYCLE_OR_LIMIT');
+    visited.add(nodeId);
+    const info = await call(['drive', 'info', '--node', nodeId], scoped);
+    const item = info.result;
+    if (!item || item.success === false) throw new DingTalkFetchError('DINGTALK_UNSUPPORTED_NODE');
+    if (item.extension === 'adoc') break;
+    if (item.extension !== 'dlink') throw new DingTalkFetchError('DINGTALK_UNSUPPORTED_NODE');
+    const detail = await call(['doc', 'info', '--node', item.fileId || item.nodeId || nodeId], scoped);
+    const target = detail.result?.linkSourceInfo || detail.linkSourceInfo;
+    if (!target?.nodeId) throw new DingTalkFetchError('DINGTALK_UNRESOLVED_LINK');
+    nodeId = target.nodeId;
+  }
+  const body = normalizeCliResult(await call(['doc', '+fetch', '--node', nodeId, '--scope', 'full', '--detail', 'full'], scoped));
+  return { ...body, title: body.title || nodeId, node_id: nodeId, url, source: 'dingtalk_cli',
+    ...(body.raw_jsonml ? { read_image: require('./dingtalk-images').documentImageReader(nodeId, body.raw_jsonml, scoped) } : {}) };
 }
-
-module.exports = { parseDingTalkUrl, extractDingTalkUrls, fetchDingTalkDocument, normalizeMcpResult, DingTalkFetchError, classifyDingTalkError };
+module.exports = { parseDingTalkUrl, extractDingTalkUrls, fetchDingTalkDocument, normalizeCliResult, jsonmlContent, DingTalkFetchError, classifyDingTalkError };

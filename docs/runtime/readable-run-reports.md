@@ -1,5 +1,7 @@
 # 可读执行报告
 
+当前业务产物统一从 `output/index.html` 打开。需求固定报告、用例版本、逐轮与逐用例留痕见[产物目录](output-layout.md)；本文的 `.test-workbench/runs/` 示例为历史路径，已迁移文件通过本地兼容索引解析。
+
 2026-10-09。正常使用 `npm run execute` 或现有 `npm run test:drama:metrics`，执行结束后在Run目录自动生成 `report.md`，CLI输出 `report_file`。失败用例同样生成报告；造数/运行异常也会尝试生成，无法读取可信任务时明确报报告生成失败。
 
 已有Run可以只读导出，不重跑、不造数：

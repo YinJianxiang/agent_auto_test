@@ -53,10 +53,10 @@ function verifyResources(c, { environmentRef, now = Date.now() } = {}) {
   const checked = [];
   for (const r of d.resources) {
     try {
-      const file = fs.realpathSync(path.resolve(ROOT,r.verification.file));
-      const local = fs.realpathSync(path.join(ROOT,'.test-workbench'));
-      const relative = path.relative(local,file);
-      if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw Error('local task evidence required');
+      const file = fs.realpathSync(require('./output-store').resolve(path.resolve(ROOT,r.verification.file)));
+      const roots=['.test-workbench','output'].map(n=>path.join(ROOT,n)).filter(fs.existsSync).map(f=>fs.realpathSync(f));
+      const localFile=file=>roots.some(root=>{const relative=path.relative(root,file);return relative&&!relative.startsWith('..')&&!path.isAbsolute(relative);});
+      if (!localFile(file)) throw Error('local task evidence required');
       if (sha256File(file) !== r.verification.sha256) throw Error('evidence changed');
       const proof = readDocument(file), checkedAt = Date.parse(proof.checked_at), until = Date.parse(proof.valid_until);
       if (proof.operation !== 'test_resource_verification' || proof.resource_id !== r.id || proof.status !== 'ready'
@@ -69,9 +69,8 @@ function verifyResources(c, { environmentRef, now = Date.now() } = {}) {
       if (hashDefinition(proof.dependency_revisions || {}) !== hashDefinition(dependencies)) throw Error('dependency definition changed');
       if (!Array.isArray(proof.source_evidence) || !proof.source_evidence.length) throw Error('observed source evidence required');
       for (const ref of proof.source_evidence) {
-        const observed = fs.realpathSync(path.resolve(ROOT,ref.file));
-        const rel = path.relative(local,observed);
-        if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || observed === file || sha256File(observed) !== ref.sha256) throw Error('observed source evidence unavailable');
+        const observed = fs.realpathSync(require('./output-store').resolve(path.resolve(ROOT,ref.file)));
+        if (!localFile(observed) || observed === file || sha256File(observed) !== ref.sha256) throw Error('observed source evidence unavailable');
       }
       for (const condition of r.conditions) {
         const result = proof.checks.find(x=>x?.condition_id===condition.id);

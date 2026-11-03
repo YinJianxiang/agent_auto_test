@@ -26,6 +26,11 @@ function initWorkflow(file, options = {}) {
     const codeConfig = useCode ? require('./code-assistance').loadConfig(options['code-config']) : null;
     const value = { workflow_version: 3, workflow_id: id('AGENT'), goal: options.goal || '执行已授权范围的测试',
       requirement_url: options.url || null, artifacts: {}, history: [], created_at: new Date().toISOString() };
+    const outputOwner=require('./output-store').owner(file);
+    if(outputOwner) {
+      const base=path.join(ROOT,outputOwner.directory),allocate=require('./output-store').allocate;
+      value.output_layout={requirement_snapshot:allocate(path.join(base,'01-requirement'),'v'),case_version:allocate(path.join(base,'03-cases'),'v')};
+    }
     if (codeConfig) value.code_assistance = { enabled:true, version:1, config:{file:codeConfig.file,sha256:codeConfig.sha256} };
     writeDocument(file, value); return nextStep(file, true);
   } finally { release(); }
@@ -186,7 +191,22 @@ function nextStep(file, ignoreLock = false) {
   if (!ignoreLock && fs.existsSync(file + '.lock')) return reply('BUSY_OR_INTERRUPTED', 'reconcile', '工作流正在处理或异常退出留下锁；检查进程和Run现场，不重复发起执行。');
   const stages = stageOrder(s);
   const context = hashDefinition({ sources: Object.fromEntries(['evidence', 'knowledge', 'code', 'scope', 'rules', 'cases', 'bound'].map(k => [k, s.artifacts[k]?.sha256 || null])), run: s.artifacts.run?.run_id || null }).slice(7, 19);
-  const f = name => path.join(dir, 'work-' + context, name);
+  const outputOwner=require('./output-store').owner(file);
+  const f = name => {
+    if(!outputOwner) return path.join(dir, 'work-' + context, name);
+    const base=path.join(ROOT,outputOwner.directory);
+    if(name==='document.json') return path.join(s.output_layout?.requirement_snapshot || path.join(base,'01-requirement'),name);
+    if(['generation.json','cases.json','bound.json','bindings.json','design-plan.json','designed-cases.json'].includes(name)) {
+      if(s.output_layout?.case_version) return path.join(s.output_layout.case_version,name);
+      // Reuse a draft, allocate the next version only after that draft is bound.
+      const casesDir=path.join(base,'03-cases');fs.mkdirSync(casesDir,{recursive:true});
+      const versions=fs.readdirSync(casesDir).filter(n=>/^v\d{3}$/.test(n)).sort();
+      let version=versions.at(-1)||'v001';
+      if(s.artifacts.bound) version='v'+String(Number(version.slice(1))+1).padStart(3,'0');
+      return path.join(casesDir,version,name);
+    }
+    return path.join(dir,name);
+  };
   try {
     for (const stage of stages) if (s.artifacts[stage]) artifact(s, stage);
     if (!s.artifacts.evidence) return reply('ACTION_REQUIRED', 'fetch', '读取需求，检查退出码及正文缺口，然后record evidence。', s.requirement_url ? [cmd('requirement-cli.js', 'fetch', '--url', s.requirement_url, '--output', f('document.json'))] : [], { needs: s.requirement_url ? [] : ['提供需求链接，或登记已读取的本地证据JSON'] });

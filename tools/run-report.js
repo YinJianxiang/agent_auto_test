@@ -20,7 +20,7 @@ function safeText(value) {
 }
 function evidenceLink(ref, reportFile, title) {
   if (typeof ref !== 'string' || /^[a-z]+:\/\//i.test(ref)) return null;
-  const target = path.resolve(ROOT, ref), relative = path.relative(ROOT,target);
+  const target = require('./output-store').resolve(path.resolve(ROOT, ref)), relative = path.relative(ROOT,target);
   if (relative.startsWith('..') || path.isAbsolute(relative) || !fs.existsSync(target)) return null;
   const url = path.relative(path.dirname(reportFile),target).split(path.sep).map(encodeURIComponent).join('/');
   return `[${title}](<${url}>)`;
@@ -116,6 +116,7 @@ function renderRunReport({ run, task, source, summary, reportFile }) {
 }
 
 function writeRunReport(runFile) {
+  runFile=require('./output-store').resolve(runFile);
   const run=loadRun(runFile);
   const task=loadTestTask(path.join(TASKS_ROOT,run.test_task_id,'task.yaml'));
   const source=resolveCaseSource(task);
@@ -123,6 +124,10 @@ function writeRunReport(runFile) {
   const reportFile=path.join(path.dirname(path.resolve(runFile)),'report.md');
   atomicWrite(reportFile,renderRunReport({ run,task,source,summary,reportFile }));
   require('./common').writeDocument(path.join(path.dirname(reportFile), 'verification.json'), summary.business_verification);
+  const current = require('./current-report').syncRun(runFile, run, task, source);
+  require('./common').writeDocument(path.join(path.dirname(reportFile), 'current-report.json'), current);
+  atomicWrite(reportFile, require('node:fs').readFileSync(reportFile, 'utf8') + `\n需求当前总报告：[固定入口](${path.relative(path.dirname(reportFile), current.report_file).replace(/\\/g, '/')})\n`);
+  require('./output-report').renderRun(runFile,run,task,source,summary);
   return reportFile;
 }
 module.exports = { writeRunReport, renderRunReport };

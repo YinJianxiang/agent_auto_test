@@ -54,6 +54,7 @@ function validateRun(run) {
 }
 
 function runFileFromId(runId, runtimeRoot = RUNS_ROOT) {
+  if (runtimeRoot === RUNS_ROOT) return require('./output-store').runFile(runId);
   return path.join(runtimeRoot, runId, 'run.yaml');
 }
 
@@ -93,10 +94,12 @@ function createRun(options) {
     state_version: 1,
   };
   validateRun(run);
-  const file = runFileFromId(runId);
+  if (fs.existsSync(runFileFromId(runId))) throw new Error(`RUN_EXISTS: ${runId}`);
+  const file = path.join(require('./output-store').reserveRunDirectory(task,runId), 'run.yaml');
   if (fs.existsSync(file)) throw new Error(`RUN_EXISTS: ${runId}`);
   ensureDir(path.dirname(file));
   writeDocument(file, run);
+  if (!require('./output-store').internalSource(task.case_source.ref)) require('./output-store').register('runs',runId,file);
   return { run, file };
 }
 
@@ -296,11 +299,11 @@ function recordFixtureRecovery(runFile, manifests) {
 }
 
 function listResumableRuns(runtimeRoot = RUNS_ROOT) {
-  if (!fs.existsSync(runtimeRoot)) return [];
-  return fs.readdirSync(runtimeRoot, { withFileTypes: true })
+  const legacy = !fs.existsSync(runtimeRoot) ? [] : fs.readdirSync(runtimeRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => path.join(runtimeRoot, entry.name, 'run.yaml'))
-    .filter(fs.existsSync)
+    .filter(fs.existsSync);
+  return [...new Set([...legacy,...(runtimeRoot === RUNS_ROOT ? Object.values(require('./output-store').registry().runs).map(f=>path.join(require('./common').ROOT,f)) : [])])]
     .map((file) => ({ file, run: readDocument(file) }))
     .filter(({ run }) => ['planned', 'running', 'interrupted'].includes(run.status));
 }

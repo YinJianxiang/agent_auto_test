@@ -56,7 +56,7 @@ function ruleUnderstandingIssues(rule, catalog, baseDir = ROOT) {
   for (const id of rule.required_reviews || []) {
     const item = (catalog.review_items || []).find(item => item.id === id);
     if (!item || item.status !== 'reviewed' || !item.reviewer || !item.reason || !item.file || !item.sha256) { issues.push(`EVIDENCE_REVIEW_REQUIRED:${id}`); continue; }
-    const file = path.resolve(baseDir, item.file);
+    const file = require('./output-store').resolve(path.resolve(require('./output-store').originalDirectory(baseDir), item.file));
     if (!fs.existsSync(file) || sha256File(file) !== item.sha256.replace(/^sha256:/, '')) issues.push(`EVIDENCE_REVIEW_STALE:${id}`);
     else pins.push({ file, sha256: sha256File(file) });
   }
@@ -101,6 +101,8 @@ function inspectUnderstanding(catalog, options = {}) {
 }
 
 function scaffoldUnderstanding(evidenceFile, outputFile, options = {}) {
+  evidenceFile=require('./output-store').resolve(evidenceFile);
+  outputFile=require('./output-store').resolve(outputFile);
   if (fs.existsSync(outputFile)) throw Error('UNDERSTANDING_OUTPUT_EXISTS');
   const packet = JSON.parse(fs.readFileSync(evidenceFile, 'utf8'));
   if (packet.operation !== 'requirement_document_fetch' || !packet.requirement_documents?.some(d => d.content)) throw Error('READABLE_DOCUMENT_EVIDENCE_REQUIRED');

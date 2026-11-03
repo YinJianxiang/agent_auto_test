@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { evidenceInventory, downloadAsset, sha256 } = require('../tools/requirement-evidence');
 const { fetchRequirementDocument } = require('../tools/requirement-document');
-const { normalizeMcpResult, classifyDingTalkError } = require('../tools/integrations/dingtalk');
+const { normalizeCliResult, classifyDingTalkError } = require('../tools/integrations/dingtalk');
 const url = 'https://alidocs.dingtalk.com/i/nodes/root';
 
 test('recursive linked documents are deduplicated even across cycles, with parent provenance', async () => {
@@ -26,11 +26,11 @@ test('linked document count and depth limits cannot produce complete status', as
   assert.ok(result.warnings.includes('LINKED_DOCUMENT_LIMIT_REACHED'));
 });
 
-test('MCP pagination and truncation at multiple levels stay explicitly partial', () => {
+test('CLI pagination and truncation at multiple levels stay explicitly partial', () => {
   for (const payload of [{ content: '# Rule', meta: { truncated: true } }, { data: { markdown: '# Rule', nextCursor: 'next' } }, { content: '# Rule', hasMore: true }]) {
-    assert.equal(normalizeMcpResult({ structuredContent: payload }).truncated, true);
+    assert.equal(normalizeCliResult(payload).truncated, true);
   }
-  assert.equal(normalizeMcpResult({ content: [{ type: 'text', text: '{"content":"# Rule"}' }], _meta: { truncated: true } }).truncated, true);
+  assert.equal(normalizeCliResult({ content: { content: '# Rule' }, _meta: { truncated: true } }).truncated, true);
 });
 
 test('evidence preserves tables, diagrams, images, attachments and precise line references', () => {
@@ -64,6 +64,47 @@ test('downloads reject unsafe hosts, invalid images, size overflow and redirecte
   assert.equal((await downloadAsset(asset, dir, { fetchAsset: async () => new Response(null, { status: 302, headers: { location: 'https://127.0.0.1/a' } }) })).error, 'ASSET_HOST_NOT_ALLOWED');
 });
 
+test('302 to a valid permission PNG is a failed asset with diagnostic evidence, not a downloaded prototype', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'requirement-permission-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const bytes = fs.readFileSync(path.join(__dirname, 'fixtures/dingtalk-permission-placeholder.png'));
+  const result = await fetchRequirementDocument(url, {
+    assetDir: dir,
+    fetchDingTalk: async () => ({ content: '# Rule\n![prototype](https://alidocs.dingtalk.com/core/api/resources/img/example)' }),
+    fetchAsset: async (requestUrl, options) => {
+      assert.equal(options.headers, undefined);
+      return new URL(requestUrl).hostname === 'alidocs.dingtalk.com'
+        ? new Response(null, { status: 302, headers: { location: 'https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/denied.png?Signature=SECRET' } })
+        : new Response(bytes, { headers: { 'content-type': 'image/png' } });
+    },
+  });
+  const asset = result.assets[0];
+  assert.equal(asset.status, 'failed');
+  assert.equal(asset.error, 'ASSET_PERMISSION_PLACEHOLDER');
+  assert.equal(asset.review_status, 'pending');
+  assert.equal(asset.file, undefined);
+  assert.equal(sha256(fs.readFileSync(asset.diagnostic_file)), sha256(bytes));
+  assert.deepEqual(asset.transport.map(hop => hop.status), [302, 200]);
+  assert.match(asset.error_detail.message, /授权/);
+  assert.doesNotMatch(JSON.stringify(result), /SECRET/);
+  assert.equal(result.status, 'READY_FOR_CODEX');
+  assert.equal(result.analysis_readiness.assets.status, 'INCOMPLETE');
+  assert.ok(result.warnings.includes('ASSET_DOWNLOAD_INCOMPLETE'));
+});
+
+test('identical valid images warn about duplication without being rejected or visually reviewed', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'requirement-duplicates-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const bytes = Buffer.alloc(24); Buffer.from([137,80,78,71,13,10,26,10]).copy(bytes);
+  const result = await fetchRequirementDocument(url, { assetDir: dir,
+    fetchDingTalk: async () => ({ content: '![a](https://img.alicdn.com/a.png)\n![b](https://img.alicdn.com/b.png)' }),
+    fetchAsset: async () => new Response(bytes),
+  });
+  assert.ok(result.assets.every(a => a.status === 'downloaded' && a.review_status === 'pending'));
+  assert.ok(result.warnings.includes('DUPLICATE_IMAGE_CONTENT_REQUIRES_REVIEW'));
+  assert.equal(result.analysis_readiness.assets.status, 'DOWNLOADED_NOT_REVIEWED');
+});
+
 test('failed asset and unread attachments remain pending instead of blocking usable text or passing analysis', async () => {
   const result = await fetchRequirementDocument(url, { fetchDingTalk: async () => ({ content: '[file](https://static.dingtalk.com/a.pdf)' }) });
   assert.equal(result.status, 'READY_FOR_CODEX'); assert.equal(result.analysis_readiness.status, 'NEEDS_REVIEW');
@@ -92,7 +133,7 @@ test('permissions, authentication, timeout, and missing config have actionable e
   assert.equal(classifyDingTalkError({ status: 401 }), 'DINGTALK_AUTH_FAILED');
   assert.equal(classifyDingTalkError({ message: 'Error POSTing to endpoint (HTTP 403): https://host/?key=SECRET' }), 'DINGTALK_PERMISSION_DENIED');
   assert.equal(classifyDingTalkError({ message: 'request timeout at https://host/?key=SECRET' }), 'DINGTALK_TIMEOUT');
-  assert.throws(() => normalizeMcpResult({ isError: true, content: [{ type: 'text', text: 'permission denied: key=SECRET' }] }), /DINGTALK_PERMISSION_DENIED/);
+  assert.throws(() => normalizeCliResult({ error: { message: 'permission denied: key=SECRET' } }), /DINGTALK_PERMISSION_DENIED/);
   const result = await fetchRequirementDocument(url, { env: {} });
   assert.match(result.requirement_documents[0].error_detail.message, /当前项目/);
   assert.doesNotMatch(JSON.stringify(result), /SECRET/);

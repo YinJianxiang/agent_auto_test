@@ -1,5 +1,9 @@
 # 项目能力入口
 
+用户要求匹配需求、先冒烟再全量、失败后本人卡片确认提单或拒绝并结束时，使用`skills/acceptance-workflow/SKILL.md`和`npm run acceptance -- help`。
+
+业务测试产物使用 `output/` 自动目录入口，历史迁移及执行留痕遵循 `docs/runtime/output-layout.md`；后续命令使用CLI返回的实际路径。
+
 准备业务测试数据时先读 `skills/test-data/SKILL.md`，从 `docs/test-data/README.md` 按模块选择配方，再引用业务知识；执行共用现有fixture工具，实际账号、参数与证据留在本地任务目录。
 
 业务造数默认直接写环境配置的测试数据库，只回读写入库；不增加ADB写入、同步等待或读取端校验。按最终记录验收，内部专项诊断需用户明确要求。规则仍走用户操作，任务及动作记录由业务触发产生。
@@ -12,8 +16,8 @@
 
 接到需求测试、继续测试或失败诊断任务时，先读`skills/agent-workflow/SKILL.md`，运行`npm run agent -- init/next`获取当前阶段、缺口和命令。按真实产物推进；只有获取文档时使用文档读取入口。
 
-需要读取 TAPD 或钉钉文档时，先阅读 `skills/requirement-document/SKILL.md`，使用本项目 `npm run requirements -- fetch`。本包包含直接连接钉钉文档 MCP 的实现；检查配置和命令结果后再判断是否可用。
+需要读取 TAPD 或钉钉文档时，先阅读 `skills/requirement-document/SKILL.md`，使用本项目 `npm run requirements -- fetch`。钉钉通过已安装的 DWS CLI 读取，检查登录态、组织和文档权限。报告收件人仅从`.env`配置，见`docs/runtime/dingtalk-cli.md`。
 
-运行 `npm run doctor` 检查安装条件；`npm run requirements:smoke` 用本地模拟 MCP 验证完整文档读取链路，不访问真实文档。真实访问需在本包 `.env` 配置目标环境凭证。安装和使用入口见 README.md。
+运行 `npm run doctor` 检查安装条件；`npm run requirements:smoke` 用离线 CLI 进程夹具验证文档读取链路，不访问真实文档。真实访问需 DWS 登录及文档权限。安装和使用入口见 README.md。
 
 从需求生成用例时，先按`docs/generation-review.md`读取项目业务知识、划分等价类并选择边界与必要组合，使用版本2记录样本选择及复核；经验无匹配不代表业务知识已读。正式用例按`docs/requirement-understanding.md`建立来源可追溯的规则清单，使用rules-init/rules-check和cases bind。关键词候选、未确认推断或扩展范围不能直接绑定为正式验收；明确规则由Agent审阅，无需重复询问用户。

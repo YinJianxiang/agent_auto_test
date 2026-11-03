@@ -57,10 +57,13 @@ function actionActorIds(actions) {
 }
 
 function evidencePath(runId, caseId, attemptId) {
-  const safe = (value) => String(value).replace(/[^A-Za-z0-9._-]/g, '_');
-  const dir = path.join(RUNTIME_ROOT, 'evidence', safe(runId), safe(caseId));
+  const runFile=require('./output-store').runFile(runId);
+  const run=readDocument(runFile),number=run.results[caseId].attempts.findIndex(a=>a.attempt_id===attemptId)+1;
+  const task=loadTestTask(require('./output-store').taskFile(run.test_task_id));
+  const testCase=resolveCaseSource(task).cases.find(c=>c.case_id===caseId);
+  const dir = path.join(require('./output-report').attemptDir(runFile,testCase,number),'screenshots');
   ensureDir(dir);
-  return path.join(dir, `${safe(attemptId)}.png`);
+  return path.join(dir, 'execution.png');
 }
 
 function getPath(value, dottedPath) {
@@ -695,6 +698,9 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
   const boundary = contextBoundary(testCase);
   const routes = [];
   function watchPage(page, actor) {
+    const log=message=>fs.appendFileSync(path.join(path.dirname(path.dirname(evidenceFile)),'console.log'),require('./output-report').clean(message)+'\n');
+    page.on('console', message=>log({at:new Date().toISOString(),actor,type:message.type(),text:message.text()}));
+    page.on('pageerror', error=>log({at:new Date().toISOString(),actor,type:'pageerror',text:error.message}));
     page.on('framenavigated', frame => {
       if (frame !== page.mainFrame()) return;
       routes.push({ at: new Date().toISOString(), actor, url: require('./failure-evidence').safeUrl(frame.url()) });
@@ -762,6 +768,7 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
       activePage = page;
       updateCheckpoint(runFile, { caseId: testCase.case_id, attemptId, checkpoint: 'before_action', stepIndex: index });
       const stepFile = screenshotFile(`step-${String(index + 1).padStart(4,'0')}`);
+      require('./output-report').step(runFile,testCase,attemptId,index,{phase:'started',action:action.action,input:redact(action)});
       const result = await performAction(page, action, {
         evidenceFile:stepFile,
         browserContext: contexts.get(actorId),
@@ -773,6 +780,7 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
       });
       actionResults.push({ ...redact(result || {}), index, action: action.action, execution_status: 'passed',
         action_revision: require('./common').hashDefinition(action) });
+      require('./output-report').step(runFile,testCase,attemptId,index,{phase:'completed',action:action.action,result:redact(result || {})});
       updateCheckpoint(runFile, { caseId: testCase.case_id, attemptId, checkpoint: 'action_dispatched', stepIndex: index });
       if (action.action === 'screenshot' || action.screenshot || action.action.startsWith('expect-')) {
         if (action.action !== 'screenshot') await page.screenshot({ path: stepFile, fullPage: true });
@@ -803,6 +811,7 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
     return { case_id: testCase.case_id, outcome: 'PASS', attempt_id: attemptId, evidence: relativeEvidence, evidence_files:evidence, action_results: actionResults };
   } catch (error) {
     const failurePhase = resourceFinishStarted ? 'cleanup' : executionPhase;
+    require('./output-report').step(runFile,testCase,attemptId,failedStep,{phase:'failed',failure_phase:failurePhase,error:error.message});
     let relativeEvidence = null;
     try {
       if (activePage) {
@@ -837,9 +846,9 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
   }
 }
 
-async function executeRun(options) {
+async function executeRunCore(options) {
   require('./runtime-version').runtimeVersion();
-  const runFile = path.resolve(options.runFile);
+  const runFile = require('./output-store').resolve(path.resolve(options.runFile));
   const run = loadRun(runFile);
   const taskFile = path.join(require('./common').TASKS_ROOT, run.test_task_id, 'task.yaml');
   const task = loadTestTask(taskFile);
@@ -901,7 +910,7 @@ async function executeRun(options) {
   let fixture = null;
   if (options.dryRun) await executeCases();
   else {
-    const directory = path.join(path.dirname(runFile), 'data-fixtures');
+    const directory = path.join(path.dirname(runFile), 'test-data');
     if (task.data_fixtures?.length) recordRunFixtures(runFile, { status: 'preparing', directory });
     try {
       const wrapped = await withTaskFixtures({ task, environment,
@@ -917,6 +926,23 @@ async function executeRun(options) {
   return { run_id: run.run_id, dry_run: Boolean(options.dryRun), business_review:businessReview, results, data_fixtures: fixture,
     ...(finalRun ? { status: finalRun.status, summary: finalRun.summary } : {}),
     ...(options.dryRun ? { fixture_plan: task.data_fixtures?.map((f) => ({ id: f.id, table: f.table, rows: f.rows.length })) || [] } : {}) };
+}
+
+async function executeRun(options) {
+  let result;
+  try {
+    result = await executeRunCore(options);
+    return result;
+  } finally {
+    if (!options.dryRun) {
+      try {
+        const delivery = await require('./dingtalk-report').finishRun(path.resolve(options.runFile));
+        if (result) Object.assign(result, delivery);
+      } catch {
+        if (result) result.report_error = 'RUN_REPORT_GENERATION_FAILED';
+      }
+    }
+  }
 }
 
 module.exports = {

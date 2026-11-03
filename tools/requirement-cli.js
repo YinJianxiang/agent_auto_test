@@ -42,6 +42,10 @@ async function main() {
   if (cli._[0] === 'fetch') {
     if (!cli.url) throw Error('Usage: npm run requirements -- fetch --url <TAPD or DingTalk URL> [--output <file>] [--env-file <file>]');
     if (cli['env-file']) loadEnvFile(path.resolve(cli['env-file']));
+    if (!cli.output) {
+      const item=require('./output-store').requirement({url:cli.url,title:cli.title});
+      cli.output=path.join(require('./output-store').allocate(path.join(item.dir,'01-requirement'),'v'),'document.json');
+    }
     const maxDocuments = cli['max-documents'] ? Number(cli['max-documents']) : undefined;
     if (maxDocuments !== undefined && (!Number.isInteger(maxDocuments) || maxDocuments < 1 || maxDocuments > 100)) throw Error('--max-documents must be an integer from 1 to 100');
     const result = await require('./requirement-document').fetchRequirementDocument(cli.url, {

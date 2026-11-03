@@ -78,7 +78,7 @@ function validateTestTask(value, options = {}) {
   }
   if (options.resolveSource && task.case_source.kind === 'file') {
     try {
-      const source = loadCaseSource(task.case_source.ref, options.projectRoot || ROOT);
+      const source = pinnedSource(task, options.projectRoot || ROOT);
       const actual = `sha256:${sha256File(source.file)}`;
       if (actual !== task.case_source.revision) errors.push('CASE_SOURCE_CHANGED');
       const selected = selectCases(source, task.selection);
@@ -113,9 +113,17 @@ function loadTestTask(file) {
 
 function resolveCaseSource(task, projectRoot = ROOT) {
   if (task.case_source.kind !== 'file') throw new Error('PLATFORM_SOURCE_REQUIRES_ADAPTER');
-  const source = loadCaseSource(task.case_source.ref, projectRoot);
+  const source = pinnedSource(task, projectRoot);
   if (source.revision !== task.case_source.revision) throw new Error('CASE_SOURCE_CHANGED');
   return source;
+}
+function pinnedSource(task, projectRoot) {
+  let source,error;
+  try {source=loadCaseSource(task.case_source.ref,projectRoot);}catch(e){error=e;}
+  if(source?.revision===task.case_source.revision)return source;
+  const archived=require('./output-store').archivedSource(task.case_source.revision);
+  if(archived) {const historical=loadCaseSource(archived,projectRoot);if(historical.revision===task.case_source.revision)return {...historical,archived_source:true};}
+  if(error)throw error;return source;
 }
 
 function createTestTask(input, runtimeRoot = TASKS_ROOT) {
@@ -130,19 +138,23 @@ function createTestTask(input, runtimeRoot = TASKS_ROOT) {
     created_at: task.created_at || now,
     updated_at: now,
   };
-  const file = path.join(runtimeRoot, stored.test_task_id, 'task.yaml');
+  const file = runtimeRoot === TASKS_ROOT
+    ? path.join(require('./output-store').taskDirectory(stored), 'task.yaml')
+    : path.join(runtimeRoot, stored.test_task_id, 'task.yaml');
+  if (runtimeRoot === TASKS_ROOT && fs.existsSync(require('./output-store').taskFile(stored.test_task_id))) throw new Error(`TEST_TASK_EXISTS: ${stored.test_task_id}`);
   if (fs.existsSync(file)) throw new Error(`TEST_TASK_EXISTS: ${stored.test_task_id}`);
   ensureDir(path.dirname(file));
   writeDocument(file, stored);
+  if (runtimeRoot === TASKS_ROOT && !require('./output-store').internalSource(stored.case_source.ref)) require('./output-store').register('tasks',stored.test_task_id,file);
   return { task: stored, file };
 }
 
 function listTestTasks(runtimeRoot = TASKS_ROOT) {
-  if (!fs.existsSync(runtimeRoot)) return [];
-  return fs.readdirSync(runtimeRoot, { withFileTypes: true })
+  const legacy = !fs.existsSync(runtimeRoot) ? [] : fs.readdirSync(runtimeRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => path.join(runtimeRoot, entry.name, 'task.yaml'))
-    .filter(fs.existsSync)
+    .filter(fs.existsSync);
+  return [...new Set([...legacy,...(runtimeRoot === TASKS_ROOT ? Object.values(require('./output-store').registry().tasks).map(f=>path.join(ROOT,f)) : [])])]
     .map((file) => {
       const task = readDocument(file);
       return {

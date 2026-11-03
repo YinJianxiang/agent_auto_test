@@ -7,6 +7,7 @@
 | control/auto-pause-delete | 配置自动执行任务，TtAutoPauseDeleteRule 暂停/删除 | [项目与窗口累计消耗](control/auto-pause-delete.md) | 已有 qat215 路由依据；实际环境、账号、母本需本轮核验 |
 | control/datacontrol-bytedance | DataControl 多指标、小时、ROI、单书剧大盘 | [字节管控样本](control/datacontrol-bytedance.md) | 方法已迁移；原场景目录过期，具体公式与表仍需按场景复核 |
 | dashboards/free-project-book-name | 2321 免费短剧项目书名回填 | [项目日报样本](dashboards/free-project-book-name.md) | 复用真实有效账户、同类型母本与真实书籍；仅写配置测试库，执行结果留本地 |
+| dashboards/client-key-behavior | 客户端免费短剧关键行为指标 | [项目与广告加权指标样本](dashboards/client-key-behavior.md) | 已核实日报模型与广点通母本方法；实际账号、关联及字段尺度每轮重验；渠道源模型与媒体拉取映射不据此视为已验证 |
 | assets/client-app-import | 3101 客户端 APP 资产导入 | [客户端 APP 导入样本](assets/client-app-import.md) | 已核查模板及客户端付费短剧关联要求；执行结果及实例留本地 |
 | assets/book-list-upload | 3408 书单/剧单上传准备阶段 | [书单上传样本](assets/book-list-upload.md) | 只验收上传及保存时，核对具体分支，不将配置补全误判为最终广告提交 |
 
