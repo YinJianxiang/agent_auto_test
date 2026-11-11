@@ -42,6 +42,19 @@ test('report escapes table/html content and known credential values',()=>{
     assert.match(report,/&lt;script&gt;/);
   } finally { if(old===undefined)delete process.env.REPORT_TEST_SECRET;else process.env.REPORT_TEST_SECRET=old; }
 });
+test('model report imports only matching Run and latest attempt; changed attempts invalidate scores',t=>{
+  const {hash}=require('../tools/model-grader');
+  const data=input(),dir=path.join(ROOT,'.test-workbench','model-report-tests',randomUUID());
+  fs.mkdirSync(dir,{recursive:true});t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  data.reportFile=path.join(dir,'report.md');
+  const attempt={attempt_id:'A1',completed_at:'now',outcome:'FAIL',actual:'wrong'};
+  data.run.results.A={attempts:[attempt]};
+  const report={kind:'model-grades',binding:{run_id:'R',attempts:{A:hash(attempt)}},grades:[{case_id:'A',status:'GRADED',score:100,hard_status:'FAIL',final_verdict:'FAIL',dimensions:[]}]};
+  writeDocument(path.join(dir,'model-scores.json'),report);
+  assert.match(renderRunReport(data),/100 \| FAIL \| FAIL/);
+  data.run.results.A.attempts.push({...attempt,attempt_id:'A2'});
+  assert.match(renderRunReport(data),/已拒绝展示为有效评分/);
+});
 test('standard CLI writes a readable failure report with exact mismatch and screenshot',async()=>{
   const key=randomUUID();
   const file=path.join(ROOT,'.test-workbench','report-tests',key,'cases.json');

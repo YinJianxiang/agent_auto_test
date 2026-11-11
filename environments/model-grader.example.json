@@ -1,0 +1,6 @@
+{
+  "endpoint": "https://your-approved-grading-service.example/chat/completions",
+  "model": "your-grading-model",
+  "api_key_env": "AGENT_GRADER_API_KEY",
+  "timeout_ms": 30000
+}

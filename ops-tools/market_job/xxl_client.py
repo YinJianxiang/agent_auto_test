@@ -24,7 +24,7 @@ def _load_dotenv(path: Path) -> None:
 
 _load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-DEFAULT_XXL_BASE = "http://192.168.1.72:8678/xxl-job-admin"
+DEFAULT_XXL_BASE = ""
 STD_HANDLER = "ttStdAutoDeliveryStartByRule"
 
 
@@ -43,7 +43,10 @@ class XxlJobClient:
         timeout: int = 30,
         session: requests.Session | None = None,
     ) -> None:
-        self.base_url = (base_url or os.getenv("XXL_JOB_ADMIN_BASE_URL") or DEFAULT_XXL_BASE).rstrip("/") + "/"
+        configured_url = base_url or os.getenv("XXL_JOB_ADMIN_BASE_URL") or DEFAULT_XXL_BASE
+        if not configured_url.startswith(("http://", "https://")):
+            raise ValueError("请配置 XXL_JOB_ADMIN_BASE_URL 或传入 base_url")
+        self.base_url = configured_url.rstrip("/") + "/"
         self.username = username or os.getenv("XXL_JOB_ADMIN_USER", "").strip()
         self.password = password if password is not None else os.getenv("XXL_JOB_ADMIN_PASSWORD", "")
         self.timeout = timeout

@@ -10,6 +10,8 @@
 | dashboards/client-key-behavior | 客户端免费短剧关键行为指标 | [项目与广告加权指标样本](dashboards/client-key-behavior.md) | 已核实日报模型与广点通母本方法；实际账号、关联及字段尺度每轮重验；渠道源模型与媒体拉取映射不据此视为已验证 |
 | assets/client-app-import | 3101 客户端 APP 资产导入 | [客户端 APP 导入样本](assets/client-app-import.md) | 已核查模板及客户端付费短剧关联要求；执行结果及实例留本地 |
 | assets/book-list-upload | 3408 书单/剧单上传准备阶段 | [书单上传样本](assets/book-list-upload.md) | 只验收上传及保存时，核对具体分支，不将配置补全误判为最终广告提交 |
+| assets/material-adx-rankings | 三方素材池、素材排行榜入口样本 | [三方与排行榜样本](assets/material-adx-rankings.md) | 已实测新视频上传、审核、三方关联与默认今日排行榜样本及列表可见；维度筛选分支未实测，当前上传命令未内置造数参数 |
+| batch-creation/std-material-hq-metrics | 客户端付费小说按ARPU、ROI_H24等指标圈选优质素材 | [优质素材指标圈选样本](batch-creation/std-material-hq-metrics.md) | 2026-11-07已实测上传、素材资格准备、`_cltplay`统计写入（`pline_form=cltmain`）、页面建规则与提交、组合集合核对；独立公式和媒体创建不据此判通过；页面方法已补充，不含账户刷新 |
 
 以上是已整理的模块，不代表其他模块已具备可执行配方。看板、批创及其他功能按各自数据模型补充；历史需求中的造数文件、脚本和运行结果仍是实例来源，不能直接当作默认配方使用。
 

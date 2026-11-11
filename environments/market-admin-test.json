@@ -1,5 +1,5 @@
 {
-  "baseURL": "http://192.168.0.215:12121/market-admin/",
+  "baseURL": "https://qatmarket.dzods.cn/market-admin/",
   "database_mode": "read-write",
   "database": {
     "driver": "mysql",

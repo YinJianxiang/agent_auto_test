@@ -13,7 +13,7 @@ import requests
 def _load_dotenv(path: Path) -> None:
     if not path.exists():
         return
-    for raw in path.read_text(encoding="utf-8").splitlines():
+    for raw in path.read_text(encoding="utf-8-sig").splitlines():
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
@@ -25,7 +25,7 @@ def _load_dotenv(path: Path) -> None:
 
 _load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-DEFAULT_BASE_URL = "http://192.168.0.215:12121/market-admin"
+DEFAULT_BASE_URL = ""
 SYNC_PATH = "channel/channelAccount/syncAccountInfo/{account}"
 
 
@@ -55,7 +55,10 @@ class MarketAdminClient:
         timeout: int = 60,
         session: requests.Session | None = None,
     ) -> None:
-        self.base_url = (base_url or os.getenv("MARKET_ADMIN_BASE_URL") or DEFAULT_BASE_URL).rstrip("/") + "/"
+        configured_url = base_url or os.getenv("MARKET_ADMIN_BASE_URL") or DEFAULT_BASE_URL
+        if not configured_url.startswith(("http://", "https://")):
+            raise ValueError("请配置 MARKET_ADMIN_BASE_URL 或传入 base_url")
+        self.base_url = configured_url.rstrip("/") + "/"
         self.username = username or os.getenv("MARKET_ADMIN_LOGIN_USER", "").strip()
         self.password = password if password is not None else os.getenv("MARKET_ADMIN_LOGIN_PASSWORD", "")
         self.login_code = login_code if login_code is not None else os.getenv("MARKET_ADMIN_LOGIN_CODE", "123456")

@@ -32,7 +32,7 @@ async function main() {
       if (match && req.method() === 'POST') requests.set(match[1], req);
     });
     page.setDefaultTimeout(15000);
-    await page.goto('http://192.168.0.215:12121/market-admin/login', { timeout: 25000 });
+    await page.goto('https://qatmarket.dzods.cn/market-admin/login', { timeout: 25000 });
     for (const [selector, name] of [['#username', 'MARKET_ADMIN_LOGIN_USER'], ['#password', 'MARKET_ADMIN_LOGIN_PASSWORD'], ['#validCode', 'MARKET_ADMIN_LOGIN_CODE']]) {
       if (!process.env[name]) throw new Error(`Missing configuration: ${name}`);
       await page.locator(selector).fill(process.env[name]);

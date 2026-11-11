@@ -6,6 +6,7 @@
 
 - `01-requirement/`：正文、来源、图片和附件。
 - `02-analysis/`：工作流、规则、知识审阅、任务配置及代码辅助证据。
+- `02-analysis/tool-calls/call-001/`：独立工具按任务、用例、步骤关联的调用、日志、回执与报告；见[统一工具执行](tool-execution.md)。
 - `03-cases/v001/`：本版生成输入、用例、绑定；后续版本递增，保留原用例ID。
 - `04-runs/YYYYMMDD_HHmmss_001/`：上海时间标识的执行轮次，保存原 Run ID。
 - `04-runs/<轮次>/cases/<用例ID>_<短名>/attempt-001/`：每次尝试的步骤日志、结果、执行说明及截图。

@@ -1,11 +1,14 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');process.chdir(root);
-const checks=[];const check=(name,fn)=>{try{checks.push({name,ok:true,detail:fn()});}catch(e){checks.push({name,ok:false,detail:e.message});}};
+require('../tools/integrations/tapd').loadEnvFile();
+const checks=[];const check=(name,fn,required=true)=>{try{checks.push({name,ok:true,required,detail:fn()});}catch(e){checks.push({name,ok:false,required,detail:e.message});}};
 check('release-version',()=>require('../tools/runtime-version').runtimeVersion());
 check('experience-workflow',()=>{require('../tools/experience');if(!fs.existsSync(path.join(root,'docs/experience-workflow.md')))throw Error('Experience workflow documentation missing');return 'Local guidance capture, scoped snapshots, review and feedback gates installed; remote service not configured';});
 check('node',()=>{if(Number(process.versions.node.split('.')[0])<24)throw Error('Node.js 24+ required');return process.version;});
 for(const name of ['playwright','yaml','mysql2','xlsx'])check(name,()=>require.resolve(name));
-check('dws-cli',()=>require('../tools/integrations/dws').executable());
+check('dws-cli',()=>require('../tools/integrations/dws').executable(),false);
+check('operations-tools',()=>{for(const file of ['requirements.txt','ops-tools/README.md','ops-tools/market_admin/sync_accounts.py','ops-tools/market_job/trigger_standard_zhiqing_auto_delivery.py'])if(!fs.existsSync(path.join(root,file)))throw Error('Operations module missing: '+file);return 'Account sync and job modules installed; credentials and service addresses are local configuration';});
+check('tool-execution',()=>{const {catalog}=require('../tools/tool-execution');for(const tool of Object.values(catalog))if(!fs.existsSync(path.join(root,'ops-tools',...tool.module.split('.'))+'.py'))throw Error('Tool module missing');if(!fs.existsSync(path.join(root,'docs/runtime/tool-execution.md')))throw Error('Tool execution guide missing');return 'Independent tools with task/case/step evidence installed; business verification remains separate';});
 check('requirement-document',()=>{require('../tools/requirement-document');if(!fs.existsSync(path.join(root,'skills/requirement-document/SKILL.md')))throw Error('Bundled document skill missing');return 'TAPD + DingTalk CLI reader installed; real access needs DWS login';});
 check('requirement-understanding',()=>{require('../tools/requirement-understanding');require('../tools/requirement-case-binding');if(!fs.existsSync(path.join(root,'docs/requirement-understanding.md')))throw Error('Rule workflow documentation missing');return 'Rule provenance, scope and confirmation checks installed';});
 check('scenario-matrix',()=>{const {validateMatrix}=require('../tools/scenario-matrix');validateMatrix(JSON.parse(fs.readFileSync(path.join(root,'docs/examples/test-design-profile.json'),'utf8')).scenario_matrix);if(!fs.existsSync(path.join(root,'docs/scenario-matrix.md')))throw Error('Scenario matrix documentation missing');return 'Generic matrix audit and portable project profile example installed; business dimensions remain external';});
@@ -17,4 +20,5 @@ check('module-test-data',()=>{for(const file of ['skills/test-data/SKILL.md','do
 check('chromium',()=>{const p=require('playwright').chromium.executablePath();if(!fs.existsSync(p))throw Error('Run npx playwright install chromium');return p;});
 check('project-config',()=>require('../tools/project-config').loadSystemCatalog().__file);
 check('writable-workspace',()=>{const p=path.join(root,'.test-workbench');fs.mkdirSync(p,{recursive:true});const f=path.join(p,`doctor-${process.pid}`);fs.writeFileSync(f,'ok');fs.unlinkSync(f);return p;});
-console.log(JSON.stringify({ready:checks.every(c=>c.ok),checks},null,2));if(checks.some(c=>!c.ok))process.exitCode=1;
+const ready=checks.filter(c=>c.required).every(c=>c.ok);
+console.log(JSON.stringify({ready,integration_ready:checks.filter(c=>!c.required).every(c=>c.ok),checks},null,2));if(!ready)process.exitCode=1;

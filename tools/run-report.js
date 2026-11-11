@@ -111,6 +111,17 @@ function renderRunReport({ run, task, source, summary, reportFile }) {
     }).filter(Boolean);
     lines.push('',links.length?links.join(' · '):'没有可用的本地证据文件。');
   }
+  const gradeFile = path.join(path.dirname(reportFile), 'model-scores.json');
+  if (fs.existsSync(gradeFile)) {
+    try {
+      const report = JSON.parse(fs.readFileSync(gradeFile, 'utf8'));
+      const { hash, renderGrades } = require('./model-grader');
+      const valid = report.kind === 'model-grades' && report.binding?.run_id === run.run_id && Array.isArray(report.grades)
+        && report.grades.length > 0 && report.grades.every(g => report.binding.attempts?.[g.case_id]
+          && report.binding.attempts[g.case_id] === hash(run.results?.[g.case_id]?.attempts?.at(-1)));
+      lines.push('', valid ? renderGrades(report) : '## 模型辅助评分\n\n评分记录与当前Run或最新尝试不一致，已拒绝展示为有效评分。');
+    } catch { lines.push('', '模型评分记录无法读取，未纳入判定。'); }
+  }
   lines.push('',`Run：${safeText(run.run_id)}；状态更新时间：${safeText(run.updated_at)}`, '');
   return lines.join('\n');
 }

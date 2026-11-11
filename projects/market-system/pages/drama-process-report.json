@@ -4,7 +4,7 @@
     {
       "page_id": "bytedance-process-report",
       "system": "dasheng",
-      "url": "http://192.168.0.215/newdz/home#/newdz/processmanage/bytedance/kanban",
+      "url": "https://tf-180-test.dzods.cn/newdz/home#/newdz/processmanage/bytedance/kanban",
       "route": "/newdz/home#/newdz/processmanage/bytedance/kanban",
       "menu_path": [],
       "controls": [],

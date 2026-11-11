@@ -9,7 +9,7 @@ const start='input[placeholder="开始日期"]:visible',end='input[placeholder="
 const headers=['日期','最早下载时间','剧目','剧目ID','审核负责人','11点','14点','17点','21点','过审素材数','拒审素材数','待审素材数','素材总数','操作'];
 const downloadHeaders=['短剧ID','短剧名称','抖音视频ID','智投素材ID','素材来源','素材名称','素材下载状态','上传人','上传时间','审核负责人','素材审核状态','素材审核人','素材审核操作'];
 const search={action:'click',selector:{css:'button:visible:has-text("搜索")',index:0},response_path_suffix:'/adminNew/api/4525',request_fields:['startTime','endTime','bookId','auditor','auditStatus']};
-const nav=(download=false)=>[{action:'goto',url:'http://192.168.0.215:12121/market-admin/'},{action:'goto-system',system:'dasheng',waitMs:3500},{action:'expect-visible',selector:'text="素材管理中心" >> nth=0'},
+const nav=(download=false)=>[{action:'goto',url:'https://qatmarket.dzods.cn/market-admin/'},{action:'goto-system',system:'dasheng',waitMs:3500},{action:'expect-visible',selector:'text="素材管理中心" >> nth=0'},
  {action:'click',selector:'text="素材管理中心" >> nth=0'},{action:'expect-visible',selector:`text="${download?'外采素材下载':'外采素材剧单'}" >> nth=0`},{action:'click',selector:`text="${download?'外采素材下载':'外采素材剧单'}" >> nth=0`},
  {action:'expect-url',includes:download?'/externally_sourced_material':'/externally_sourced_material_book_list'},
  {action:'expect-visible',selector:`.el-table:visible th:has-text("${download?'审核负责人':'最早下载时间'}")`},{action:'expect-count',selector:table,value:1}];

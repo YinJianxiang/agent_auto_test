@@ -1,5 +1,7 @@
 # Agent Auto Test
 
+DSH 插件打包：运行 `npm run package:dsh` 或 `scripts/distribution/package.ps1`，生成可直接安装的 `.tgz` 包。安装与使用见 [DSH 插件说明](scripts/distribution/plugin/README.md)。独立工作目录包使用 `package.ps1 -Format workspace`。
+
 新增[需求匹配、冒烟、全量与本人卡片确认流程](docs/runtime/acceptance-workflow.md)：`npm run acceptance -- help`。冒烟未全过即暂停，确认提单或拒绝后都结束本轮，不自动重测。
 
 测试产物统一入口为本地 `output/index.html`：按需求查看用例、当前报告、历次执行及每条用例的尝试过程。目录命名、历史迁移和命令见[产物目录说明](docs/runtime/output-layout.md)。

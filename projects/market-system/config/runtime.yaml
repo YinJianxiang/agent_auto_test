@@ -1,10 +1,10 @@
 runtime:
   market-admin:
-    baseURL: http://192.168.0.215:12121/market-admin/
+    baseURL: https://tf-180-test.dzods.cn/market-admin/
     urlIncludes: /market-admin/
     titleIncludes: 点众智投平台
   dasheng:
-    baseURL: http://192.168.0.215/newdz/home
+    baseURL: https://tf-180-test.dzods.cn/newdz/home
     entrySystem: market-admin
     entrySelector: a.J_menuItem[href*="/newdz/"]
     urlIncludes: /newdz/

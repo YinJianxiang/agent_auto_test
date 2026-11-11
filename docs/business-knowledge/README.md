@@ -6,12 +6,27 @@
 
 组织方式见[知识架构与测试流程](architecture.md)，原始资料盘点见[来源清单](source-inventory.json)。业务主题主文档集中讲规则、链路、测试准备要求、验收及缺口；实际账号、数据ID和运行证据属于本次任务，不与可复用知识混放。
 
+2026-11-11按用户要求新增[AI类需求知识库](ai/README.md)，作为跨业务专题收录AI问数规则、分层测试、评分与Trace核验、单轮执行指导；与原业务主题交叉引用，不重划批创、管控和数据看板归属。
+
 | 业务块 | 范围 | 已积累知识入口 |
 |---|---|---|
 | [批创](batch-creation/README.md) | 创建前配置及资产准备、圈素材及分配、发起批创、创建结果与媒体实际产物核对 | 批创测试方法、客户端付费小说、R3素材起量、[智擎素材圈选测试经验](batch-creation/std-auto-material-selection-testing.md) |
 | [管控](control/README.md) | 配置自动执行任务（暂停/删除）与 DataControl 字节管控（两套勿混） | [自动任务表路由](control/auto-pause-delete-routing.md)、[SQL圈选测法](control/sql-selection-testing.md)、[分层验收](control/testing-method.md)；DataControl：[造数](control/bytedance/seed-preparation.md)、[业务线](control/bytedance/business-lines.md) |
 | [数据看板](dashboards/README.md) | 已有报表及看板相关资料 | [头条／字节主题入口](dashboards/bytedance/README.md)、过程管理、消耗TOP10及对应报表口径 |
 | [其他](other/README.md) | 独立业务及归属未确认资料 | 素材审核、账户分类、历史共用源码知识 |
+
+## 按问题查找
+
+| 想知道什么 | 入口 |
+|---|---|
+| 功能应该怎么工作 | 上表对应业务主题及当前需求 |
+| AI问数、Agent需求如何理解、设计用例和评测 | [AI类需求知识库](ai/README.md) |
+| token 无效、账户或资产异常怎么处理 | [共用能力](shared/README.md) |
+| 数据怎么准备、实际结果怎么验证 | [测试方法](methods/README.md) |
+| 需要上传素材或借助外部素材Skill准备样本 | [通过知识调用外部素材工具](shared/external-material-tool.md)，按本机工具登记定位并调用 |
+| 某次测试用了什么账号、执行结果怎样 | 本地 `output/` 对应需求和 Run；历史资料不作为默认规则 |
+
+共用能力与测试方法是知识类型，不新增业务块。同一规则维护一份主文档，业务页通过链接引用。来源清单用于追溯，不等同于有效知识清单。
 
 ## 已有资料的分类方式
 

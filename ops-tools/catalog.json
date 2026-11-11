@@ -1,0 +1,17 @@
+{
+  "account-sync": {
+    "module": "market_admin.sync_accounts",
+    "input_files": ["--excel"],
+    "guide": "docs/business-knowledge/shared/account-authorization.md"
+  },
+  "bilibili-material": {
+    "module": "market_admin.bilibili_material",
+    "input_files": ["--metadata"],
+    "guide": "docs/business-knowledge/methods/material-upload.md"
+  },
+  "material-upload": {
+    "module": "market_admin.upload_material",
+    "input_files": ["--file", "--metadata"],
+    "guide": "docs/business-knowledge/methods/material-upload.md"
+  }
+}

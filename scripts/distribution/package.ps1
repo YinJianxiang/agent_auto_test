@@ -1,6 +1,12 @@
+param([ValidateSet('dsh', 'workspace')][string]$Format = 'dsh')
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '../..')
 try {
+    if ($Format -eq 'dsh') {
+        & node scripts/distribution/build-plugin.cjs
+        if ($LASTEXITCODE -ne 0) { throw 'DSH plugin build failed' }
+        return
+    }
     $buildJson = & node scripts/distribution/build.cjs
     if ($LASTEXITCODE -ne 0) { throw 'Release build failed' }
     $release = ($buildJson -join "`n") | ConvertFrom-Json

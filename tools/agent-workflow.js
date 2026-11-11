@@ -113,7 +113,7 @@ function validateArtifact(state, stage, file) {
   }
   if (stage === 'task') {
     const { loadTestTask } = require('./test-task-state'); const task = loadTestTask(file);
-    if (file !== path.join(TASKS_ROOT, task.test_task_id, 'task.yaml')) throw Error('REGISTERED_TEST_TASK_REQUIRED');
+    if (file !== own(require('./output-store').taskFile(task.test_task_id))) throw Error('REGISTERED_TEST_TASK_REQUIRED');
     if (own(task.case_source.ref) !== refs.bound.file || task.case_source.revision !== 'sha256:' + refs.bound.sha256) throw Error('TASK_BOUND_SOURCE_MISMATCH');
     const selected = selectCases(artifact(state, 'bound'), task.selection), ids = artifact(state, 'bound').metadata.binding_review.bound_case_ids;
     if (!selected.length || selected.some(c => !ids.includes(c.case_id))) throw Error('TASK_SELECTS_UNBOUND_CASE');

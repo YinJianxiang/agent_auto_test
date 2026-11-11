@@ -5,7 +5,11 @@
     "description": "Task-scoped Playwright test orchestration framework",
     "type": "commonjs",
     "scripts": {
+        "package:dsh": "node scripts/distribution/build-plugin.cjs",
+        "package:workspace": "node scripts/distribution/build.cjs",
+        "package:verify": "node scripts/distribution/verify-install.cjs",
         "tasks": "node tools/test-task-cli.js",
+        "tool": "node tools/tool-execution-cli.js",
         "runs": "node tools/run-cli.js",
         "fixtures": "node tools/fixture-cli.js",
         "resources": "node tools/resource-cli.js",
@@ -30,7 +34,10 @@
         "code-assist": "node tools/code-assist-cli.js",
         "knowledge": "node tools/business-knowledge.js",
         "browser-index": "node tools/browser-scan-index.js",
-        "allure-report": "node tools/allure-report.js"
+        "allure-report": "node tools/allure-report.js",
+        "agent:grade": "node tools/model-grader-cli.js",
+        "ask:eval": "node .test-workbench/ask-core/run-eval.cjs",
+        "ask:core": "node .test-workbench/ask-core/run-eval.cjs output/DING-93NwLYZXWyb4R6ZOU0L7rY2AVkyEqBQm_AI问数单轮评测计划/03-cases/v010/core-cases.json"
     },
     "dependencies": {
         "mysql2": "^3.24.4",

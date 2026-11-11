@@ -31,17 +31,28 @@ function jsonmlContent(value) {
   const unsupported = new Set();
   const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   const url = value => { try { const u = new URL(value, 'https://alidocs.dingtalk.com'); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
-  function render(node, inTable = false) {
-    if (typeof node === 'string' || typeof node === 'number') return inTable ? esc(node) : String(node);
+  let hasStrikethrough = false;
+  function render(node, inTable = false, inheritedStrike = false) {
+    if (typeof node === 'string' || typeof node === 'number') {
+      // Escape text inside HTML deletion markers as well as table cells.
+      const text = inTable || inheritedStrike ? esc(node) : String(node);
+      if (inheritedStrike && text) {
+        hasStrikethrough = true;
+        return `<del>${text}</del>`;
+      }
+      return text;
+    }
     if (!Array.isArray(node) || typeof node[0] !== 'string') { unsupported.add('invalid-node'); return ''; }
     const [tag] = node;
     const attrs = node[1] && !Array.isArray(node[1]) && typeof node[1] === 'object' ? node[1] : {};
     const children = node.slice(attrs === node[1] ? 2 : 1);
-    const body = children.map(n => render(n, inTable || tag === 'table')).join('');
+    const strike = ['s', 'del', 'strike'].includes(tag) ||
+      (typeof attrs.strike === 'boolean' ? attrs.strike : inheritedStrike);
+    const body = children.map(n => render(n, inTable || tag === 'table', strike)).join('');
     if (tag === 'root') return body;
     if (/^h[1-6]$/.test(tag)) return inTable ? `<${tag}>${body}</${tag}>` : `\n${'#'.repeat(Number(tag[1]))} ${body}\n`;
     if (tag === 'p') return inTable ? `<p>${body}</p>` : `\n${attrs.list ? (attrs.list.isOrdered ? '1. ' : '- ') : ''}${body}\n`;
-    if (['span','strong','b','em','i','u','s'].includes(tag)) return body;
+    if (['span','strong','b','em','i','u','s','del','strike'].includes(tag)) return body;
     if (tag === 'br') return inTable ? '<br>' : '\n';
     if (tag === 'a') return `<a href="${esc(url(attrs.href))}">${body}</a>`;
     if (tag === 'img') return `<img src="${esc(url(attrs.src))}" alt="${esc(attrs.name || 'image')}">`;
@@ -52,7 +63,7 @@ function jsonmlContent(value) {
     return `\n[待审阅 JSONML 节点：${esc(tag)}]${body}\n`;
   }
   const content = render(tree).trim();
-  return { content, unsupported: [...unsupported] };
+  return { content, unsupported: [...unsupported], hasStrikethrough };
 }
 
 function normalizeCliResult(payload) {
@@ -67,7 +78,10 @@ function normalizeCliResult(payload) {
   return { title: String(obj.title || payload.title || ''), content: converted.content.trim(), truncated: Boolean(incomplete),
     pagination: { has_more: Boolean(signals.some(p => p.hasMore || p.has_more)), next_cursor_present: Boolean(signals.some(p => p.nextCursor || p.next_cursor || p.nextPageToken)) },
     version: obj.revision ?? obj.version ?? null,
-    review_items: converted.unsupported.map(tag => ({ kind: 'unsupported-jsonml', status: 'pending', reason: `JSONML ${tag} 节点需结合原始结构人工审阅。` })),
+    review_items: [
+      ...converted.unsupported.map(tag => ({ kind: 'unsupported-jsonml', status: 'pending', reason: `JSONML ${tag} 节点需结合原始结构人工审阅。` })),
+      ...(converted.hasStrikethrough ? [{ kind: 'strikethrough', status: 'pending', reason: '原文含删除线，已用 <del> 保留；请结合上下文审阅其有效性，不将划删除线的文字直接当作有效验收要求，也不自动删除原文。' }] : []),
+    ],
     raw_jsonml: obj.jsonml || null };
 }
 

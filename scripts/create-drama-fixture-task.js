@@ -18,14 +18,14 @@ function build(date) {
   const query = { action: 'click', selector: { role: 'button', name: '查询', exact: true } };
   const target = '${RESULT:fixtures.dramas.rows.0.book_id}';
   const actions = [
-    { action: 'goto', url: 'http://192.168.0.215:12121/market-admin/login' },
+    { action: 'goto', url: 'https://qatmarket.dzods.cn/market-admin/login' },
     ...[['#username','MARKET_ADMIN_LOGIN_USER'],['#password','MARKET_ADMIN_LOGIN_PASSWORD'],['#validCode','MARKET_ADMIN_LOGIN_CODE']]
       .map(([selector, valueFromEnv]) => ({ action: 'fill', selector, valueFromEnv })),
     { action: 'click', selector: '#submitbtn' },
     { action: 'expect-visible', selector: 'a.J_menuItem[href*="/newdz/"]' },
     { action: 'goto-system', system: 'drama' },
     { action: 'expect-visible', selector: { role: 'menuitem', name: '素材管理中心' } },
-    { action: 'goto', url: 'http://192.168.0.215/newdz/home#/newdz/processmanage/bytedance/kanban' },
+    { action: 'goto', url: 'https://qatmarket.dzods.cn/newdz/home#/newdz/processmanage/bytedance/kanban' },
     { action: 'expect-visible', selector: '.process-section >> nth=0' },
     { action: 'set-date-range', mode: 'calendar', value: [date, date] },
     query,
@@ -81,7 +81,7 @@ async function main() {
       { action: 'remote-select', selector, search: '41000003336', option: '41000003336' }, query,
       { action: 'assert-three-table-filter-linkage', expected_rows: [2,2,2] },
       ...['选剧&素材生产','测剧','追剧'].flatMap((table) => ['41000000561','41000003336'].map((book) => ({ action:'assert-row', table, predicate:{book_id:book} }))),
-      { action:'goto', url:'http://192.168.0.215/newdz/home#/newdz/processmanage/bytedance/kanban' },
+      { action:'goto', url:'https://qatmarket.dzods.cn/newdz/home#/newdz/processmanage/bytedance/kanban' },
       { action:'reload' },
       { action:'expect-visible', selector:'.process-section >> nth=0' },
       { action:'set-date-range', mode:'calendar', value:[date,date] },

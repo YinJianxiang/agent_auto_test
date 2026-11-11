@@ -31,10 +31,12 @@ def trigger(rule_ids: list[str], base_url: str, timeout: int = 60) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="仅触发个人版自动投放任务（ad_tt_auto_delivery_rule）")
     parser.add_argument("--ids", nargs="+", required=True, help="个人版规则 ID")
-    parser.add_argument("--base-url", default=os.getenv("MARKET_JOB_BASE_URL", "http://192.168.0.215:9099/market-job"))
+    parser.add_argument("--base-url", default=os.getenv("MARKET_JOB_BASE_URL", ""))
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--out", default="")
     args = parser.parse_args(argv)
+    if not args.base_url.startswith(("http://", "https://")):
+        parser.error("请配置 MARKET_JOB_BASE_URL 或传入 --base-url")
     try:
         result = trigger(parse_ids(args.ids), args.base_url, args.timeout)
     except (ValueError, requests.RequestException) as exc:

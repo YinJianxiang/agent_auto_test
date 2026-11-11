@@ -1,0 +1,3 @@
+- insert:
+    - id: agent-auto-test
+      name: '@agent-auto-test/dsh'

@@ -1,5 +1,5 @@
 {
-  "baseURL": "http://192.168.0.215:12121/market-admin/",
+  "baseURL": "https://qatmarket.dzods.cn/market-admin/",
   "database_mode": "read-write",
   "database": {
     "hostFromEnv": "DB_HOST", "portFromEnv": "DB_PORT", "databaseFromEnv": "DB_NAME",
@@ -11,6 +11,6 @@
     "tables": { "report": { "name": "ad_book_needle_report", "lease_column": "deploy_group" } }
   },
   "systems": {
-    "drama": { "entrySelector": "a.J_menuItem[href*=\"/newdz/\"]", "baseURL": "http://192.168.0.215/newdz/home" }
+    "drama": { "entrySelector": "a.J_menuItem[href*=\"/newdz/\"]", "baseURL": "https://qatmarket.dzods.cn/newdz/home" }
   }
 }

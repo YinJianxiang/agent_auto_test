@@ -25,7 +25,7 @@ def _load_dotenv(path: Path) -> None:
 
 _load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-DEFAULT_BASE_URL = "http://192.168.0.215:9099/market-job"
+DEFAULT_BASE_URL = ""
 REQUEST_KEY = "ACCLASSIFYMETRIC_V2"
 SERVICE_METHOD = "com.dz.glory.job.service.TtAccountClassifyMetricV2Service#refreshAllAccountMetrics"
 
@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--base-url",
         default="",
-        help="market-job base，默认读 MARKET_JOB_BASE_URL 或 http://192.168.0.215:9099/market-job",
+        help="market-job base，默认读 MARKET_JOB_BASE_URL",
     )
     parser.add_argument("--timeout", type=int, default=60, help="HTTP 超时秒数")
     parser.add_argument("--out", default="", help="可选，把结果写成 JSON")
@@ -129,6 +129,8 @@ def main(argv: list[str] | None = None) -> int:
         or os.getenv("MARKET_JOB_BASE_URL", "").strip()
         or DEFAULT_BASE_URL
     )
+    if not base_url.startswith(("http://", "https://")):
+        parser.error("请配置 MARKET_JOB_BASE_URL 或传入 --base-url")
 
     print(
         f"触发账户分类: pline={pline_form or '(全部)'} skipFreeze={args.skip_freeze} base={base_url}"
