@@ -5,18 +5,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const mysql = require('mysql2/promise');
-const { loadEnvFile } = require('../tools/integrations/tapd');
+const { DRAMA, REPORT, authorizeFixtures, query, count } = require('./project-data');
 const { withTaskFixtures } = require('../tools/data-fixtures');
 
-function readEnv(file) {
-  const result = {};
-  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
-    if (m) result[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
-  }
-  return result;
-}
 function runUi(date) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [path.join(__dirname, 'verify-drama-id-filter.js')], {
@@ -34,15 +25,6 @@ function runUi(date) {
 }
 
 async function main() {
-  loadEnvFile();
-  const testConfig = readEnv(process.env.AD_CONTROL_ENV_FILE || 'D:/Project/ad_control_skill/.env');
-  if (testConfig.AD_CONTROL_DB_ENV !== 'test') throw new Error('VERIFIED_TEST_CONFIG_REQUIRED');
-  for (const key of ['HOST', 'PORT', 'NAME', 'USER', 'PASSWORD']) {
-    const fallback = key === 'PORT' ? '3306' : undefined;
-    if (!process.env[`DB_${key}`] || process.env[`DB_${key}`] !== (testConfig[`AD_CONTROL_DB_${key}`] || fallback)) {
-      throw new Error(`TEST_CONFIG_MISMATCH: ${key}`);
-    }
-  }
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const directory = path.resolve(__dirname, '../.test-workbench/reports/drama-fixtures', stamp);
   fs.mkdirSync(directory, { recursive: true });
@@ -50,14 +32,11 @@ async function main() {
   const injectFailure = process.argv.includes('--fail-after-ui');
   report.inject_failure = injectFailure;
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  const connection = { host: process.env.DB_HOST, port: Number(process.env.DB_PORT), database: process.env.DB_NAME,
-    user: process.env.DB_USER, password: process.env.DB_PASSWORD, connectTimeout: 10000 };
-  let db;
   try {
-    db = await mysql.createConnection(connection);
-    const [existing] = await db.execute('SELECT COUNT(*) AS n FROM ad_book_needle_report WHERE cdate = ?', [date]);
+    const existing = await query(DRAMA, { table: REPORT, columns: [{ fn:'COUNT', column:'*', as:'n' }], where:{cdate:date}, limit:1 });
     if (Number(existing[0].n) !== 0) throw new Error('TODAY_NOT_EMPTY: choose a separate reviewed date before using this benchmark');
-    const [books] = await db.execute("SELECT book_id, MAX(drama_type) AS drama_type FROM ad_book_needle_report WHERE user_name = '-1' GROUP BY book_id ORDER BY book_id LIMIT 2");
+    const books = await query(DRAMA, { table: REPORT, columns:['book_id',{fn:'MAX',column:'drama_type',as:'drama_type'}],
+      where:{user_name:'-1'}, groupBy:['book_id'], orderBy:[{column:'book_id'}], limit:2 }, {allowMore:true});
     if (books.length !== 2) throw new Error('TWO_EXISTING_BOOK_REFERENCES_REQUIRED');
     const rows = books.flatMap((book) => ['-1', 'fixture-person'].map((user) => ({
       cdate: date, book_id: book.book_id, drama_type: book.drama_type, user_name: user,
@@ -69,12 +48,8 @@ async function main() {
     const task = { test_task_id: `DRAMA-FIXTURE-${stamp}`, execution_policy: {
       allowed: ['test-data-create', 'direct-db-write', 'db-read'], forbidden: [] },
       data_fixtures: [{ id: 'dramas', table: 'report', rows }] };
-    const environment = { database_mode: 'read-write', database: {
-      hostFromEnv: 'DB_HOST', portFromEnv: 'DB_PORT', databaseFromEnv: 'DB_NAME',
-      userFromEnv: 'DB_USER', passwordFromEnv: 'DB_PASSWORD' },
-      fixture_policy: { enabled: true, environment: 'test',
-        target: { host: connection.host, port: connection.port, database: connection.database },
-        tables: { report: { name: 'ad_book_needle_report', lease_column: 'deploy_group' } } } };
+    task.environment_ref = DRAMA;
+    const environment = authorizeFixtures(DRAMA, task);
     for (const [name, value] of [['task.json', task], ['environment.json', environment]]) {
       fs.writeFileSync(path.join(directory, name), JSON.stringify(value, null, 2));
     }
@@ -98,11 +73,9 @@ async function main() {
     report.cause = error.cause?.code || error.cause?.message?.split('\n')[0];
     report.outcome = 'BLOCKED';
   } finally {
-    if (db) {
+    if (report.lease) {
       try {
-        if (report.lease) {
-          const [remaining] = await db.execute('SELECT COUNT(*) AS n FROM ad_book_needle_report WHERE deploy_group = ?', [report.lease]);
-          report.remaining_owned_rows = Number(remaining[0].n);
+          report.remaining_owned_rows = await count(DRAMA, REPORT, 'deploy_group', [report.lease]);
           if (report.remaining_owned_rows !== 0) report.outcome = 'ERROR';
           else {
             const after = await runUi(date);
@@ -116,9 +89,7 @@ async function main() {
               report.validation = 'Injected execution failure was propagated; owned rows cleaned; business reads empty';
             }
           }
-        }
       } catch { report.outcome = 'ERROR'; report.cleanup_check = 'FAILED'; }
-      await db.end();
     }
     const file = path.join(directory, 'report.json');
     fs.writeFileSync(file, JSON.stringify(report, null, 2));

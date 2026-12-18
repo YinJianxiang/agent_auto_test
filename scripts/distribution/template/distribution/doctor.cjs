@@ -5,7 +5,12 @@ const checks=[];const check=(name,fn,required=true)=>{try{checks.push({name,ok:t
 check('release-version',()=>require('../tools/runtime-version').runtimeVersion());
 check('experience-workflow',()=>{require('../tools/experience');if(!fs.existsSync(path.join(root,'docs/experience-workflow.md')))throw Error('Experience workflow documentation missing');return 'Local guidance capture, scoped snapshots, review and feedback gates installed; remote service not configured';});
 check('node',()=>{if(Number(process.versions.node.split('.')[0])<24)throw Error('Node.js 24+ required');return process.version;});
-for(const name of ['playwright','yaml','mysql2','xlsx'])check(name,()=>require.resolve(name));
+for(const name of Object.keys(require('../package.json').dependencies))check(name,()=>require.resolve(name));
+check('data-tools',()=>{
+  for(const file of ['tools/data-cli.js','tools/data/session.js','tools/data/owned-rows.js','tools/data/redis-business.js','tools/data-assertion.js','tools/business/pre-roi-check.js','docs/runtime/database-inventory.md','docs/runtime/agent-data.md','docs/runtime/data-cli.md','docs/runtime/data-assertions.md','docs/runtime/redis-cli.md','docs/runtime/redis-business.md','docs/test-data/control/client-pre-roi.md','.env.example'])if(!fs.existsSync(path.join(root,file)))throw Error('Missing: '+file);
+  if(typeof require('../tools/data/session').operate!=='function')throw Error('Missing data session');
+  return 'MySQL and Redis tools installed; no database connection attempted';
+});
 check('dws-cli',()=>require('../tools/integrations/dws').executable(),false);
 check('operations-tools',()=>{for(const file of ['requirements.txt','ops-tools/README.md','ops-tools/market_admin/sync_accounts.py','ops-tools/market_job/trigger_standard_zhiqing_auto_delivery.py'])if(!fs.existsSync(path.join(root,file)))throw Error('Operations module missing: '+file);return 'Account sync and job modules installed; credentials and service addresses are local configuration';});
 check('tool-execution',()=>{const {catalog}=require('../tools/tool-execution');for(const tool of Object.values(catalog))if(!fs.existsSync(path.join(root,'ops-tools',...tool.module.split('.'))+'.py'))throw Error('Tool module missing');if(!fs.existsSync(path.join(root,'docs/runtime/tool-execution.md')))throw Error('Tool execution guide missing');return 'Independent tools with task/case/step evidence installed; business verification remains separate';});

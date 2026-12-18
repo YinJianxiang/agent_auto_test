@@ -1,7 +1,9 @@
 'use strict';
 
 const path = require('node:path');
-const { readDocument, resolveProjectPath, TASKS_ROOT, ROOT } = require('./common');
+const { readDocument, resolveProjectPath, ROOT } = require('./common');
+const store = require('./output-store');
+const fs = require('node:fs');
 const { loadRun } = require('./run-state');
 const { loadTestTask } = require('./test-task-state');
 const { environmentConfig } = require('./playwright-runner');
@@ -15,9 +17,19 @@ async function main(args = process.argv.slice(2)) {
   const attempt = run.results?.[ledger.owner?.case_id]?.attempts?.find(a => a.attempt_id === ledger.owner?.attempt_id);
   const evidenceRoot = path.join(ROOT, '.test-workbench', 'evidence');
   const relative = path.relative(evidenceRoot, file);
-  if (relative.startsWith('..') || path.isAbsolute(relative) || ledger.owner?.run_id !== run.run_id || !attempt) throw new Error('RESOURCE_RUN_MISMATCH');
+  if (ledger.owner?.run_id !== run.run_id || !attempt || fs.realpathSync(file) !== file) throw new Error('RESOURCE_RUN_MISMATCH');
+  if (relative.startsWith('..') || path.isAbsolute(relative)) {
+    const canonical = store.runFile(run.run_id);
+    const number = run.results[ledger.owner.case_id].attempts.indexOf(attempt) + 1;
+    const parts = path.relative(path.dirname(canonical), file).split(path.sep);
+    const registered = attempt.actual?.business_resources?.file;
+    if (resolveProjectPath(runRef) !== canonical || parts.length !== 5 || parts[0] !== 'cases' ||
+        parts[2] !== `attempt-${String(number).padStart(3,'0')}` || parts[3] !== 'screenshots' ||
+        parts[4] !== 'execution.resources.json' || !registered || resolveProjectPath(registered) !== file ||
+        !attempt.evidence?.some(ref => typeof ref === 'string' && resolveProjectPath(ref) === file)) throw Error('RESOURCE_RUN_MISMATCH');
+  }
   if (command === 'status') return resourceSummary(file);
-  const task = loadTestTask(path.join(TASKS_ROOT, run.test_task_id, 'task.yaml'));
+  const task = loadTestTask(store.taskFile(run.test_task_id));
   for (const policy of [task.execution_policy, run.execution_policy]) {
     if (!policy?.allowed?.includes('api-write') || policy.forbidden?.includes('api-write')) throw new Error('RESOURCE_RECOVERY_NOT_AUTHORIZED');
   }

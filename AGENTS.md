@@ -1,12 +1,16 @@
 # 项目能力入口
 
+浏览器自动化统一使用无头模式，包括临时观察、后台登录和媒体核验。禁止弹出浏览器窗口或抢占桌面焦点。需要人工验证时报告阻塞，不自动切换为有头模式。
+
+智投测试先执行 `npm run market:session` 验证当前项目 `.env` 的 `MARKET_ADMIN_BASE_URL`、后台登录和智投业务菜单。临时观察脚本使用 `tools/market-session.js` 的 `internal(browser)`，从后台实际入口进入。旧脚本、快照和历史登录文件里的地址不能用于选择环境。使用当前配置账号的任务指定 `environment_ref: market-admin-test` 和 `actors.primary.account_profile: market-admin-env`。指定其他身份时使用对应会话。登录或网络错误按实际阶段报告，禁止重放已提交的业务动作。
+
 用户要求“匹配需求、先冒烟再全量、失败后本人卡片确认提单或拒绝并结束”时，先读`skills/acceptance-workflow/SKILL.md`。准备阶段复用下述规则与证据流程，新入口不做影响范围分析。确认与拒绝均结束本轮，不自动重测。
 
 业务测试产物统一进入 `output/`，命名、历史迁移和逐用例留痕遵循 `docs/runtime/output-layout.md`。新业务工作流使用自动路径入口，后续命令采用返回路径；`.test-workbench/` 保留本机配置和框架内部状态。
 
-准备业务测试数据时先读 `skills/test-data/SKILL.md`，从 `docs/test-data/README.md` 按模块选择配方，再引用业务知识；执行共用现有fixture工具，实际账号、参数与证据留在本地任务目录。
+准备业务测试数据时先读 `skills/test-data/SKILL.md`，从 `docs/test-data/README.md` 按模块选择配方。MySQL、Redis 按需用 `npm run data -- …` 或 `tools/data/session.js`；入口与兼容边界见 `docs/runtime/database-inventory.md`。保留既有 Run fixture；新用例需额外只读核验时用 `assert-data`。只使用本项目 `.env`，不直连驱动、不借用其他工程、MCP 或历史临时脚本。缺配置或授权时报告阻塞，不自行扩权。
 
-业务造数默认直接写当前环境明确配置的测试数据库，只回读写入库确认保存。准备流程不增加ADB写入、同步等待、读取端或执行器映射校验；最终记录缺失就报告实际结果。只有用户明确要求专项诊断时另行检查内部链路。规则仍通过用户操作创建，任务及动作记录由业务触发产生。
+默认只在授权测试写入库造数、回读，不写 ADB、不等待同步、不增加读端或 Redis 前置。规则走用户流程，任务和动作记录由业务生成；仅在缓存为验收对象或明确授权诊断时查精确键，不写预期值。清理只限本轮所有且可核实的对象，保留操作号和脱敏结果；提交不明或清理中断先按 `docs/runtime/fixture-crash-recovery.md` 核对，禁止重放。
 
 测试任务先用`npm run code-assist -- status`检查本地源码配置；已配置时新建工作流加`--with-code`，按`docs/runtime/code-assisted-testing.md`收集并审阅代码辅助证据。代码路径配置保存在本地`.test-workbench/`，源码审阅证据保存在本地`output/`对应需求目录，知识库只保留脱敏可复用方法。
 

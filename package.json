@@ -12,9 +12,11 @@
         "tool": "node tools/tool-execution-cli.js",
         "runs": "node tools/run-cli.js",
         "fixtures": "node tools/fixture-cli.js",
+        "data": "node tools/data-cli.js",
         "resources": "node tools/resource-cli.js",
         "reliability:smoke": "node scripts/distribution/template/distribution/page-data-smoke.cjs",
         "execute": "node tools/playwright-cli.js",
+        "market:session": "node tools/market-session.js",
         "notify:dingtalk": "node tools/dingtalk-report.js",
         "acceptance": "node tools/acceptance-cli.js",
         "test:drama": "node scripts/create-drama-fixture-task.js --execute",
@@ -40,6 +42,7 @@
         "ask:core": "node .test-workbench/ask-core/run-eval.cjs output/DING-93NwLYZXWyb4R6ZOU0L7rY2AVkyEqBQm_AI问数单轮评测计划/03-cases/v010/core-cases.json"
     },
     "dependencies": {
+        "ioredis": "^5.11.1",
         "mysql2": "^3.24.4",
         "playwright": "^1.55.0",
         "xlsx": "^0.18.5",

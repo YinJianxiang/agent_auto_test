@@ -4,19 +4,18 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { fork } = require('node:child_process');
 const { once } = require('node:events');
-const mysql = require('mysql2/promise');
+const { DRAMA, REPORT, authorizeFixtures, count:countLeases } = require('./project-data');
 const { ROOT, readDocument, writeDocument, sha256File } = require('../tools/common');
 const { createTestTask, loadTestTask } = require('../tools/test-task-state');
 const { createRun, startAttempt, loadRun, recordRunFixtures } = require('../tools/run-state');
-const { withTaskFixtures, fixturePlan } = require('../tools/data-fixtures');
+const { withTaskFixtures } = require('../tools/data-fixtures');
 const { recoverRunFixtures } = require('../tools/run-fixture-recovery');
-const { loadEnvFile } = require('../tools/integrations/tapd');
 
 async function childMain(bundleFile) {
-  loadEnvFile();
   const b = readDocument(bundleFile), task = loadTestTask(b.taskFile);
+  const environment = authorizeFixtures(DRAMA,task);
   recordRunFixtures(b.runFile, { status:'preparing', directory:b.manifestDirectory });
-  await withTaskFixtures({ task, environment:b.environment, manifestDirectory:b.manifestDirectory, runId:loadRun(b.runFile).run_id,
+  await withTaskFixtures({ task, environment, manifestDirectory:b.manifestDirectory, runId:loadRun(b.runFile).run_id,
     execute: async ({ fixtures }) => {
       startAttempt(b.runFile, { caseId:'contract_case_001' });
       process.send({ ready:true, lease:fixtures.dramas.lease });
@@ -25,10 +24,8 @@ async function childMain(bundleFile) {
 }
 
 async function main() {
-  loadEnvFile();
   const stamp = String(Date.now());
   const directory = path.join(ROOT, '.test-workbench', 'reports', 'fixture-crash', stamp);
-  const environment = readDocument(path.join(ROOT, 'environments/drama-fixture-test.json'));
   const date = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
   const rows = require('./create-drama-fixture-task').build(date).rows;
   const ref = 'test/fixtures/cases.json';
@@ -37,13 +34,12 @@ async function main() {
     environment_ref:'drama-fixture-test', actors:{ primary:{ account_profile:'anonymous' } }, data_refs:[],
     execution_policy:{ allowed:['test-data-create','direct-db-write','db-read'], forbidden:[] },
     data_fixtures:[{ id:'dramas', table:'report', rows }] });
+  const environment = authorizeFixtures(DRAMA, created.task);
   const run = createRun({ taskFile:created.file });
   const manifestDirectory = path.join(path.dirname(run.file), 'data-fixtures');
   const bundleFile = path.join(directory, 'bundle.json');
-  writeDocument(bundleFile, { taskFile:created.file, runFile:run.file, manifestDirectory, environment });
-  const plan = fixturePlan(created.task, environment);
-  const db = await mysql.createConnection(plan.connection);
-  const count = async (lease) => Number((await db.execute('SELECT COUNT(*) AS n FROM ad_book_needle_report WHERE deploy_group = ?', [lease]))[0][0].n);
+  writeDocument(bundleFile, { taskFile:created.file, runFile:run.file, manifestDirectory });
+  const count = lease => countLeases(DRAMA, REPORT, 'deploy_group', [lease]);
   const report = { scope:'Real MySQL; forced child-process termination after committed fixtures and started Run attempt; no business UI actions', run_file:run.file, outcome:'ERROR' };
   let child, exitPromise;
   try {
@@ -90,7 +86,6 @@ async function main() {
     if (fs.existsSync(manifestDirectory) && fs.readdirSync(manifestDirectory).some((f) => f.endsWith('.json'))) {
       await recoverRunFixtures({ runFile:run.file, environment }).catch((error) => { report.outcome='ERROR'; report.cleanup_error=error.message; });
     }
-    await db.end();
     writeDocument(path.join(directory,'report.json'),report);
     console.log(JSON.stringify({ report_file:path.join(directory,'report.json'), ...report },null,2));
   }

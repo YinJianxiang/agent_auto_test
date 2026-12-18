@@ -28,7 +28,10 @@ function validateValues(row, constraints = {}, partial = false) {
 
 function readerConnection(policy, name) {
   if (!identifier(name) || !Object.hasOwn(policy.readers || {}, name)) fail('READER_NOT_CONFIGURED');
-  const connection = mysqlConnectionOptions({ database: policy.readers[name] });
+  const config = policy.readers[name];
+  const connection = config.driver === 'sqlite-memory-test'
+    ? { host:config.host, database:config.database, driver:config.driver }
+    : mysqlConnectionOptions({ database:config });
   if (typeof connection === 'string' || !connection.host || !connection.database) fail('EXPLICIT_READER_REQUIRED');
   return connection;
 }

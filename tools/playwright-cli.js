@@ -20,16 +20,17 @@ function args(argv) {
 }
 
 function usage() {
-  console.log(`Usage:\n  npm run execute -- --run <run.yaml> [--dry-run] [--headed] [--case-id <id>] [--base-url <url>] [--notify-feishu]`);
+  console.log(`Usage:\n  npm run execute -- --run <run.yaml> [--dry-run] [--case-id <id>] [--base-url <url>] [--notify-feishu]`);
 }
 
 async function main() {
   loadEnvFile();
   const cli = args(process.argv.slice(2));
+  if (cli.headed) console.warn('已忽略 --headed，浏览器仅使用无头模式。');
   if (!cli.run) return usage();
   let result;
   try { result = await executeRun({
-    runFile: path.resolve(cli.run), dryRun: Boolean(cli['dry-run']), headed: Boolean(cli.headed),
+    runFile: path.resolve(cli.run), dryRun: Boolean(cli['dry-run']),
     caseId: cli['case-id'], baseURL: cli['base-url'],
   }); } catch (error) {
     if (!cli['dry-run']) {

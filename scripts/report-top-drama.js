@@ -1,7 +1,7 @@
 'use strict';
-const fs=require('fs'),path=require('path'),mysql=require('mysql2/promise');
+const fs=require('fs'),path=require('path');
 const {readDocument,writeDocument,sha256File}=require('../tools/common');
-require('../tools/integrations/tapd').loadEnvFile();
+const {TOP,DAY,count,verifyManifest}=require('./project-data');
 const dir='docs/requirements/top-drama-1166882899001025662',sourceFile='cases/generated/top-drama-1166882899001025662.json';
 async function main(){
  const source=readDocument(sourceFile),plan=readDocument(dir+'/binding-plan.json'),aiEvidence=readDocument(dir+'/ai-dependency-evidence.json'),history=[];
@@ -22,9 +22,8 @@ async function main(){
   details.push({case_id:spec.case_id,title:spec.title,status,execution_outcome:attempt.outcome,reason,attempt_message:attempt.actual?.message?.split('\n')[0],failure_category:dependencyError?'upstream-403':status==='failed'?'assertion-failed':null,scope:bound.metadata.binding_scope,limitations,run_file:latest.file,frozen_source:latest.task.case_source.ref,source_verified:sourceVerified,business,failed_step:attempt.actual?.failed_step});
   const current=structuredClone(bound);current.metadata.execution_assessment={status,run_file:latest.file,frozen_source:latest.task.case_source.ref};consolidated.push(current);
  }
- const leases=[];for(const h of history){const manifests=path.join(path.dirname(h.file),'data-fixtures');if(!fs.existsSync(manifests))continue;for(const name of fs.readdirSync(manifests).filter(n=>n.endsWith('.json'))){const m=readDocument(path.join(manifests,name));leases.push(m.lease);}}
- const connection=await mysql.createConnection(require('../tools/database').mysqlConnectionOptions(readDocument('environments/top-drama-test.json')));let residual;
- try{const [rows]=await connection.query('SELECT COUNT(*) AS count FROM ad_advertiser_dash_base_metrics_v2_day WHERE dept_name IN (?)',[leases]);residual=Number(rows[0].count);}finally{await connection.end();}
+ const leases=[];for(const h of history){const manifests=path.join(path.dirname(h.file),'data-fixtures');if(!fs.existsSync(manifests))continue;for(const name of fs.readdirSync(manifests).filter(n=>n.endsWith('.json'))){const m=readDocument(path.join(manifests,name));leases.push(verifyManifest(TOP,m));}}
+ const residual=await count(TOP,DAY,'dept_name',leases);
  writeDocument(dir+'/cleanup-verification.json',{verified_at:new Date().toISOString(),table:'ad_advertiser_dash_base_metrics_v2_day',lease_column:'dept_name',leases,run_count:history.length,residual_rows:residual});if(residual)throw Error('Residual fixture rows: '+residual);
  const counts=details.reduce((a,d)=>(a[d.status]=(a[d.status]||0)+1,a),{});
  writeDocument(dir+'/execution-results.json',{generated_at:new Date().toISOString(),total:source.cases.length,counts,bound:plan.bound,details,history:history.map(h=>({run_file:h.file,status:h.run.status,summary:h.run.summary,cleanup_status:h.run.data_fixtures?.status||'not-created'}))});

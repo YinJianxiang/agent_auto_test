@@ -4,6 +4,8 @@
 
 ## 使用边界
 
+本页只说明 TestTask/Run 的 `data_fixtures`，与 [Agent 新增行租约](agent-data.md)不是同一清单。新任务按[入口清单](database-inventory.md)选择，旧 Run 按原冻结定义执行和恢复；不要把独立清理脚本的 SQL 当成任务权限。
+
 当前提供通用MySQL/InnoDB行数据提供器：项目声明逻辑表到实际表的映射，TestTask声明数据行、依赖引用和就绪查询。框架负责插入、验证、供用例引用、清理和异常恢复。没有把某个业务的表名、日期、接口或剧ID写进核心。
 
 框架不会从模糊需求猜字段含义，也不自动修改表结构。项目仍需提供经过核实的表约束和测试数据配方。表须已有可存UUID的租约字段（char/varchar至少36字符），用于精确标识本次创建的数据；没有可用隔离字段时不能直接使用这个提供器。
@@ -19,11 +21,7 @@
 ```yaml
 database_mode: read-write
 database:
-  host: 127.0.0.1
-  port: 3306
-  database: fixture_test
-  userFromEnv: FIXTURE_DB_USER
-  passwordFromEnv: FIXTURE_DB_PASSWORD
+  driver: mysql
 fixture_policy:
   enabled: true
   environment: test
@@ -40,7 +38,7 @@ fixture_policy:
       lease_column: fixture_lease
 ```
 
-连接配置解析后的host/port/database必须与目标完全一致；连接后再核对`SELECT DATABASE()`、InnoDB引擎和租约列类型。拒绝连接URL模式，不把驱动URL选项带入造数路径。
+连接仅从[项目配置](data-cli.md#连接配置)解析，示例 `target` 只核对 host、port、database，不提供凭证。真实写入及恢复要求 `.env` 的环境、`DATA_MYSQL_WRITE`、`DATA_MYSQL_WRITE_TARGET`、`DATA_MYSQL_WRITE_TABLES` 和行数上限与本轮授权一致；表策略、Task 权限不能代替这些限制。新任务使用 `environment_ref: market-admin-test`；旧 `*-test` 仅在原环境策略与数据库定义通过一致性检查、目标相同时兼容。不要在环境对象中设置 `url`、`urlFromEnv` 或额外连接选项。连接后核对当前库、元数据可见性、事务引擎、可用行身份和租约列类型。
 
 ## TestTask中的通用配方
 
@@ -106,7 +104,7 @@ dry-run只输出配置计划，不连接数据库、不造数。真实执行链�
 → 相同写入库的新连接回读及普通检查 → 测试动作 → 按lease逆序清理 → 复核无残留
 ```
 
-清单位于Run目录的`data-fixtures/<lease>.json`，状态依次为intent/prepared/running/cleaning/cleaned；异常留下cleanup-failed及必要恢复信息，不保存数据库密码或完整业务数据。进程被强杀后清单不会自动消失，下次执行会要求恢复。
+清单位于 Run 目录的 `data-fixtures/<lease>.json`，状态依次为 intent/prepared/running/cleaning/cleaned；异常留下 cleanup-failed 及必要恢复信息。清单不保存密码，但 `data_snapshot` 可能包含实际写入行和母本字段，须按敏感本地证据保管。进程被强杀后先按[异常恢复](fixture-crash-recovery.md)执行 `npm run fixtures -- recover-run <run.yaml> <environment.json>`；下列旧命令仅用于单清单，不更新 Run：
 
 ```powershell
 node tools/fixture-cli.js cleanup <task.yaml> <environment.json> <manifest.json>
@@ -116,7 +114,7 @@ node tools/fixture-cli.js cleanup <task.yaml> <environment.json> <manifest.json>
 
 ## 已验证与尚未覆盖
 
-默认造数模式为`fixture_policy.readiness_mode: direct-database`：事务写入明确配置的测试数据库，提交后仍通过相同数据库连接配置回读。普通`checks`在该库执行；带`reader`的遗留检查跳过并写入清单，不连接其他读取端。框架不主动写ADB、等同步或改变被测业务的数据源。用户明确要求读取一致性专项时才使用`business-readers`模式，恢复命名读取检查。
+默认造数模式为`fixture_policy.readiness_mode: direct-database`：事务写入明确配置的测试数据库，提交后仍通过相同数据库连接配置回读。普通`checks`在该库执行；带`reader`的遗留检查跳过并写入清单，不连接其他读取端。框架不主动写ADB、等同步或改变被测业务的数据源。仅在用户明确要求时审阅 `business-readers` 模式。兼容命名 reader 仍须满足同一项目目标与连接约束，不能借此切到外部数据库。
 
 60项测试通过。其中通用fixture测试通过SQLite执行真实INSERT/SELECT/DELETE、事务、外键和唯一键，模拟MySQL元信息/连接层。覆盖多表依赖、自增ID引用、隔离、业务键冲突回滚、就绪失败、执行失败、清理失败恢复、锁与配置拒绝。没有声称真实MySQL驱动/服务器或ADB已通过集成验收。
 

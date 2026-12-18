@@ -1,0 +1,22 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const path=require('node:path'),fs=require('node:fs');
+const {randomUUID}=require('node:crypto');
+const {main}=require('../tools/resource-cli');
+const {ROOT,writeDocument}=require('../tools/common');
+const store=require('../tools/output-store');
+test('resource receipts require matching Run, attempt number, actual file and registered evidence',async t=>{
+  const id='LOCAL-'+randomUUID(),runFile=store.runFile(id),base=path.dirname(runFile);
+  assert.equal(base,path.join(ROOT,'.test-workbench','runs',id));assert.ok(!fs.existsSync(base));
+  const file=n=>path.join(base,'cases','C_local','attempt-00'+n,'screenshots','execution.resources.json');
+  t.after(()=>{if(path.resolve(base)===path.join(ROOT,'.test-workbench','runs',id))fs.rmSync(base,{recursive:true,force:true});});
+  const owner={run_id:id,case_id:'C',attempt_id:'A'};
+  for(const i of [1,2])writeDocument(file(i),{owner,status:'cleaned',resources:[]});
+  const attempt={attempt_id:'A',outcome:'ERROR',evidence_mode:'live',evidence:[path.relative(ROOT,file(1))],actual:{business_resources:{file:file(1)}}};
+  const save=()=>writeDocument(runFile,{schema_version:1,run_id:id,test_task_id:'local',test_task_revision:'sha256:'+'a'.repeat(64),run_kind:'initial',status:'error',results:{C:{attempts:[attempt]}}});
+  save();assert.equal((await main(['status',runFile,file(1)])).status,'cleaned');
+  attempt.evidence=[];save();await assert.rejects(main(['status',runFile,file(1)]),/RESOURCE_RUN_MISMATCH/);
+  attempt.evidence=[file(2)];attempt.actual.business_resources.file=file(2);save();
+  await assert.rejects(main(['recover',runFile,file(2)]),/RESOURCE_RUN_MISMATCH/);
+  attempt.evidence=[file(1)];save();await assert.rejects(main(['recover',runFile,file(1)]),/RESOURCE_RUN_MISMATCH/);
+});

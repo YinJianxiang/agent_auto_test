@@ -3,6 +3,12 @@ name: agent-workflow
 description: 在DeepSeek Harness、Codex或其他能执行本地命令的Agent中，从需求开展测试、继续未完成测试或分析测试失败时，使用项目阶段指引及证据门禁。
 ---
 
+数据操作按[入口清单](../../docs/runtime/database-inventory.md)选择，不改变阶段门禁。只用本项目 `.env`，不调用外部数据库插件、裸驱动或历史脚本；授权或配置不足只阻塞依赖项，不自行换库或扩大权限。
+
+- 设计及绑定：额外数据库预期须独立计算；需要时用[只读断言](../../docs/runtime/data-assertions.md)，不要用 SQL 写入代替用户动作。普通用例无需 Redis 健康检查。
+- preparation：按[造数技能](../test-data/SKILL.md)核对有效母本、隔离和恢复依据；保留旧 fixture，补充样本走[统一数据会话](../../docs/runtime/agent-data.md)，仅回读写入库。未预期的缓存不作为就绪条件。
+- run 与 diagnosis：按最终业务结果验收。只在授权内查必要字段及精确键；区分准备失败、提交未确认和断言不符，保留操作号、脱敏差异及清理回读证据。中断先按[恢复分流](../../docs/runtime/fixture-crash-recovery.md)核对，不能因超时重放写入或业务提交。
+
 在实际项目根目录执行。若工作区只是外层试用目录，先进入包含package.json、tools和skills的子目录。
 
 准备业务数据时先读[统一造数技能](../test-data/SKILL.md)，从[模块配方索引](../../docs/test-data/README.md)选择对应方法；业务知识维护规则和公式，模块配方引用，执行共用fixture工具。

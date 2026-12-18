@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
-const mysql = require('mysql2/promise');
+
 const { fixtureDatabase, fixtureConfig } = require('../test/helpers/fixture-database');
 const { ROOT, writeDocument, readDocument, sha256File } = require('../tools/common');
 const { createTestTask } = require('../tools/test-task-state');
@@ -22,9 +22,8 @@ async function main() {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const previousEnv = process.env.PLAYWRIGHT_ENV_FILE;
-  const previousConnect = mysql.createConnection;
   let connections = 0;
-  mysql.createConnection = async (...args) => { connections++; return connect(...args); };
+  const fixtureConnect = async (...args) => { connections++; return connect(...args); };
   const outcomes = [];
   try {
     const base = fixtureConfig();
@@ -45,7 +44,7 @@ async function main() {
       const dry = await executeRun({ runFile: run.file, dryRun: true });
       assert.equal(connections, before, 'dry run must not connect or create data');
       assert.equal(dry.fixture_plan.length, 2);
-      const result = await executeRun({ runFile: run.file });
+      const result = await executeRun({ runFile: run.file, fixtureConnect });
       assert.equal(result.results[0].outcome, expectedOutcome);
       assert.equal(result.data_fixtures.status, 'cleaned');
       assert.equal(readDocument(run.file).data_fixtures.status, 'cleaned');
@@ -59,7 +58,6 @@ async function main() {
     writeDocument(file, report);
     console.log(JSON.stringify({ report: file, validation: 'PASS', scenarios: outcomes.length, dry_run_writes: 0, retained_business_rows: 1 }, null, 2));
   } finally {
-    mysql.createConnection = previousConnect;
     if (previousEnv === undefined) delete process.env.PLAYWRIGHT_ENV_FILE; else process.env.PLAYWRIGHT_ENV_FILE = previousEnv;
     await new Promise((resolve) => server.close(resolve));
     db.close();

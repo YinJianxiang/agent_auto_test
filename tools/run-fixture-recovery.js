@@ -13,7 +13,11 @@ async function recoverRunFixtures({ runFile, environment, connect }) {
   if (hashDefinition(taskDefinition(task)) !== run.test_task_revision || task.definition_revision !== run.test_task_revision) throw new Error('RUN_TASK_REVISION_CHANGED');
   const plan = fixturePlan({ ...task, execution_policy: run.execution_policy }, environment);
   if (!plan) throw new Error('RUN_HAS_NO_FIXTURES');
-  const directory = path.join(path.dirname(path.resolve(runFile)), 'data-fixtures');
+  const runDirectory = path.dirname(path.resolve(runFile));
+  const candidates = ['test-data','data-fixtures'].map(name => path.join(runDirectory,name))
+    .filter(dir => fs.existsSync(dir) && fs.readdirSync(dir).some(f => f.endsWith('.json')));
+  if (candidates.length > 1) throw Error('AMBIGUOUS_FIXTURE_MANIFEST_DIRECTORY');
+  const directory = candidates[0] || path.join(runDirectory,'test-data');
   const files = fs.existsSync(directory) ? fs.readdirSync(directory).filter((f) => f.endsWith('.json')).sort().map((f) => path.join(directory, f)) : [];
   if (!files.length) throw new Error('NO_FIXTURE_MANIFEST: cannot infer cleanup ownership');
   // Validate every manifest before deleting anything. Never infer ownership from table names alone.

@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const { BUSINESS_ACTIONS } = require('./business-actions');
 const { tableRecordIssues } = require('./table-records');
@@ -7,7 +7,7 @@ const WRITE_ACTIONS = new Set(['click', 'fill', 'press', 'select-option', 'check
 const READ_ONLY_HTTP_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const DIRECT_DB_WRITE_ACTIONS = new Set(['db-write', 'db-execute', 'database-write', 'sql-execute']);
 const ASSERTION_ACTIONS = new Set([
-  'expect-table-records',
+  'assert-data', 'expect-table-records',
   'expect-visible', 'expect-text', 'expect-value', 'expect-url', 'expect-table-columns', 'expect-table-row-count',
   'expect-cell-value', 'expect-empty-state', 'expect-error-message', 'expect-permission-denied',
   'expect-file-columns', 'expect-file-row-count', 'expect-file-cell-type',
@@ -31,7 +31,7 @@ function actionCapabilities(actions = []) {
       if (!READ_ONLY_HTTP_METHODS.has(method)) caps.add('api-write');
     }
     if (action.action === 'mock-response') caps.add('frontend-mock');
-    if (action.action === 'db-query') caps.add('db-read');
+    if (['db-query','assert-data'].includes(action.action)) caps.add('db-read');
     if (action.action === 'download' || action.action === 'assert-download') caps.add('file-read');
     if (action.action === 'upload') caps.add('file-read');
     if (action.action === 'expect-file-records') caps.add('file-read');
@@ -53,6 +53,10 @@ function actionValidationIssues(actions = []) {
       return;
     }
     if (!SUPPORTED_ACTIONS.has(action.action)) issues.push(`${prefix} unsupported action: ${action.action || '(missing)'}`);
+    if (action.action === 'assert-data') {
+      if (!require('./data-assertion').valid(action)) issues.push(`${prefix} DATA_ASSERT_INVALID`);
+      return;
+    }
     if (action.action === 'wait-for-state') issues.push(...require('./state-wait').waitIssues(action).map(issue => `${prefix} ${issue}`));
     if (action.action === 'upload') {
       if (!action.selector || !Array.isArray(action.files) || !action.files.length) issues.push(`${prefix} upload requires selector and files`);

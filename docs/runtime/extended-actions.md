@@ -1,6 +1,6 @@
 # 扩展 Action：数据库、API 与 Mock
 
-框架在 Playwright 页面 Action 之外，支持数据库查询、受控数据库写入、HTTP API 请求和前端网络 Mock。
+框架在 Playwright 页面 Action 之外，支持数据库查询、受控数据库写入、HTTP API 请求和前端网络 Mock。数据库 SQL 动作为旧任务兼容契约，不是数据 CLI 的透传接口。新数据核验优先用 [assert-data](data-assertions.md)，造数使用 [Run fixture](data-fixtures.md) 或 [Agent 数据会话](agent-data.md)。未授权时不得借旧动作绕过写入保护。
 
 ## 权限规则
 
@@ -46,18 +46,7 @@ execution_policy:
 }
 ```
 
-也可以使用单一连接 URL：
-
-```json
-{
-  "database": {
-    "driver": "mysql",
-    "urlFromEnv": "TEST_DATABASE_URL"
-  }
-}
-```
-
-若环境文件没有配置，默认读取 `DATABASE_URL`，或者 `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`DB_NAME`。
+连接只从本项目 `.env` 按[数据 CLI 配置](data-cli.md#连接配置)选择。旧环境的 `*FromEnv` 引用必须与解析结果一致；host、port、database 是目标约束，不能改库。若使用 `TEST_DATABASE_URL`，仅在项目 `.env` 填写，不在环境对象设置 `url`、`urlFromEnv`；不再从进程 `DATABASE_URL` 取连接。
 
 根目录 `test-workbench.yaml` 的 `defaults.database_mode` 会作为默认数据库模式；环境文件可以用 `database_mode` 覆盖。当前支持 `read-write`、`read-only` 和 `disabled`。`read-write` 只表示环境允许写入，仍需 TestTask 授权 `direct-db-write`。
 
@@ -103,7 +92,7 @@ execution_policy:
   saveAs: updateResult
 ```
 
-支持 `INSERT`、`UPDATE`、`DELETE`、`REPLACE`，以及以下结果断言：
+仅兼容可转为结构化请求的单表 `INSERT INTO … (列) VALUES (?,…)`、`UPDATE … SET 列=? WHERE 列=?`、`DELETE FROM … WHERE 列=?`；多条件用 `AND` 连接等式。参数按顺序绑定，不能使用 `REPLACE`、SQL 表达式或字面量拼接。写入须符合[结构化写入限制](data-cli.md)，包括项目 `.env` 的精确目标、表白名单及可唯一核验的行身份。原 SQL 不透传给驱动。结果断言：
 
 - `affectedRows`
 - `minAffectedRows`
@@ -114,9 +103,9 @@ execution_policy:
 
 - 只允许单条语句，不允许 DDL、事务控制或可执行注释。
 - `UPDATE`、`DELETE` 默认必须包含 `WHERE`。
-- 确实需要全表更新或清理测试表时，Action 必须显式设置 `allowFullTable: true`。
+- 禁止用 `allowFullTable` 或宽泛谓词绕过本轮隔离、清理共享数据；只能操作可证实属于本轮的记录。
 - 环境必须是 `database_mode: read-write`，TestTask 必须允许 `direct-db-write`。
-- `db-execute`、`database-write`、`sql-execute` 是兼容别名，新用例推荐统一使用 `db-write`。
+- `db-execute`、`database-write`、`sql-execute` 是旧兼容别名，不为新用例增加 SQL 写动作。精确的 `expect.affectedRows` 参与事务行数校验；范围断言不能代替事务内的精确预期。
 ## `api-request`
 
 ```yaml

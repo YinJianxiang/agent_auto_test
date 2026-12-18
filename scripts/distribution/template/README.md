@@ -44,6 +44,10 @@ Agent 入口为 `AGENTS.md` 和 `skills/requirement-document/SKILL.md`，即使�
 
 使用 `--output` 会自动下载图片和支持的附件到同名 `.assets/` 目录，提供SHA256、来源行号和待审阅清单。正文状态和 `analysis_readiness` 分开：正文成功不等于图片已查看、附件已解析或规则已确认。关联文档递归去重，达到数量/深度上限和服务截断标记均计部分读取。`--previous <快照.json>` 可比较正文变化，图片链接签名刷新不算需求变更。附件仅下载为可验证文件，复杂Office/PDF解析和视觉理解由后续Agent完成；无法处理时保留待审阅项。
 
+## 数据库工具（可选）
+
+在解压的引擎根目录运行 `npm run --silent data -- --help` 查看命令。先读[数据库工具清单](docs/runtime/database-inventory.md)、[按需接入](docs/runtime/agent-data.md)和[用例断言](docs/runtime/data-assertions.md)。需要数据库时再将 `.env.example` 复制为本地 `.env`，只配置所用测试连接；不复制原项目配置、审计或运行证据。两种数据库默认禁写。普通 Web 用例不要求配置 Redis。`doctor` 只检查本地依赖、文件和浏览器，不探测数据库。`npm run data -- health mysql` / `health redis` 会连接已配置的服务，只在授权后按需调用。
+
 ## 配置业务系统
 
 代码辅助测试见`docs/runtime/code-assisted-testing.md`：将空路径示例复制到本地`.test-workbench/local/code-repositories.json`并填写仓库路径，使用`npm run code-assist -- status`检查，再以`agent init --with-code`启用code阶段。发布包不包含本机仓库路径或代码证据。

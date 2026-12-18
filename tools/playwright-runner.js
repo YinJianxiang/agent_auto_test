@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -38,19 +38,24 @@ const {
 function environmentConfig(environmentRef) {
   loadEnvFile();
   const explicit = process.env.PLAYWRIGHT_ENV_FILE;
-  const file = explicit
-    ? path.resolve(explicit)
+  const isFile = /\.(json|ya?ml)$/i.test(environmentRef);
+  const file = explicit ? path.resolve(explicit) : isFile
+    ? path.resolve(ROOT, environmentRef)
     : path.join(ROOT, 'environments', `${environmentRef}.json`);
+  if ((explicit || isFile) && !fs.existsSync(file)) throw Error('ENVIRONMENT_FILE_NOT_FOUND');
   const environment = fs.existsSync(file)
     ? readDocument(file)
     : { baseURL: process.env.PLAYWRIGHT_BASE_URL || undefined };
   const workbenchFile = path.join(ROOT, 'test-workbench.yaml');
   const workbench = fs.existsSync(workbenchFile) ? readDocument(workbenchFile) : {};
   const catalog = loadSystemCatalog(process.env.HARNESS_PROJECT_CONFIG || workbench.project_config);
-  return {
+  const merged = {
     ...mergeEnvironmentWithCatalog(environment, catalog),
     database_mode: environment.database_mode || workbench.defaults?.database_mode || 'read-write',
   };
+  return environment.market_admin_from_env
+    ? require('./market-session').configureMarket(merged, process.env.MARKET_ADMIN_BASE_URL)
+    : merged;
 }
 function actionActorIds(actions) {
   return [...new Set(actions.map((action) => action.actor || 'primary'))];
@@ -264,7 +269,12 @@ async function performDatabaseQuery(action, context) {
     params: resolveTemplates(action.params || [], context.values),
     timeout: action.timeout || context.environment?.database?.queryTimeout || 30000,
   });
-  const checks = assertDatabaseResult(result, resolveTemplates(action, context.values));
+  let checks;
+  try { checks = assertDatabaseResult(result, resolveTemplates(action, context.values)); }
+  catch (error) {
+    if (context.databaseQuery) throw error;
+    throw Error('ASSERTION_FAILED: DB result mismatch');
+  }
   if (action.saveAs) context.values[action.saveAs] = result;
   return { ...checks, type: 'db-query', row_count: result.rowCount, saved_as: action.saveAs || null };
 }
@@ -289,6 +299,21 @@ async function performDatabaseWrite(action, context) {
   const mode = context.environment?.database_mode || 'read-write';
   if (mode === 'disabled') throw new Error('DATABASE_WRITE_DISABLED');
   if (mode !== 'read-write') throw new Error(`DATABASE_WRITE_REQUIRES_READ_WRITE_MODE: ${mode}`);
+  if (!context.databaseWrite) {
+    const {task,run} = context;
+    if (!task?.environment_ref || task.environment_ref !== run?.environment_ref ||
+      ![task,run].every(x=>Array.isArray(x.execution_policy?.allowed) && x.execution_policy.allowed.includes('direct-db-write') &&
+        !x.execution_policy.forbidden?.includes('direct-db-write'))) throw Error('DATABASE_WRITE_NOT_AUTHORIZED');
+    if (task.environment_ref !== 'market-admin-test') {
+      if (!/^[a-z0-9_-]+-test$/.test(task.environment_ref)) throw Error('DATABASE_WRITE_ENVIRONMENT_MISMATCH');
+      const envFile = path.join(ROOT,'environments',task.environment_ref+'.json');
+      const original = readDocument(envFile);
+      if (!original.database || original.database_mode!=='read-write' ||
+        require('./common').hashDefinition(original.database)!==require('./common').hashDefinition(context.environment.database)) {
+        throw Error('DATABASE_WRITE_ENVIRONMENT_MISMATCH');
+      }
+    }
+  }
   const write = context.databaseWrite || executeWrite;
   const result = await write({
     environment: context.environment,
@@ -296,6 +321,7 @@ async function performDatabaseWrite(action, context) {
     params: resolveTemplates(action.params || [], context.values),
     timeout: action.timeout || context.environment?.database?.queryTimeout || 30000,
     allowFullTable: action.allowFullTable === true,
+    expected: action.expect?.affectedRows,
   });
   assertDatabaseWriteResult(result, action);
   if (action.saveAs) context.values[action.saveAs] = result;
@@ -472,14 +498,18 @@ async function performGotoSystem(page, action, context) {
     const attribute = profile.entryAttribute || 'href';
     const rawEntry = await entry.getAttribute(attribute, { timeout });
     if (!rawEntry) throw new Error(`SYSTEM_ENTRY_NOT_FOUND: ${action.system}`);
-    await page.goto(new URL(rawEntry.trim(), page.url()).href, { waitUntil, timeout });
+    const entryUrl = new URL(rawEntry.trim(), page.url()).href;
+    checkMarketTarget(context.environment, entryUrl);
+    await page.goto(entryUrl, { waitUntil, timeout });
   } else if (!profile.baseURL) {
     throw new Error(`SYSTEM_BASE_URL_NOT_FOUND: ${action.system}`);
   }
 
   if (action.path || (!profile.entrySelector && profile.baseURL)) {
     if (!profile.baseURL) throw new Error(`SYSTEM_BASE_URL_NOT_FOUND: ${action.system}`);
-    await page.goto(systemTargetUrl(profile.baseURL, resolveTemplates(action.path || '', context.values)), { waitUntil, timeout });
+    const target = systemTargetUrl(profile.baseURL, resolveTemplates(action.path || '', context.values));
+    checkMarketTarget(context.environment, target);
+    await page.goto(target, { waitUntil, timeout });
   }
 
   if (action.waitMs) await page.waitForTimeout(Number(action.waitMs));
@@ -498,6 +528,7 @@ async function performGotoSystem(page, action, context) {
 }
 
 async function performAction(page, action, context) {
+  if (action.action === 'assert-data') return require('./data-assertion').perform(action, context, resolveTemplates);
   const resolved = await require('./page-controls').resolveControl(page, action, locatorFor);
   if (resolved.binding) {
     const result = await performAction(page, resolved.action, context);
@@ -521,9 +552,12 @@ async function performAction(page, action, context) {
         return definition.attribute ? loc.getAttribute(definition.attribute, { timeout }) : loc.innerText({ timeout });
       }, definition);
     }
-    case 'goto':
-      await page.goto(resolveTemplates(action.url, context.values), { waitUntil: action.waitUntil || 'domcontentloaded', timeout: action.timeout || 30000 });
+    case 'goto': {
+      const target = resolveTemplates(action.url, context.values);
+      checkMarketTarget(context.environment, target);
+      await page.goto(target, { waitUntil: action.waitUntil || 'domcontentloaded', timeout: action.timeout || 30000 });
       break;
+    }
     case 'goto-system':
       return performGotoSystem(page, action, context);
     case 'click':
@@ -654,10 +688,61 @@ async function performAction(page, action, context) {
   return null;
 }
 
-async function executeCase({ task, runFile, run, testCase, headed = false, baseURL, environment = {}, fixtureValues = {} }) {
+function checkMarketTarget(environment, target) {
+  if (!environment?.market_admin_from_env) return;
+  const url = new URL(target, environment.baseURL);
+  if (/^\/(market-admin|newdz)(\/|$)/.test(url.pathname) && url.origin !== new URL(environment.baseURL).origin) {
+    throw Error('MARKET_ORIGIN_MISMATCH');
+  }
+}
+
+function storageStateFor(task, actorId) {
+  const suffix = actorId.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+  const candidate = process.env[`PLAYWRIGHT_STORAGE_STATE_${suffix}`] || process.env.PLAYWRIGHT_STORAGE_STATE;
+  if (candidate && fs.existsSync(candidate)) return candidate;
+  const profile = task.actors?.[actorId]?.account_profile;
+  if (profile && /^[A-Za-z0-9_-]+$/.test(profile)) {
+    const profileState = path.join(ROOT, '.test-workbench', 'auth', `${profile}.json`);
+    if (fs.existsSync(profileState)) return profileState;
+  }
+  return undefined;
+}
+
+async function verifyConfiguredSessions(task, environment) {
+  const sessions = new Map();
+  const useMarketLogin = actorId => environment.market_admin_from_env &&
+    actorId === 'primary' && task.actors[actorId].account_profile === 'market-admin-env';
+  const actors = Object.keys(task.actors || {}).filter(actorId => useMarketLogin(actorId) || storageStateFor(task, actorId));
+  if (!actors.length) return sessions;
+  const browser = await chromium.launch({ headless: true });
+  try {
+    for (const actorId of actors) {
+      const context = await browser.newContext({ storageState: useMarketLogin(actorId) ? undefined : storageStateFor(task, actorId) });
+      try {
+        const page = await context.newPage();
+        if (useMarketLogin(actorId)) {
+          await require('./market-session').authenticate(page, environment.baseURL);
+          sessions.set(actorId, await context.storageState());
+          continue;
+        }
+        await page.goto(environment.baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        if (/\/login(?:[/?#]|$)/i.test(page.url()) || await page.locator('#username, input[type="password"]').count()) {
+          throw new Error(`AUTH_SESSION_REQUIRED:${actorId}`);
+        }
+      } finally { await context.close(); }
+    }
+  } finally { await browser.close(); }
+  return sessions;
+}
+
+async function executeCase({ task, runFile, run, testCase, baseURL, environment = {}, fixtureValues = {}, sessions = new Map() }) {
   const issues = [...executableIssues(testCase), ...actionValidationIssues(testCase.actions || [])];
   if (issues.length) throw new Error(`CASE_NOT_EXECUTABLE: ${testCase.case_id}: ${issues.join(', ')}`);
   const actions = testCase.actions;
+  if (actions.some(a => a.action === 'assert-data')) {
+    const issue = require('./data-assertion').accessIssue(task,run,environment);
+    if (issue) throw Error(issue);
+  }
   const capabilities = actionCapabilities(actions);
   const actorIds = actionActorIds(actions);
   const started = startAttempt(runFile, {
@@ -717,12 +802,6 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
   const preflightPage = () => pages.get(testCase.metadata?.context_actor
     || actions[Math.max(0, (boundary || 0) - 1)]?.actor || 'primary');
 
-  function storageStateFor(actorId) {
-    const suffix = actorId.toUpperCase().replace(/[^A-Z0-9]/g, '_');
-    const candidate = process.env[`PLAYWRIGHT_STORAGE_STATE_${suffix}`] || process.env.PLAYWRIGHT_STORAGE_STATE;
-    return candidate && fs.existsSync(candidate) ? candidate : undefined;
-  }
-
   try {
     executionPhase = 'resources';
     designResourceCheck = require('./design-resources').verifyResources(testCase,{environmentRef:task.environment_ref});
@@ -730,12 +809,12 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
     if (actions.some(a => a.created_resource)) resources = require('./business-resources').openResources({
       file: evidenceFile.replace(/\.png$/, '.resources.json'), owner: resourceOwner, environment,
     });
-    browser = await chromium.launch({ headless: !headed });
+    browser = await chromium.launch({ headless: true });
     for (const actorId of actorIds) {
       if (!task.actors[actorId]) throw new Error(`ACTOR_NOT_DEFINED: ${actorId}`);
       const browserContext = await browser.newContext({
         baseURL,
-        storageState: storageStateFor(actorId),
+        storageState: sessions.get(actorId) || storageStateFor(task, actorId),
       });
       contexts.set(actorId, browserContext);
       pages.set(actorId, await browserContext.newPage());
@@ -771,6 +850,7 @@ async function executeCase({ task, runFile, run, testCase, headed = false, baseU
       require('./output-report').step(runFile,testCase,attemptId,index,{phase:'started',action:action.action,input:redact(action)});
       const result = await performAction(page, action, {
         evidenceFile:stepFile,
+        ...(action.action === 'assert-data' || DIRECT_DB_WRITE_ACTIONS.has(action.action) ? { task, run: started.run } : {}),
         browserContext: contexts.get(actorId),
         environment,
         values,
@@ -859,6 +939,7 @@ async function executeRunCore(options) {
   if (selected.length === 0) throw new Error('NO_CASES_SELECTED');
   // Validate the entire requested batch before any fixture or business write.
   if (!options.dryRun) for (const testCase of selected) {
+    require('./check-planner').verifySampleDate(testCase,task);
     require('./design-resources').verifyResources(testCase,{environmentRef:task.environment_ref});
     const issues = [...executableIssues(testCase), ...actionValidationIssues(testCase.actions || [])];
     if (issues.length) throw new Error(`CASE_NOT_EXECUTABLE: ${testCase.case_id}: ${issues.join(', ')}`);
@@ -866,6 +947,14 @@ async function executeRunCore(options) {
     if (disposition && disposition !== 'selected') throw new Error(`CASE_NOT_EXECUTABLE_DISPOSITION: ${testCase.case_id}`);
   }
   const environment = environmentConfig(task.environment_ref);
+  const dataIssue = selected.some(c => c.actions?.some(a => a.action === 'assert-data'))
+    ? require('./data-assertion').accessIssue(task, run, environment) : null;
+  if (dataIssue && !options.dryRun) throw Error(dataIssue);
+  if (environment.market_admin_from_env && options.baseURL &&
+      new URL(options.baseURL).origin !== new URL(environment.baseURL).origin) {
+    throw Error('MARKET_ORIGIN_MISMATCH');
+  }
+  const sessions = await verifyConfiguredSessions(task, environment);
   for (const testCase of selected) if (testCase.actions.some(a => a.created_resource)) {
     const { policy } = require('./business-resources').resourcePolicy(environment);
     for (const action of testCase.actions.filter(a => a.created_resource)) if (!policy.kinds.includes(action.created_resource.kind)) throw new Error('RESOURCE_KIND_NOT_ALLOWED');
@@ -882,6 +971,9 @@ async function executeRunCore(options) {
   const executeCases = async (fixtureValues = {}) => {
   for (const testCase of selected) {
     const issues = [...executableIssues(testCase), ...actionValidationIssues(testCase.actions || [])];
+    if (dataIssue && testCase.actions?.some(a => a.action === 'assert-data')) issues.push(dataIssue);
+    try { require('./check-planner').verifySampleDate(testCase,task); }
+    catch (error) { issues.push(error.message); }
     try { require('./design-resources').verifyResources(testCase,{environmentRef:task.environment_ref}); }
     catch (error) { issues.push(error.message); }
     if (options.dryRun) {
@@ -899,8 +991,8 @@ async function executeRunCore(options) {
       runFile,
       run: loadRun(runFile),
       testCase,
-      headed: options.headed,
       baseURL: options.baseURL || environment.baseURL,
+      sessions,
       environment,
       fixtureValues,
     }));
@@ -913,7 +1005,7 @@ async function executeRunCore(options) {
     const directory = path.join(path.dirname(runFile), 'test-data');
     if (task.data_fixtures?.length) recordRunFixtures(runFile, { status: 'preparing', directory });
     try {
-      const wrapped = await withTaskFixtures({ task, environment,
+      const wrapped = await withTaskFixtures({ task, environment, connect: options.fixtureConnect,
         manifestDirectory: directory, runId: run.run_id, execute: executeCases });
       fixture = wrapped.fixture;
       if (fixture) recordRunFixtures(runFile, fixture);
@@ -936,7 +1028,7 @@ async function executeRun(options) {
   } finally {
     if (!options.dryRun) {
       try {
-        const delivery = await require('./dingtalk-report').finishRun(path.resolve(options.runFile));
+        const delivery = await require('./dingtalk-report').finishRun(path.resolve(options.runFile),{deferNotification:options.deferNotification===true});
         if (result) Object.assign(result, delivery);
       } catch {
         if (result) result.report_error = 'RUN_REPORT_GENERATION_FAILED';

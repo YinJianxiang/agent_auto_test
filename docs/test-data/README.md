@@ -1,10 +1,11 @@
 # 模块造数配方
 
-准备业务数据从[统一造数技能](../../skills/test-data/SKILL.md)进入。先按功能选择模块，再读取该模块引用的业务知识。共用质量要求见[业务数据准备](../runtime/business-like-test-data.md)，执行能力见[公共执行说明](execution.md)。
+准备业务数据从[统一造数技能](../../skills/test-data/SKILL.md)进入。先按功能选择模块，再读取该模块引用的业务知识。共用质量要求见[业务数据准备](../runtime/business-like-test-data.md)，执行能力见[公共执行说明](execution.md)，MySQL、Redis 的统一入口和旧工具边界见[迁移清单](../runtime/database-inventory.md)。
 
 | 模块 | 适用功能 | 配方 | 当前状态 |
 |---|---|---|---|
 | control/auto-pause-delete | 配置自动执行任务，TtAutoPauseDeleteRule 暂停/删除 | [项目与窗口累计消耗](control/auto-pause-delete.md) | 已有 qat215 路由依据；实际环境、账号、母本需本轮核验 |
+| control/client-pre-roi | 头条付费小说和短剧当日预估 ROI | [双线复算与缓存](control/client-pre-roi.md) | 独立计算及两轮编排；真实验收必须有当日隔离行及刷新后的 Redis 证据 |
 | control/datacontrol-bytedance | DataControl 多指标、小时、ROI、单书剧大盘 | [字节管控样本](control/datacontrol-bytedance.md) | 方法已迁移；原场景目录过期，具体公式与表仍需按场景复核 |
 | dashboards/free-project-book-name | 2321 免费短剧项目书名回填 | [项目日报样本](dashboards/free-project-book-name.md) | 复用真实有效账户、同类型母本与真实书籍；仅写配置测试库，执行结果留本地 |
 | dashboards/client-key-behavior | 客户端免费短剧关键行为指标 | [项目与广告加权指标样本](dashboards/client-key-behavior.md) | 已核实日报模型与广点通母本方法；实际账号、关联及字段尺度每轮重验；渠道源模型与媒体拉取映射不据此视为已验证 |

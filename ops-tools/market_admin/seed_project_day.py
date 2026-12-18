@@ -9,7 +9,7 @@ from __future__ import annotations
 - 禁止手写账户表 cost_* / all_roi_*；打标请触发账户分类 Job
 - 禁止改 freeze_expire_time，除非用户明确要求解冻
 
-默认不直接连库；打印 SQL，由 MCP mysql 或 DBA 执行。
+仅保留为历史 SQL 生成参考，不连接数据库。新造数须走项目数据工具及授权检查，不直接执行生成的 SQL。
 规则见：仓库根目录 docs/business-knowledge/account-classification/账户分类-客户端免费短剧-知识整理.md §6
 """
 

@@ -1,6 +1,6 @@
 # 公共造数执行
 
-模块配方提供数据语义，执行层沿用 `tools/data-fixtures.js`、`tools/fixture-quality.js` 和现有任务/Run流程，不为每个模块复制连接、事务及清理实现。
+模块配方提供业务语义；[统一入口](../runtime/database-inventory.md)负责连接、事务、授权和证据。Run 使用原有 `tools/data-fixtures.js`、`tools/fixture-quality.js`；独立准备脚本只编排 [CLI](../runtime/data-cli.md) 或 [operate](../runtime/agent-data.md)。旧任务和本轮租约使用不同清单，不交叉清理。
 
 ## 使用现有 fixture
 
@@ -12,7 +12,7 @@
 
 ## 使用本地参数化脚本
 
-目标表不满足提供器的租约条件时，将本轮脚本保存在 `.test-workbench/<任务>/test-data/`，使用项目已有数据库能力和当前环境连接，直接写配置的测试库并回读同库。写入前保存精确清单，使用事务、业务标识查重和参数化SQL；提交后记录实际生成的键，按依赖逆序清理，只删除本轮新增对象。
+目标表没有 UUID 租约列时，如果可以预分配、查重并独占完整主键或明确授权的完整唯一键，用 `withOwnedRows` 管理新增行，按不可变身份逆序清理。更新必须同时限定本轮身份和旧状态，并设置 `expected`；重新查询写入库验证。无法证明归属时不写。脚本放在 `.test-workbench/<任务>/test-data/`，仅编排结构化请求，不直接导入驱动、加载其他配置或执行旧 SQL。示例及清单见[统一数据会话](../runtime/agent-data.md)。
 
 将账号、母本、标识、身份和隔离的实际核验分别保存为证据，并按[业务资源声明](../runtime/business-like-test-data.md#已由外部脚本准备的数据)登记 `kind: business-test-data`。外部脚本不绕过基本质量检查，也不代写被测规则、最终任务或动作记录。
 

@@ -1,44 +1,17 @@
-﻿'use strict';
+'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
-const mysql = require('mysql2/promise');
+const { randomUUID } = require('node:crypto');
+const { DRAMA, REPORT, targetHashFor, query } = require('./project-data');
+const { operate } = require('../tools/data/session');
+const { check } = require('../tools/data/mysql-plan');
 
 const ROOT = path.resolve(__dirname, '..');
 const DATE = process.env.AD_BOOK_NEEDLE_TEST_DATE || '2026-09-18';
 const PREFIX = `AT_TEST_AD_BOOK_NEEDLE_${DATE.replaceAll('-', '')}_`;
 const MANIFEST = path.join(ROOT, '.test-workbench', 'fixtures', `ad_book_needle_report-${DATE}.json`);
-const ENV_FILE = process.env.AD_CONTROL_ENV_FILE || 'D:/Project/ad_control_skill/.env';
-
-function loadEnv(file) {
-  if (!fs.existsSync(file)) throw new Error(`ENV_FILE_NOT_FOUND: ${file}`);
-  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
-    if (!match || match[1] in process.env) continue;
-    process.env[match[1]] = match[2].replace(/^['"]|['"]$/g, '');
-  }
-}
-
-function requireEnv(name) {
-  const value = process.env[name];
-  if (!value) throw new Error(`MISSING_ENV: ${name}`);
-  return value;
-}
-
-function connectionOptions() {
-  if (process.env.AD_CONTROL_DB_ENV !== 'test') {
-    throw new Error(`REFUSE_NON_TEST_DB: AD_CONTROL_DB_ENV=${process.env.AD_CONTROL_DB_ENV || '(unset)'}`);
-  }
-  return {
-    host: requireEnv('AD_CONTROL_DB_HOST'),
-    port: Number(process.env.AD_CONTROL_DB_PORT || 3306),
-    user: requireEnv('AD_CONTROL_DB_USER'),
-    password: requireEnv('AD_CONTROL_DB_PASSWORD'),
-    database: requireEnv('AD_CONTROL_DB_NAME'),
-    charset: 'utf8mb4',
-    multipleStatements: false,
-  };
-}
+check(/^\d{4}-\d{2}-\d{2}$/.test(DATE) && new Date(DATE).toISOString().slice(0,10) === DATE, 'INVALID_TEST_DATE');
 
 const rows = [
   {
@@ -77,64 +50,56 @@ const columns = [
   'iaa_cbo_income', 'iap_cbo_plan_num', 'iap_cbo_consume', 'iap_cbo_income', 'r3_plan_num',
   'r3_consume', 'r3_total_income', 'r3_aweme_id_num',
 ];
-const placeholders = columns.map(() => '?').join(', ');
-const insertSql = `INSERT INTO ad_book_needle_report (${columns.join(', ')}) VALUES (${placeholders})`;
-const keyWhere = `(cdate, deploy_group, book_id, user_name)`;
-
-function valuesFor(row) { return columns.map((column) => row[column]); }
 function ensureManifestDir() { fs.mkdirSync(path.dirname(MANIFEST), { recursive: true }); }
 function readManifest() { return JSON.parse(fs.readFileSync(MANIFEST, 'utf8')); }
-function saveManifest(value) { ensureManifestDir(); fs.writeFileSync(MANIFEST, JSON.stringify(value, null, 2), 'utf8'); }
-
-async function selectRows(connection) {
-  const names = rows.map((row) => row.user_name);
-  const [result] = await connection.query(
-    `SELECT * FROM ad_book_needle_report WHERE user_name LIKE ? ORDER BY user_name`,
-    [`${PREFIX}%`],
-  );
-  return result.filter((row) => names.includes(row.user_name));
+function saveManifest(value) {
+  const next = MANIFEST + '.' + randomUUID() + '.pending';
+  fs.writeFileSync(next, JSON.stringify(value, null, 2), {flag:'wx',mode:0o600,flush:true});
+  fs.renameSync(next, MANIFEST);
 }
 
+function namesFor(lease) {
+  check(typeof lease === 'string' && /^[a-f0-9]{12}$/.test(lease), 'NEEDLE_LEASE_REQUIRED');
+  return rows.map(row => ({ ...row, user_name: row.user_name + '_' + lease }));
+}
+function ownedManifest() {
+  const m = readManifest();
+  check(m.schema_version === 2 && m.table === REPORT && m.test_date === DATE && m.target_hash === targetHashFor(DRAMA) &&
+    m.status === 'ACTIVE' && JSON.stringify(namesFor(m.lease)) === JSON.stringify(m.rows), 'NEEDLE_OWNERSHIP_NOT_VERIFIED');
+  return m;
+}
+async function selectRows(expected) {
+  return query(DRAMA, { table:REPORT, columns, where:{cdate:DATE,user_name:expected.map(row=>row.user_name)}, orderBy:[{column:'user_name'}] });
+}
 async function seed() {
-  loadEnv(ENV_FILE);
-  const connection = await mysql.createConnection(connectionOptions());
-  try {
-    await connection.beginTransaction();
-    const [previous] = await connection.query(
-      `SELECT * FROM ad_book_needle_report WHERE user_name LIKE ? ORDER BY user_name`, [`${PREFIX}%`],
-    );
-    if (previous.length) {
-      await connection.query(`DELETE FROM ad_book_needle_report WHERE user_name LIKE ?`, [`${PREFIX}%`]);
-    }
-    for (const row of rows) await connection.query(insertSql, valuesFor(row));
-    const inserted = await selectRows(connection);
-    await connection.commit();
-    const manifest = {
-      schema_version: 1,
-      table: 'ad_book_needle_report',
-      database_environment: 'test',
-      test_date: DATE,
-      user_prefix: PREFIX,
-      inserted_at: new Date().toISOString(),
-      rows,
-      previous_rows: previous,
-      inserted_rows: inserted,
-    };
-    saveManifest(manifest);
-    console.log(JSON.stringify({ seeded: true, manifest: path.relative(ROOT, MANIFEST).replaceAll(path.sep, '/'), row_count: inserted.length, user_prefix: PREFIX }, null, 2));
-  } catch (error) {
-    await connection.rollback();
-    throw error;
-  } finally { await connection.end(); }
+  const targetHash = targetHashFor(DRAMA);
+  const lease = randomUUID().replaceAll('-', '').slice(0,12), expected = namesFor(lease);
+  const request = {table:REPORT,rows:expected,expected:expected.length};
+  const preview = await operate('mysql','insert',request,{purpose:'prepare',dryRun:true});
+  check(preview.status === 'SUCCEEDED', preview.error || 'NEEDLE_PREVIEW_FAILED');
+  check(!fs.existsSync(MANIFEST) || readManifest().status === 'CLEANED', 'NEEDLE_RECONCILE_EXISTING_MANIFEST');
+  check((await selectRows(expected)).length === 0, 'NEEDLE_IDENTITY_COLLISION');
+  const m = {schema_version:2, table:REPORT, database_environment:'test', test_date:DATE, user_prefix:PREFIX,
+    lease, target_hash:targetHash, rows:expected, status:'INTENT'};
+  ensureManifestDir();
+  if (fs.existsSync(MANIFEST)) fs.renameSync(MANIFEST, MANIFEST + '.' + randomUUID() + '.history');
+  fs.writeFileSync(MANIFEST, JSON.stringify(m), {flag:'wx',mode:0o600,flush:true});
+  const r = await operate('mysql','insert',request,{purpose:'prepare'});
+  const step = r.result?.steps?.[0];
+  m.operation_id = r.operation_id;
+  m.status = r.status==='SUCCEEDED' && r.transaction==='COMMITTED' && step?.verified && step.identifiers.length===expected.length ? 'ACTIVE' : 'RECONCILE';
+  m.identifiers = step?.identifiers;
+  m.inserted_at = new Date().toISOString();
+  saveManifest(m);
+  check(m.status === 'ACTIVE', 'NEEDLE_INSERT_NOT_VERIFIED');
+  console.log(JSON.stringify({ seeded:true, manifest:path.relative(ROOT,MANIFEST).replaceAll(path.sep,'/'),row_count:expected.length,user_prefix:PREFIX },null,2));
 }
 
 async function validate() {
-  loadEnv(ENV_FILE);
-  const connection = await mysql.createConnection(connectionOptions());
-  try {
-    const actual = await selectRows(connection);
+    const manifest = ownedManifest();
+    const actual = await selectRows(manifest.rows);
     const byName = new Map(actual.map((row) => [row.user_name, row]));
-    const checks = rows.map((expected) => {
+    const checks = manifest.rows.map((expected) => {
       const row = byName.get(expected.user_name);
       const iaaRoi = row && Number(row.iaa_cbo_consume) ? Number(row.iaa_cbo_income) / Number(row.iaa_cbo_consume) : null;
       const iapRoi = row && Number(row.iap_cbo_consume) ? Number(row.iap_cbo_income) / Number(row.iap_cbo_consume) : null;
@@ -149,24 +114,30 @@ async function validate() {
     });
     const valid = actual.length === rows.length && checks.every((check) => check.exists);
     const result = { validated_at: new Date().toISOString(), table: 'ad_book_needle_report', test_date: DATE, user_prefix: PREFIX, valid, row_count: actual.length, checks, rows: actual };
-    const manifest = fs.existsSync(MANIFEST) ? readManifest() : {};
+
     saveManifest({ ...manifest, validation: result });
     console.log(JSON.stringify(result, null, 2));
     if (!valid) process.exitCode = 1;
-  } finally { await connection.end(); }
 }
 
 async function cleanup() {
-  loadEnv(ENV_FILE);
-  const connection = await mysql.createConnection(connectionOptions());
-  try {
-    const [before] = await connection.query(`SELECT COUNT(*) AS count FROM ad_book_needle_report WHERE user_name LIKE ?`, [`${PREFIX}%`]);
-    const [result] = await connection.query(`DELETE FROM ad_book_needle_report WHERE user_name LIKE ?`, [`${PREFIX}%`]);
-    const [after] = await connection.query(`SELECT COUNT(*) AS count FROM ad_book_needle_report WHERE user_name LIKE ?`, [`${PREFIX}%`]);
-    const output = { cleaned: true, table: 'ad_book_needle_report', test_date: DATE, user_prefix: PREFIX, before_count: Number(before[0].count), deleted_count: result.affectedRows, after_count: Number(after[0].count), cleaned_at: new Date().toISOString() };
-    if (fs.existsSync(MANIFEST)) saveManifest({ ...readManifest(), cleanup: output });
-    console.log(JSON.stringify(output, null, 2));
-  } finally { await connection.end(); }
+  const m = ownedManifest();
+  check(m.identifiers?.length === m.rows.length, 'NEEDLE_IDENTIFIERS_REQUIRED');
+  const steps=m.rows.map((row,i)=>{
+    const key=m.identifiers[i];
+    check(key && Object.keys(key).length && Object.values(key).every(v=>typeof v==='string' && v!=='[REDACTED]' || Number.isSafeInteger(v)), 'NEEDLE_INVALID_KEY');
+    return {op:'delete',table:REPORT,where:{...key,...row},expected:1};
+  });
+  const preview=await operate('mysql','batch',{steps},{purpose:'cleanup',dryRun:true});
+  check(preview.status==='SUCCEEDED',preview.error || 'NEEDLE_PREVIEW_FAILED');
+  saveManifest({...m,status:'CLEANING'});
+  const r=await operate('mysql','batch',{steps},{purpose:'cleanup'});
+  check(r.status==='SUCCEEDED' && r.transaction==='COMMITTED' && r.affectedRows===m.rows.length,'NEEDLE_CLEANUP_NOT_VERIFIED');
+  const after=await selectRows(m.rows);
+  check(after.length===0,'NEEDLE_RESIDUAL_ROWS');
+  const output={cleaned:true,table:REPORT,test_date:DATE,user_prefix:PREFIX,before_count:m.rows.length,deleted_count:r.affectedRows,after_count:0,cleaned_at:new Date().toISOString()};
+  saveManifest({...m,status:'CLEANED',cleanup:output,cleanup_operation:r.operation_id});
+  console.log(JSON.stringify(output,null,2));
 }
 
 async function main() {
@@ -176,4 +147,10 @@ async function main() {
   if (command === 'cleanup') return cleanup();
   throw new Error(`Usage: node scripts/ad-book-needle-report.js <seed|validate|cleanup>`);
 }
-main().catch((error) => { console.error(error.stack || error.message); process.exitCode = 1; });
+async function runExclusive() {
+  ensureManifestDir();
+  const lock = MANIFEST + '.lock';
+  fs.writeFileSync(lock, String(process.pid), {flag:'wx',mode:0o600});
+  try { await main(); } finally { fs.unlinkSync(lock); }
+}
+runExclusive().catch((error) => { console.error(error.code || error.message); process.exitCode = 1; });

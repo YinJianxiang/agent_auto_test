@@ -10,6 +10,7 @@ function fixtureDatabase() {
     CREATE TABLE orders(id TEXT PRIMARY KEY, customer_id TEXT REFERENCES customers(id), amount NUMERIC, fixture_lease TEXT);
     INSERT INTO customers VALUES ('existing', 'untouched', 'business');`);
   const connect = async () => ({
+    sqliteDatabase: db,
     query: async (sql, params = []) => {
       if (sql === 'SELECT DATABASE() AS current_database') return [[{ current_database: 'fixture_test' }]];
       if (sql.includes('information_schema.TABLES')) return [[{ engine: 'InnoDB' }]];
@@ -36,7 +37,7 @@ function fixtureConfig() {
         { id: 'purchase', table: 'order', rows: [{ id: '${FIXTURE:row}', customer_id: '${FIXTURE:fixtures.buyer.rows.0.id}', amount: 12.5 }],
           checks: [{ sql: 'SELECT id FROM orders WHERE fixture_lease = ?', params: ['${FIXTURE:lease}'], rowCount: 1 }] },
       ] },
-    environment: { database_mode: 'read-write', database: { host: 'localhost', port: 3306, user: 'fixture', password: '', database: 'fixture_test' },
+    environment: { database_mode: 'read-write', database: { driver: 'sqlite-memory-test', host: 'localhost', port: 3306, user: 'fixture', password: '', database: 'fixture_test' },
       fixture_policy: { enabled: true, environment: 'test', target: { host: 'localhost', port: 3306, database: 'fixture_test' }, tables: {
         customer: { name: 'customers', lease_column: 'fixture_lease' }, order: { name: 'orders', lease_column: 'fixture_lease' },
       } } },

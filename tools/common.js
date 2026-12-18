@@ -99,6 +99,9 @@ function listFiles(dir) {
 
 function redact(value) {
   if (Array.isArray(value)) return value.map(redact);
+  if (value && typeof value === 'object' && ['db-query','db-write','db-execute','database-write','sql-execute'].includes(value.action) && Object.hasOwn(value,'sql')) {
+    return { action:value.action, sql:'[REDACTED]' };
+  }
   if (value && typeof value === 'object') {
     return Object.keys(value).reduce((out, key) => {
       const lower = key.toLowerCase();

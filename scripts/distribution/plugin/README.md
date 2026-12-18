@@ -31,6 +31,8 @@ auto_test_command command=agent args=["init","--url","<需求链接>","--goal","
 auto_test_command command=account-sync args=["--accounts","<账户ID>"]
 ```
 
+插件包是 DSH 安装用 `.tgz`，不是独立工作区 `.zip`。如需数据库能力，在 setup 返回的 `engine` 目录按 `docs/runtime/database-inventory.md` 使用项目 CLI `npm run --silent data -- --help`，不要在宿主目录或插件根目录运行。没有新增直写数据库的插件工具。`auto_test_setup` 不自动连接数据库；无关用例无需检查 Redis。
+
 参数必须是数组，工作目录始终取当前 DSH 会话；工具不会拼接 shell 命令。命令结果含退出码、完整本地日志路径及限长摘要。取消或失败后先核对 Run，按 `agent next` 的指引继续。
 
 升级插件后，旧引擎若与新包不同，会保留原配置及证据并提示版本变化；新工作区可直接使用新版本。不要覆盖旧运行目录来消除版本提示。CLI/浏览器自检通过不等于真实业务或模型决策已通过。

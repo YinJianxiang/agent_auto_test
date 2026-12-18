@@ -1,5 +1,5 @@
 {
-  "baseURL": "https://qatmarket.dzods.cn/market-admin/",
+  "market_admin_from_env": true,
   "database_mode": "read-write",
   "database": {
     "driver": "mysql",

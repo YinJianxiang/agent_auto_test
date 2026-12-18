@@ -3,7 +3,8 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { randomUUID } = require('node:crypto');
-const mysql = require('mysql2/promise');
+const project = require('./data/config');
+const root = path.resolve(__dirname, '..');
 const { readDocument, writeDocument, hashDefinition } = require('./common');
 const { mysqlConnectionOptions, assertReadOnlySql } = require('./database');
 const quality = require('./fixture-quality');
@@ -50,9 +51,20 @@ function fixturePlan(task, environment) {
   }
   const policy = environment.fixture_policy;
   if (environment.database_mode !== 'read-write' || policy?.enabled !== true || policy.environment !== 'test') throw new Error('FIXTURE_TEST_ENVIRONMENT_REQUIRED');
-  const connection = mysqlConnectionOptions(environment);
-  // Connection URLs can carry driver options. Require explicit connection fields.
-  if (typeof connection === 'string') throw new Error('FIXTURE_EXPLICIT_DATABASE_CONFIG_REQUIRED');
+  const offline = environment.database?.driver === 'sqlite-memory-test';
+  if (!offline && task.environment_ref !== 'market-admin-test') {
+    // Legacy test routes remain aliases only when their checked-in fixture contract
+    // is unchanged and its pinned target matches the current project below.
+    const ref = task.environment_ref;
+    if (typeof ref !== 'string' || !/^[a-z0-9_-]+-test$/.test(ref)) throw Error('FIXTURE_TEST_ENVIRONMENT_REQUIRED');
+    const file = path.join(root,'environments',`${ref}.json`);
+    if (!fs.existsSync(file) || fs.lstatSync(file).isSymbolicLink()) throw Error('FIXTURE_ENVIRONMENT_MISMATCH');
+    const original = readDocument(file);
+    if (original.database_mode !== 'read-write' || !original.fixture_policy || hashDefinition(original.fixture_policy)!==hashDefinition(policy)
+      || hashDefinition(original.database)!==hashDefinition(environment.database)) throw Error('FIXTURE_ENVIRONMENT_MISMATCH');
+  }
+  const connection = offline ? { driver:'sqlite-memory-test', host:environment.database.host,
+    port:environment.database.port, database:environment.database.database } : mysqlConnectionOptions(environment);
   const target = { host: connection.host, port: connection.port, database: connection.database };
   if (!policy.target || Object.keys(target).some((k) => String(target[k]) !== String(policy.target[k]))) throw new Error('FIXTURE_DATABASE_TARGET_MISMATCH');
   const tables = fixtures.map((f) => {
@@ -71,7 +83,48 @@ function fixturePlan(task, environment) {
   });
   const readiness_mode = quality.readinessMode(policy);
   const skipped_reader_checks = readiness_mode === 'direct-database' ? fixtures.flatMap(f => (f.checks || []).filter(c => c.reader !== undefined).map(c => ({fixture_id:f.id,reader:c.reader}))) : [];
-  return { connection, target, tables, fixtures, policy, readiness_mode, skipped_reader_checks, definition_hash: hashDefinition(fixtures), target_hash: hashDefinition(target) };
+  const plan = { offline, connection, target, tables, fixtures, policy, readiness_mode, skipped_reader_checks, definition_hash: hashDefinition(fixtures), target_hash: hashDefinition(target) };
+  if (!offline) authorize(plan);
+  return plan;
+}
+
+// Validate the lease operation against the same environment, exact target, table list,
+// transaction limit and unique-index settings as structured MySQL writes.
+function authorize(plan) {
+  const config = project.load(root);
+  const steps = plan.tables.map(({table,lease_column}) => ({op:'delete',table,where:{[lease_column]:'lease-check'}}));
+  const approved = require('./data/mysql-plan').plan('batch',{steps},config,{});
+  if (Object.keys(plan.target).some(k=>approved.node[k] !== plan.target[k])) throw Error('FIXTURE_DATABASE_TARGET_MISMATCH');
+  if (plan.fixtures.reduce((sum,f)=>sum+f.rows.length,0)>approved.max) throw Error('FIXTURE_ROW_LIMIT');
+  return approved;
+}
+
+function connector(plan, injected) {
+  if (plan.offline) {
+    if (typeof injected !== 'function') throw Error('FIXTURE_SQLITE_ADAPTER_REQUIRED');
+    return async options => {
+      if (options.driver !== 'sqlite-memory-test') throw Error('FIXTURE_MIXED_DRIVERS');
+      const connection = await injected(options);
+      if (!(connection?.sqliteDatabase instanceof require('node:sqlite').DatabaseSync) || connection.execute || connection.connection) {
+        throw Error('FIXTURE_SQLITE_ADAPTER_REQUIRED');
+      }
+      return connection;
+    };
+  }
+  if (injected !== undefined) throw Error('FIXTURE_CONNECTION_OVERRIDE_DENIED');
+  return async options => {
+    const approved = authorize(plan);
+    if (options.driver || Object.keys(plan.target).some(k=>options[k] !== plan.target[k])) throw Error('FIXTURE_DATABASE_TARGET_MISMATCH');
+    const client = await require('./data/clients').openMysql({ ...approved.node, connectTimeout:approved.timeout,
+      multipleStatements:false, namedPlaceholders:false, dateStrings:true });
+    // Use server-side binding, including for fixture readiness checks and baseline values.
+    return {
+      query:(sql,params=[]) => params.length ? client.execute({sql,timeout:approved.timeout},params)
+        : client.query({sql,timeout:approved.timeout}),
+      beginTransaction:()=>client.beginTransaction(), commit:()=>client.commit(), rollback:()=>client.rollback(),
+      end:()=>client.end(), readOnly:()=>client.query({sql:'START TRANSACTION READ ONLY',timeout:approved.timeout}),
+    };
+  };
 }
 
 function expand(value, values) {
@@ -89,6 +142,13 @@ function expand(value, values) {
 async function ensureTransactional(connection, plan) {
   const [database] = await connection.query('SELECT DATABASE() AS current_database');
   if (database[0]?.current_database !== plan.target.database) throw new Error('FIXTURE_CONNECTED_DATABASE_MISMATCH');
+  const db = async (sql,params) => (await connection.query(sql,params))[0];
+  if (!plan.offline) {
+    const {requireVisibility,metadata} = require('./data/mysql');
+    const approved = authorize(plan);
+    await requireVisibility(db);
+    for (const {table} of plan.tables) await metadata(db,quote(table),table,plan.target.database,approved.uniqueIndexes?.get(table));
+  }
   for (const table of plan.tables) {
     const [rows] = await connection.query('SELECT ENGINE AS engine FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?', [plan.target.database, table.table]);
     if (rows.length !== 1 || String(rows[0].engine).toLowerCase() !== 'innodb') throw new Error('FIXTURE_REQUIRES_EXISTING_INNODB_TABLE');
@@ -100,21 +160,26 @@ async function ensureTransactional(connection, plan) {
 async function cleanLease(plan, lease, connect) {
   const connection = await connect(plan.connection);
   try {
-    await ensureTransactional(connection, plan);
     await connection.beginTransaction();
+    await ensureTransactional(connection, plan);
     for (const table of [...plan.tables].reverse()) {
-      await connection.query(`DELETE FROM ${quote(table.table)} WHERE ${quote(table.lease_column)} = ?`, [lease]);
+      const max = plan.tables.reduce((n,t,i)=>n+(t.table===table.table && t.lease_column===table.lease_column ? plan.fixtures[i].rows.length : 0),0);
+      const [removed] = await connection.query(`DELETE FROM ${quote(table.table)} WHERE ${quote(table.lease_column)} = ?${plan.offline?'':` LIMIT ${max+1}`}`, [lease]);
+      if (removed.affectedRows > max || removed.warningStatus) throw Error('FIXTURE_CLEANUP_ROW_LIMIT');
       const [remaining] = await connection.query(`SELECT COUNT(*) AS count FROM ${quote(table.table)} WHERE ${quote(table.lease_column)} = ?`, [lease]);
       if (Number(remaining[0]?.count) !== 0) throw new Error('FIXTURE_CLEANUP_VERIFICATION_FAILED');
     }
-    await connection.commit();
-  } catch (error) { await connection.rollback().catch(() => {}); throw error; }
-  finally { await connection.end(); }
+    try { await connection.commit(); } catch { throw Error('FIXTURE_CLEANUP_COMMIT_UNKNOWN'); }
+  } catch (error) {
+    if (error.message !== 'FIXTURE_CLEANUP_COMMIT_UNKNOWN') await connection.rollback().catch(() => {});
+    throw error;
+  } finally { await connection.end().catch(() => {}); }
 }
 
-async function executeFixtureLifecycle({ task, environment, manifestDirectory, runId, execute, connect = mysql.createConnection }) {
+async function executeFixtureLifecycle({ task, environment, manifestDirectory, runId, execute, connect: injected }) {
   const plan = fixturePlan(task, environment);
   if (!plan) return { result: await execute({}), fixture: null };
+  const connect = connector(plan, injected);
   const lease = randomUUID();
   const file = path.join(manifestDirectory, `${lease}.json`);
   const manifest = { schema_version: 1, run_id: runId, task_id: task.test_task_id, lease,
@@ -122,15 +187,18 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
     policy_hash: hashDefinition(plan.policy), data_snapshot: {}, cleanup: { status: 'pending' },
     readiness_mode: plan.readiness_mode, skipped_reader_checks: plan.skipped_reader_checks,
     status: 'intent', created_at: new Date().toISOString() };
-  const save = (status) => { manifest.status = status; manifest.updated_at = new Date().toISOString(); writeDocument(file, manifest); };
+  const save = (status) => {
+    manifest.status = status; manifest.updated_at = new Date().toISOString();
+    writeDocument(file, plan.offline ? manifest : { ...manifest, data_snapshot:require('./data/mysql-redact').redact(manifest.data_snapshot) });
+  };
   save('intent');
   const exports = Object.create(null), values = { lease, fixtures: exports };
   let primaryError, result;
   try {
     const connection = await connect(plan.connection);
     try {
-      await ensureTransactional(connection, plan);
       await connection.beginTransaction();
+      await ensureTransactional(connection, plan);
       for (let index = 0; index < plan.fixtures.length; index++) {
         const fixture = plan.fixtures[index], mapping = plan.tables[index];
         const tablePolicy = plan.policy.tables[fixture.table];
@@ -153,6 +221,7 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
           row[mapping.lease_column] = lease;
           const cols = Object.keys(row);
           const [inserted] = await connection.query(`INSERT INTO ${quote(mapping.table)} (${cols.map(quote).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, Object.values(row));
+          if (inserted?.affectedRows !== 1 || inserted.warningStatus) throw Error('FIXTURE_INSERT_NOT_EXACT');
           if (fixture.generated_id) {
             const generated = inserted?.insertId;
             if (!/^[1-9]\d*$/.test(String(generated)) || (typeof generated === 'number' && !Number.isSafeInteger(generated))) throw new Error('FIXTURE_GENERATED_ID_UNAVAILABLE');
@@ -180,13 +249,19 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
         // covers a crash between commit and the next manifest update.
         save('preparing');
       }
-      await connection.commit();
-    } catch (error) { await connection.rollback().catch(() => {}); throw error; }
-    finally { await connection.end(); }
+      save('committing');
+      try { await connection.commit(); } catch { throw Error('FIXTURE_COMMIT_UNKNOWN'); }
+    } catch (error) {
+      if (error.message !== 'FIXTURE_COMMIT_UNKNOWN') {
+        try { await connection.rollback(); } catch { throw Error('FIXTURE_ROLLBACK_UNKNOWN'); }
+      }
+      throw error;
+    } finally { await connection.end().catch(() => {}); }
     save('prepared');
     // Read through a fresh connection to prove committed DB visibility.
     const reader = await connect(plan.connection);
     try {
+      if (!plan.offline) await reader.readOnly();
       for (const mapping of plan.tables) {
         const wanted = plan.tables.filter((m) => m.table === mapping.table && m.lease_column === mapping.lease_column).reduce((n, m) => n + exports[m.id].rows.length, 0);
         const [visible] = await reader.query(`SELECT COUNT(*) AS count FROM ${quote(mapping.table)} WHERE ${quote(mapping.lease_column)} = ?`, [lease]);
@@ -196,7 +271,8 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
         if (plan.readiness_mode === 'direct-database' && check.reader !== undefined) continue;
         const declaredReader = check.reader ? await connect(quality.readerConnection(plan.policy, check.reader)) : reader;
         try {
-          const [rows] = await declaredReader.query(check.sql, (check.params || []).map((v) => expand(v, values)));
+          if (!plan.offline && declaredReader !== reader) await declaredReader.readOnly();
+          const [rows] = await declaredReader.query(assertReadOnlySql(check.sql), (check.params || []).map((v) => expand(v, values)));
           if (!Array.isArray(rows) || rows.length !== check.rowCount) throw new Error('FIXTURE_READINESS_CHECK_FAILED');
           manifest.data_snapshot[fixture.id].checks.push({
             reader: check.reader || 'writer', expected_count: check.rowCount, actual_count: rows.length,
@@ -207,13 +283,25 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
     save('running');
     result = await execute({ fixtures: exports });
   } catch (error) { primaryError = error; }
-  // Cleanup runs on insert failure, validation failure and execution failure.
+  if (['FIXTURE_COMMIT_UNKNOWN','FIXTURE_ROLLBACK_UNKNOWN'].includes(primaryError?.message)) {
+    manifest.failure_code = primaryError.message;
+    manifest.cleanup = { status:'reconciliation-required', remaining_rows:null };
+    save('reconciliation-required');
+    throw Error(`${primaryError.message}: ${file}`);
+  }
+  // Cleanup runs on known insert failure, validation failure and execution failure.
   try {
     save('cleaning');
     await cleanLease(plan, lease, connect);
     manifest.cleanup = { status: 'verified', remaining_rows: 0, completed_at: new Date().toISOString() };
     save('cleaned');
   } catch (error) {
+    if (error.message === 'FIXTURE_CLEANUP_COMMIT_UNKNOWN') {
+      manifest.failure_code = error.message;
+      manifest.cleanup = {status:'reconciliation-required',remaining_rows:null};
+      save('reconciliation-required');
+      throw Error(`${error.message}: ${file}`);
+    }
     manifest.failure_stage = 'cleanup';
     manifest.cleanup = { status: 'failed', remaining_rows: null };
     save('cleanup-failed');
@@ -221,7 +309,7 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
   }
   if (primaryError) {
     manifest.failure_stage = 'prepare-or-execute';
-    manifest.failure_code = primaryError.message;
+    manifest.failure_code = plan.offline || /^[A-Z][A-Z0-9_]{1,80}$/.test(primaryError.message) ? primaryError.message : 'FIXTURE_STEP_FAILED';
     save('cleaned');
     throw new Error(`FIXTURE_EXECUTION_FAILED: ${file}`, { cause: primaryError });
   }
@@ -249,13 +337,14 @@ async function withTaskFixtures(options) {
   }
 }
 
-async function recoverFixtures({ task, environment, manifestFile, expectedRunId, connect = mysql.createConnection }) {
+async function recoverFixtures({ task, environment, manifestFile, expectedRunId, connect: injected }) {
   const plan = fixturePlan(task, environment), m = readDocument(manifestFile);
   if (!plan || m.schema_version !== 1 || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(m.lease || '')
     || (expectedRunId !== undefined && m.run_id !== expectedRunId)
     || m.task_id !== task.test_task_id || m.definition_hash !== plan.definition_hash || m.target_hash !== plan.target_hash
     || (m.policy_hash !== undefined && m.policy_hash !== hashDefinition(plan.policy))
     || hashDefinition(m.tables) !== hashDefinition(plan.tables)) throw new Error('FIXTURE_RECOVERY_MANIFEST_MISMATCH');
+  if (['committing','reconciliation-required'].includes(m.status)) throw Error('FIXTURE_RECONCILIATION_REQUIRED');
   const lock = path.join(path.dirname(manifestFile), '.fixture.lock');
   if (fs.existsSync(lock)) {
     const owner = JSON.parse(fs.readFileSync(lock, 'utf8'));
@@ -269,12 +358,12 @@ async function recoverFixtures({ task, environment, manifestFile, expectedRunId,
   fs.writeFileSync(fd, JSON.stringify({ pid: process.pid }));
   fs.closeSync(fd);
   try {
-  await cleanLease(plan, m.lease, connect);
+  await cleanLease(plan, m.lease, connector(plan,injected));
   writeDocument(manifestFile, { ...m, status: 'cleaned', recovered_at: new Date().toISOString(),
     cleanup: { status: 'verified', remaining_rows: 0, completed_at: new Date().toISOString() } });
   return { status: 'cleaned', lease: m.lease };
   } catch (error) {
-    writeDocument(manifestFile, { ...m, status: 'cleanup-failed', recovery_failed_at: new Date().toISOString(),
+    writeDocument(manifestFile, { ...m, status: error.message === 'FIXTURE_CLEANUP_COMMIT_UNKNOWN' ? 'reconciliation-required' : 'cleanup-failed', recovery_failed_at: new Date().toISOString(),
       cleanup: { status: 'failed', remaining_rows: null } });
     throw error;
   } finally { fs.unlinkSync(lock); }

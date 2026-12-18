@@ -4,9 +4,9 @@
 
 业务测试产物使用 `output/` 自动目录入口，历史迁移及执行留痕遵循 `docs/runtime/output-layout.md`；后续命令使用CLI返回的实际路径。
 
-准备业务测试数据时先读 `skills/test-data/SKILL.md`，从 `docs/test-data/README.md` 按模块选择配方，再引用业务知识；执行共用现有fixture工具，实际账号、参数与证据留在本地任务目录。
+准备业务测试数据时先读 `skills/test-data/SKILL.md`，从 `docs/test-data/README.md` 按模块选择配方。MySQL、Redis 按需用 `npm run data -- …` 或 `tools/data/session.js`；入口与兼容边界见 `docs/runtime/database-inventory.md`。保留既有 Run fixture；新用例需额外只读核验时用 `assert-data`。只使用本项目 `.env`，不直连驱动、不借用其他工程、MCP 或历史临时脚本。缺配置或授权时报告阻塞，不自行扩权。
 
-业务造数默认直接写环境配置的测试数据库，只回读写入库；不增加ADB写入、同步等待或读取端校验。按最终记录验收，内部专项诊断需用户明确要求。规则仍走用户操作，任务及动作记录由业务触发产生。
+默认只在授权测试写入库造数、回读，不写 ADB、不等待同步、不增加读端或 Redis 前置。规则走用户流程，任务和动作记录由业务生成；仅在缓存为验收对象或明确授权诊断时查精确键，不写预期值。清理只限本轮所有且可核实的对象，保留操作号和脱敏结果；提交不明或清理中断先按 `docs/runtime/fixture-crash-recovery.md` 核对，禁止重放。
 
 测试任务先运行`npm run code-assist -- status`。本地源码已配置时init加`--with-code`，按`docs/runtime/code-assisted-testing.md`完成代码证据审阅；仓库路径与源码证据仅保存在本地`.test-workbench/`，知识库保留通用方法。
 
