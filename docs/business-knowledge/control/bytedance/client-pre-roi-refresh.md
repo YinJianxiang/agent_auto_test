@@ -50,7 +50,7 @@
   "args": ["--dry-run"],
   "timeout_ms": 90000,
   "context": {
-    "requirement_dir": "output/当前需求目录",
+    "requirement_dir": "output/01-需求测试/<年月>/<已有需求目录>",
     "task_id": "当前任务编号",
     "case_id": "当前用例编号",
     "step_id": "refresh-client-pre-roi"
@@ -59,7 +59,7 @@
 ```
 
 ```powershell
-npm run tool -- run --input "output/当前需求目录/02-analysis/refresh-roi.json"
+npm run tool -- run --input "<当前条目路径>/01-需求文档/工作流资料/refresh-roi.json"
 ```
 
 | 回执状态 | 处理 |

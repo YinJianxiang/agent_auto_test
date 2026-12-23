@@ -12,6 +12,7 @@ function imageType(bytes) {
 }
 
 async function fetchTapdImages(content, workspaceId, outputDir, options = {}) {
+  outputDir = require('./output-store').resolve(outputDir);
   fs.mkdirSync(outputDir, { recursive: true });
   const urls = [...new Set([...content.matchAll(/!\[[^\]]*\]\((https:\/\/[^\s)]+)(?:\s+[^)]*)?\)/g)].map(match => match[1]))];
   const manifest = { workspace_id: String(workspaceId), fetched_at: new Date().toISOString(), images: [] };
@@ -44,7 +45,7 @@ if (require.main === module) {
   for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
   if (!args.document || !args['workspace-id'] || !args['output-dir']) throw new Error('Use --document <harness.json|md> --workspace-id <id> --output-dir <dir> [--env-file <file>]');
   loadEnvFile(args['env-file'] || path.resolve('.env'));
-  const raw = fs.readFileSync(args.document, 'utf8');
+  const raw = require('./common').readText(args.document);
   const content = args.document.endsWith('.json') ? JSON.parse(raw).requirement_documents.map(document => document.content || '').join('\n') : raw;
   fetchTapdImages(content, args['workspace-id'], args['output-dir']).then(result => {
     console.log(JSON.stringify(result, null, 2));

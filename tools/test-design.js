@@ -6,7 +6,8 @@ const assertion = a => /^(expect-|assert-)/.test(a?.action || '') || ['api-reque
 
 function designIssues(c) {
   const d = c.test_design, issues = [];
-  if (!d || ![1,2].includes(d.version) || !Array.isArray(d.steps) || !d.steps.length) return ['STRUCTURED_TEST_DESIGN_REQUIRED'];
+  issues.push(...require('./first-generation-quality').qualityIssues(c));
+  if (!d || ![1,2].includes(d.version) || !Array.isArray(d.steps) || !d.steps.length) return [...issues, 'STRUCTURED_TEST_DESIGN_REQUIRED'];
   if (d.steps.some(s=>!s || typeof s!=='object') || d.prerequisites?.some?.(p=>!p || typeof p!=='object')) return ['DESIGN_OBJECTS_REQUIRED'];
   if (!d.review?.reviewer || !d.review.reason) issues.push('TEST_DESIGN_REVIEW_REQUIRED');
   if (!Array.isArray(d.prerequisites) || new Set(d.prerequisites.map(p=>p.id)).size !== d.prerequisites.length) issues.push('DESIGN_PREREQUISITES_REQUIRED');
@@ -58,6 +59,7 @@ function readiness(c) {
 }
 
 function applyDesign(input, planFile, output) {
+  output = require('./output-store').resolve(output);
   if (fs.existsSync(output)) throw Error('DESIGNED_OUTPUT_EXISTS');
   const source = readDocument(input), plan = readDocument(planFile);
   if (plan.case_source_revision !== 'sha256:'+sha256File(input)) throw Error('DESIGN_CASE_SOURCE_STALE');
@@ -72,7 +74,13 @@ function applyDesign(input, planFile, output) {
     candidate.metadata.design_revision=require('./requirement-understanding').caseDesignRevision(candidate);
     selected.set(c.case_id,candidate);
   }
-  writeDocument(output,{...source,cases:source.cases.map(c=>selected.get(c.case_id)||c)});
+  source.cases=source.cases.map(c=>selected.get(c.case_id)||c);
+  if (source.metadata?.generation_review) {
+    const audit=require('./generation-review').auditGenerationReview(source,source.cases,{baseDir:require('node:path').dirname(input)});
+    source.metadata.generation_review_audit=audit;
+    if (!audit.summary) delete source.metadata.generation_review.summary;
+  }
+  writeDocument(output,source);
   return {status:'DESIGN_READY_NOT_BOUND',output,designed:selected.size};
 }
 

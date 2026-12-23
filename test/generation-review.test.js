@@ -33,6 +33,24 @@ test('generic references work without predefined business dimensions; source cha
   assert.ok(auditGenerationReview(f.source, f.cases).issues.some(x => x.code === 'ITEM_SOURCE_INVALID'));
 });
 
+test('knowledge adoption verifies real file content and catches stale or fabricated excerpts', t => {
+  const f = fixture(t), c = f.cases[0];
+  c.title = 'Archive request audit entry';
+  require('./helpers/first-generation-review')(c);
+  const file = path.join(f.dir, 'knowledge.md');
+  fs.writeFileSync(file, 'Use representative samples and verify remaining objects.\n');
+  for (const k of c.metadata.first_generation_review.knowledge_application) {
+    k.file = file; k.sha256 = sha256File(file); k.line = 1;
+    k.quote = 'Use representative samples';
+  }
+  assert.equal(auditGenerationReview(f.source, f.cases).status, 'references-checked');
+  c.metadata.first_generation_review.knowledge_application[0].quote = 'Invented knowledge';
+  assert.ok(auditGenerationReview(f.source, f.cases).issues.some(x => x.code === 'FIRST_GENERATION_KNOWLEDGE_EVIDENCE_INVALID'));
+  c.metadata.first_generation_review.knowledge_application[0].quote = 'Use representative samples';
+  fs.appendFileSync(file, 'Scope changed.\n');
+  assert.ok(auditGenerationReview(f.source, f.cases).issues.some(x => x.code === 'FIRST_GENERATION_KNOWLEDGE_EVIDENCE_INVALID'));
+});
+
 test('missing cases, unlisted rules and pending directions are reported separately', t => {
   const f = fixture(t);
   f.source.requirement_rules.push({ id: 'RESTORE' });
@@ -79,6 +97,26 @@ test('generator saves drafts and renders findings with missing review and with i
   }
 });
 
+test('one Agent summary follows the complete case list without creating reports or extra cases', t => {
+  const f = fixture(t), project = path.join(f.dir, 'project.json');
+  writeDocument(project, {systems:{demo:{classifier:{explicit:['demo']}}}});
+  const store = require('../tools/output-store');
+  const owner = store.requirement({title:'Review summary fixture'});
+  const dir = store.allocate(store.area(owner,'cases'),'v');
+  const input = path.join(f.dir,'input.json'), output = path.join(dir,'cases.json');
+  const summary = '独立视角审阅：初稿1条，未发现遗漏；无新增、修改或未决。<示例>';
+  const reviewed_revision=auditGenerationReview({},f.cases).current_revision;
+  writeDocument(input,{title:'demo',metadata:{target_system:'demo',generation_review:{...f.review,summary,reviewed_revision}},cases:f.cases});
+  const result = generateCaseSource(input,output,{projectConfig:project});
+  assert.equal(result.generationReview.summary,summary);
+  assert.deepEqual(readDocument(output).cases.map(c=>c.case_id),['ARCHIVE']);
+  assert.match(fs.readFileSync(result.tableFile,'utf8'),/Review 摘要.*未发现遗漏.*&lt;示例&gt;.*本版共 1 条/);
+  require('../tools/output-report').rebuildRequirement(owner);
+  assert.match(fs.readFileSync(output+'.html','utf8'),/Review 摘要.*未发现遗漏.*&lt;示例&gt;/);
+  assert.deepEqual(fs.readdirSync(dir).sort(),['cases.json','cases.json.html','cases.json.table.md']);
+  assert.equal(auditGenerationReview(f.source,f.cases).summary,undefined);
+});
+
 test('generated reviews retain source identity when output is saved elsewhere', t => {
   const f = fixture(t), project = path.join(f.dir, 'project.json'), input = path.join(f.dir, 'input.json');
   const outDir = path.join(f.dir, 'nested'); fs.mkdirSync(outDir);
@@ -105,6 +143,43 @@ function withSelection(f) {
   };
   return f.review.test_selection;
 }
+
+test('regeneration keeps an unchanged reviewed revision but drops stale summary on edited steps or expectations',t=>{
+  const f=fixture(t), project=path.join(f.dir,'project.json'),input=path.join(f.dir,'input.json');
+  writeDocument(project,{systems:{demo:{classifier:{explicit:['demo']}}}});
+  withSelection(f); f.review.summary='已核对原文，无新增。';
+  const generate=()=>{
+    writeDocument(input,{title:'demo',metadata:{target_system:'demo',generation_review:f.review},cases:f.cases});
+    return generateCaseSource(input,path.join(f.dir,'out.json'),{projectConfig:project}).generationReview;
+  };
+  f.review.reviewed_revision=generate().current_revision;
+  assert.equal(generate().summary,f.review.summary);
+  for(const field of ['steps','expected']) {
+    const prior=f.cases[0][field];f.cases[0][field]=field==='steps'?['New step']:'New expectation';
+    assert.equal(generate().summary,undefined);
+    assert.equal(readDocument(path.join(f.dir,'out.json')).metadata.generation_review.summary,undefined);
+    f.cases[0][field]=prior;
+  }
+});
+
+test('only documented external dependencies defer a case; changing a summary cannot refresh a stale review',t=>{
+  const f=fixture(t), s=withSelection(f);
+  f.cases[0].metadata.design_status='reviewed';
+  f.cases.push({...structuredClone(f.cases[0]),case_id:'REMOTE'});
+  const pending={status:'pending',reason:'External sample not yet available',case_ids:['REMOTE']};
+  f.review.items.push({...f.review.items[0],id:'pending',...pending});
+  s.partitions[0].classes.push({...s.partitions[0].classes[0],id:'remote',...pending});
+  s.case_assignments.push({case_id:'REMOTE',branch:'remote',target_ids:['remote'],interaction_ids:[]});
+  const inspect=()=>auditGenerationReview(f.source,f.cases);
+  f.review.reviewed_revision=inspect().current_revision;
+  f.review.summary='Local reviewed; external sample deferred.';
+  assert.equal(inspect().ready,false);
+  f.review.items[1].pending_kind='resource';
+  assert.equal(inspect().ready,true);assert.deepEqual(inspect().eligible_case_ids,['ARCHIVE']);
+  assert.throws(()=>require('../tools/generation-review').requireReviewedCases({...f.source,cases:f.cases},f.evidence,['REMOTE']),/GENERATION_REVIEW_REQUIRED/);
+  f.cases[0].expected='Different result';f.review.summary='OK';
+  assert.equal(inspect().ready,false);assert.ok(inspect().issues.some(i=>i.code==='GENERATION_REVIEW_STALE'));
+});
 
 test('v2 requires selection while legacy v1 remains compatible and explicitly unevaluated', t => {
   const f = fixture(t);

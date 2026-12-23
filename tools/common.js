@@ -28,7 +28,10 @@ function readText(file) {
 }
 
 function readDocument(file) {
-  const text = readText(file);
+  return parseDocument(file,readText(file));
+}
+
+function parseDocument(file, text) {
   const ext = path.extname(file).toLowerCase();
   if (ext === '.json') return JSON.parse(text);
   if (ext === '.yaml' || ext === '.yml') return YAML.parse(text);
@@ -73,14 +76,30 @@ function hashDefinition(value) {
   return `sha256:${sha256Text(JSON.stringify(sortKeys(value)))}`;
 }
 
+// Prefer the path relative to the actual document; migrated, cross-area
+// references may instead be relative to its original (pre-move) directory.
+function artifactPath(ref, baseDir = ROOT) {
+  const store = require('./output-store');
+  const direct = store.resolve(path.resolve(baseDir, ref));
+  if (path.isAbsolute(ref) || baseDir === ROOT || fs.existsSync(direct)) return direct;
+  return store.resolve(path.resolve(store.originalDirectory(baseDir), ref));
+}
+
 function resolveProjectPath(ref, baseDir = ROOT) {
   if (!ref || typeof ref !== 'string') throw new Error('PATH_REQUIRED');
-  const absolute = path.resolve(path.isAbsolute(ref)?baseDir:require('./output-store').originalDirectory(baseDir), ref);
+  const absolute = artifactPath(ref,baseDir);
   const relative = path.relative(ROOT, absolute);
   if (relative.startsWith('..') || path.isAbsolute(relative)) {
     throw new Error(`PATH_OUTSIDE_PROJECT: ${ref}`);
   }
-  return require('./output-store').resolve(absolute);
+  return absolute;
+}
+
+// Only project top-level packet references, not evidence used for revision hashes.
+function artifactReferences(artifacts) {
+  return Object.fromEntries(Object.entries(artifacts).map(([key, ref]) =>
+    [key, ref?.file ? { ...ref, file: resolveProjectPath(ref.file),
+      ...(ref.snapshot_file ? { snapshot_file:resolveProjectPath(ref.snapshot_file) } : {}) } : ref]));
 }
 
 function id(prefix) {
@@ -125,6 +144,7 @@ module.exports = {
   nowIso,
   readText,
   readDocument,
+  parseDocument,
   writeDocument,
   atomicWrite,
   sha256Bytes,
@@ -133,8 +153,9 @@ module.exports = {
   sortKeys,
   hashDefinition,
   resolveProjectPath,
+  artifactReferences,
+  artifactPath,
   id,
   listFiles,
   redact,
 };
-

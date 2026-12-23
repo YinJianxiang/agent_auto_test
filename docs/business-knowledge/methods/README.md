@@ -4,6 +4,7 @@
 
 | 问题 | 唯一主入口 | 适用限制 |
 |---|---|---|
+| AI测试从哪里开始，Judge、Trace和Token如何结合 | [AI测试和方法](../ai/ai-testing-and-methods.md) | 方法主入口；业务规则、实现状态及执行证据分别核对 |
 | 如何设计批创测试范围和独立预期 | [批创测试方法](../batch-creation-testing.md) | 页面功能、正常发起、实际创建结果三部分 |
 | 如何走完手动批创流程 | [手动批创完整测法](../../testing/manual-batch-create-method.md) | 文中历史样本不作为当前默认数据 |
 | 如何验证圈素材及实际分配 | [智擎素材圈选测试方法](../batch-creation/std-auto-material-selection-testing.md) | 按具体业务口径选择验证层级 |

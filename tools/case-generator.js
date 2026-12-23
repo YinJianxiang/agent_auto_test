@@ -92,17 +92,21 @@ function knowledgeContext(knowledge) {
 }
 
 function generateCaseSource(inputFile, outputFile, options = {}) {
+  const store = require('./output-store');
+  inputFile = store.resolve(inputFile);
+  outputFile = store.resolve(outputFile);
+  const inputRef = ref => require('./common').artifactPath(ref, path.dirname(inputFile));
   const source = readDocument(inputFile);
   // Freeze local review references relative to the input, since outputs may be
   // saved in a different directory and later re-audited by the workflow.
   const review = source.metadata?.generation_review;
   if (Array.isArray(review?.items)) review.items = review.items.map(item => item && typeof item === 'object'
     ? { ...item, ...(Array.isArray(item.source_refs) ? { source_refs: item.source_refs.map(ref => ref && typeof ref.file === 'string'
-      && !/^[a-z]+:\/\//i.test(ref.file) ? { ...ref, file: path.resolve(path.dirname(inputFile), ref.file) } : ref) } : {}) } : item);
+      && !/^[a-z]+:\/\//i.test(ref.file) ? { ...ref, file: inputRef(ref.file) } : ref) } : {}) } : item);
   const profileRef = source.metadata?.test_design_profile;
   if (profileRef) {
     if (source.metadata?.scenario_matrix || source.metadata?.rule_scenarios) throw Error('TEST_DESIGN_PROFILE_CONFLICT');
-    const profileFile = path.resolve(path.dirname(inputFile), profileRef);
+    const profileFile = inputRef(profileRef);
     const profile = readDocument(profileFile);
     if (profile.version !== 1) throw Error('INVALID_TEST_DESIGN_PROFILE');
     require('./scenario-matrix').validateMatrix(profile.scenario_matrix);
@@ -113,12 +117,12 @@ function generateCaseSource(inputFile, outputFile, options = {}) {
   let understandingCatalog = null;
   const ruleCatalogRef = options.ruleCatalog || source.metadata?.rule_catalog;
   if (ruleCatalogRef) {
-    const catalog = readDocument(path.resolve(path.dirname(inputFile), ruleCatalogRef));
+    const catalog = readDocument(inputRef(ruleCatalogRef));
     if (catalog.understanding_version === 1) understandingCatalog = catalog;
     if (!Array.isArray(catalog.rules)) throw new Error('REQUIREMENT_RULE_CATALOG_INVALID');
     source.requirement_rules = catalog.rules;
     requirementContract = require('./requirement-contract').compileRequirementContract(catalog, {
-      flowModules: source.metadata?.business_flow_modules, catalogFile: path.resolve(path.dirname(inputFile), ruleCatalogRef) });
+      flowModules: source.metadata?.business_flow_modules, catalogFile: inputRef(ruleCatalogRef) });
     source.metadata = { ...(source.metadata || {}), rule_catalog: ruleCatalogRef,
       rule_inventory_scope: catalog.scope || 'unspecified',
       rule_inventory_complete: catalog.complete === true };
@@ -227,8 +231,11 @@ function generateCaseSource(inputFile, outputFile, options = {}) {
       if (reviewed && rules.some(rule => !understanding.scopeContains(rule.scope, scope))) throw Error(`CASE_SCOPE_OUTSIDE_RULE: ${item.case_id}`);
       if (item.actions?.length) throw Error('UNDERSTANDING_ACTIONS_REQUIRE_EXPLICIT_BIND_COMMAND');
       item = { ...item, metadata: { ...item.metadata, understanding_version: 1,
+        first_generation_review_required: true,
+        first_generation_review_version: 2,
+        first_generation_review: source.metadata?.first_generation_reviews?.[item.case_id] || item.metadata?.first_generation_review,
         test_design_required: true,
-        understanding_catalog: path.resolve(path.dirname(inputFile), ruleCatalogRef),
+        understanding_catalog: inputRef(ruleCatalogRef),
         design_status: reviewed ? 'reviewed' : 'needs-confirmation', binding_status: reviewed ? 'unbound' : 'blocked',
         rule_definition_revisions: Object.fromEntries(rules.map(r => [r.id, r.definition_revision])) } };
       item.test_design = source.metadata?.test_designs?.[item.case_id] || {version:2,strategy:null,resources:[],resource_review:null,prerequisites:[],steps:[],review:null};
@@ -258,6 +265,7 @@ function generateCaseSource(inputFile, outputFile, options = {}) {
       generated_by: 'tools/case-generator.js',
       requirement_contract: requirementContract,
       quality_review: assessCaseQuality({ cases }),
+      first_generation_quality: require('./first-generation-quality').audit(cases),
       page_index:pageIndex || null,
       flow_library: flowLibrary || null,
       rule_trace: (options.ruleTrace || source.metadata?.rule_trace?.manifest)
@@ -266,10 +274,12 @@ function generateCaseSource(inputFile, outputFile, options = {}) {
     },
     cases,
   };
+  if (review?.summary && !output.metadata.generation_review_audit.summary)
+    delete review.summary;
   writeDocument(outputFile, output);
   const tableFile=outputFile+'.table.md';
   atomicWrite(tableFile,require('./case-table').renderTable(output,outputFile,'sha256:'+sha256File(outputFile)));
-  return { outputFile, tableFile, caseCount: cases.length, classification, coverage, atomicPlan, knowledgePlan, businessPlan, mode, ruleTrace:output.metadata.rule_trace, generationReview:output.metadata.generation_review_audit };
+  return { outputFile, tableFile, caseCount: cases.length, classification, coverage, atomicPlan, knowledgePlan, businessPlan, mode, ruleTrace:output.metadata.rule_trace, generationReview:output.metadata.generation_review_audit, firstGenerationQuality: output.metadata.first_generation_quality };
 }
 
 function main() {
@@ -287,6 +297,8 @@ function main() {
     case_count: result.caseCount,
     rule_trace: result.ruleTrace,
     generation_review: result.generationReview,
+    ...(result.generationReview.ready ? {} : {review_instruction: '按 skills/test-case-design/SKILL.md 独立审阅初稿，保号补漏并复查受影响处。复核后填写 summary 和 reviewed_revision（取 current_revision）。'}),
+    first_generation_quality: result.firstGenerationQuality,
     target_system: result.classification.target_system,
     coverage: result.coverage.summary,
     atomic_plan: result.atomicPlan.summary,

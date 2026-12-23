@@ -16,8 +16,8 @@
 ## 使用
 
 ```powershell
-npm run requirements -- fetch --url "<链接>" --output .test-workbench/requirements/document.json
-npm run requirements -- fetch --url "<链接>" --output .test-workbench/requirements/new.json --previous .test-workbench/requirements/document.json
+npm run requirements -- fetch --url "<链接>" --title "<需求短名>"
+npm run requirements -- fetch --url "<链接>" --title "<需求短名>" --previous "<上次返回的快照路径>"
 ```
 
 输出同名`.assets/`目录保存取得的文件；也可用`--assets-dir`指定。`--max-documents`接受1至100，默认20；默认关联深度3。没有输出目录时只列资产清单，不下载。

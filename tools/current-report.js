@@ -12,7 +12,7 @@ function clean(value) {
   for (const [name, secret] of Object.entries(process.env)) if (/PASSWORD|PASSWD|SECRET|TOKEN|COOKIE|AUTHORIZATION|LOGIN_CODE/i.test(name) && secret) text = text.split(secret).join('[REDACTED]');
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\|/g, '&#124;').replace(/[\[\]`]/g, ch => `\\${ch}`).replace(/[\r\n]/g, ' ');
 }
-function directory(group, base = BASE) { return path.join(base, key(group)); }
+function directory(group, base = BASE) { return require('./output-store').resolve(path.join(base, key(group))); }
 function withLock(group, base, action) {
   const dir = directory(group, base);
   fs.mkdirSync(dir, { recursive:true });
@@ -67,7 +67,9 @@ function appendUnlocked(group, event, base) {
   return rebuildUnlocked(group, base);
 }
 function syncRun(runFile, run, task, source, base = BASE) {
-  const binding = path.join(base, 'bindings', `${key(run.test_task_id)}.json`);
+  const store = require('./output-store');
+  runFile = store.resolve(runFile);
+  const binding = store.resolve(path.join(base, 'bindings', `${key(run.test_task_id)}.json`));
   const group = fs.existsSync(binding) ? readDocument(binding).group : `task:${run.test_task_id}`;
   const configFile = path.join(directory(group, base), 'config.json');
   if (!fs.existsSync(configFile)) configure({ group, title:task.title, cases:source.cases }, base);

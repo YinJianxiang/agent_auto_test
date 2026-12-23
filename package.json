@@ -25,7 +25,7 @@
         "test:drama:search": "node scripts/create-drama-fixture-task.js --execute --search",
         "test:drama:people": "node scripts/create-drama-fixture-task.js --execute --people",
         "test:drama:exact-id": "node scripts/create-drama-fixture-task.js --execute --exact-id",
-        "test": "node --test --test-isolation=none test/*.test.js",
+        "test": "node scripts/self-test.cjs",
         "cases": "node tools/case-cli.js",
         "rules:review": "node tools/rule-trace.js",
         "requirements": "node tools/requirement-cli.js",
@@ -39,7 +39,8 @@
         "allure-report": "node tools/allure-report.js",
         "agent:grade": "node tools/model-grader-cli.js",
         "ask:eval": "node .test-workbench/ask-core/run-eval.cjs",
-        "ask:core": "node .test-workbench/ask-core/run-eval.cjs output/DING-93NwLYZXWyb4R6ZOU0L7rY2AVkyEqBQm_AI问数单轮评测计划/03-cases/v010/core-cases.json"
+        "ask:core": "node .test-workbench/ask-core/run-eval.cjs --core",
+        "output": "node tools/output-migrate.js"
     },
     "dependencies": {
         "ioredis": "^5.11.1",

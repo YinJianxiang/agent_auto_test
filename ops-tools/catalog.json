@@ -1,4 +1,19 @@
 {
+  "client-pre-roi-refresh": {
+    "module": "market_admin.refresh_client_pre_roi",
+    "input_files": [],
+    "guide": "docs/business-knowledge/control/bytedance/client-pre-roi-refresh.md"
+  },
+  "bytedance-control-trigger": {
+    "module": "market_job.trigger_bytedance_data_control",
+    "input_files": [],
+    "guide": "docs/business-knowledge/control/bytedance/manual-trigger.md"
+  },
+  "kuaishou-control-trigger": {
+    "module": "market_job.trigger_kuaishou_data_control",
+    "input_files": [],
+    "guide": "ops-tools/README.md"
+  },
   "account-sync": {
     "module": "market_admin.sync_accounts",
     "input_files": ["--excel"],

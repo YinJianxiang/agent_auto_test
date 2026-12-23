@@ -115,13 +115,15 @@ function assessCase(testCase, attempt, options = {}) {
   if (attempt.actual?.business_resources && !['cleaned', 'preserved'].includes(attempt.actual.business_resources.status)) issues.push('BUSINESS_RESOURCE_CLEANUP_UNRESOLVED');
   if (!options.run || options.run.status !== 'completed' || options.run.cursor?.reconcile_required
     || options.run.data_fixtures && options.run.data_fixtures.status !== 'cleaned') issues.push('RUN_NOT_FINAL_OR_CLEAN');
+  const deferred = testCase.metadata.first_generation_review?.deferred_checks;
+  const incomplete = Array.isArray(deferred) && deferred.some(x=>x?.origin==='requirement');
   const rules = (testCase.metadata.rule_ids || []).map(id => {
     const binding = verification.bindings?.find(binding => binding.rule_id === id);
     const recorded = attempt.actual?.action_results || [];
     const valid = binding && contract?.rules && !bindingIssues(testCase, binding, contract).length
       && [...binding.assertion_indices, ...(binding.sample_indices || [])].every(index => recorded.some(result => result.index === index && result.execution_status === 'passed'
         && result.action === testCase.actions[index]?.action && result.action_revision === hashDefinition(testCase.actions[index])));
-    return { id, assertion_indices: binding?.assertion_indices || [], status: !issues.length && valid && attempt.outcome === 'PASS' ? 'verified' : 'unverified' };
+    return { id, assertion_indices: binding?.assertion_indices || [], status: !incomplete && !issues.length && valid && attempt.outcome === 'PASS' ? 'verified' : 'unverified' };
   });
   const all = rules.length > 0 && rules.every(rule => rule.status === 'verified');
   const failedIndex = attempt.actual?.failed_step;
@@ -130,7 +132,7 @@ function assessCase(testCase, attempt, options = {}) {
   return { status: failedRuleAssertion ? 'failed' : attempt.outcome !== 'PASS' ? 'unverified'
     : all && !verification.limitations?.length ? 'passed' : 'partial', rules, issues,
     reason: ['resources','navigation', 'page-ready'].includes(attempt.actual?.failure_phase) ? '资源、导航或页面就绪前置失败，业务规则未验证'
-      : issues.join('; ') || (all && !verification.limitations?.length ? '本次绑定规则的独立断言均有有效执行证据' : verification.limitations?.join('; ') || '仍有规则缺少绑定或实际断言证据') };
+      : issues.join('; ') || (incomplete ? '仍有需求检查点未执行' : '') || (all && !verification.limitations?.length ? '本次绑定规则的独立断言均有有效执行证据' : verification.limitations?.join('; ') || '仍有规则缺少绑定或实际断言证据') };
 }
 
 function assessRun(source, cases, run, options = {}) {

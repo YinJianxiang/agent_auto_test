@@ -1,7 +1,7 @@
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
-const { ROOT, TASKS_ROOT, atomicWrite } = require('./common');
+const { ROOT, atomicWrite } = require('./common');
 const { loadRun, summarizeRun } = require('./run-state');
 const { loadTestTask, resolveCaseSource } = require('./test-task-state');
 const { selectCases, executableIssues } = require('./case-source');
@@ -26,12 +26,41 @@ function evidenceLink(ref, reportFile, title) {
   return `[${title}](<${url}>)`;
 }
 
-function renderRunReport({ run, task, source, summary, reportFile }) {
+function renderDiagnosis(diagnosis,reportFile){
+  if(!diagnosis)return '';
+  const lines=['','## 已审阅诊断与分项结果','','分项结果不覆盖原始Run统计；命中、动作、观察及人工恢复分别说明。','','| 用例 | 失败层级 | 原因确认程度 | 实际与原因 |','|---|---|---|---|'];
+  for(const f of diagnosis.findings||[]){lines.push(`| ${safeText(f.case_id)} | ${safeText(f.failure_layer||'不适用')} | ${safeText(f.cause_status||'未声明')} | ${safeText(f.actual)}；${safeText(f.reason)} |`);}
+  const components=(diagnosis.findings||[]).flatMap(f=>(f.components||[]).map(c=>({...c,case_id:f.case_id})));
+  if(components.length){lines.push('','| 用例 | 分项 | 结果 | 已刷新 | 人工动作 | 触发时间 | 观察时间 | 说明 |','|---|---|---|---|---|---|---|---|');for(const c of components)lines.push(`| ${[c.case_id,c.id,c.status,c.refreshed??'未要求',c.manual??'未声明',c.triggered_at||'',c.observed_at||'',c.reason].map(safeText).join(' | ')} |`);}
+  for(const f of diagnosis.findings||[])for(const ref of [...(f.evidence||[]),...(f.components||[]).flatMap(c=>c.evidence||[])]){const link=evidenceLink(ref.file,reportFile,'诊断证据');if(link)lines.push('',link);}
+  for(const limit of diagnosis.limitations||[])lines.push('',`- ${safeText(limit)}`);
+  return lines.join('\n');
+}
+function renderHighlights({run, cases, summary, diagnosis}) {
+  const attention=cases.filter(c=>summary.case_outcomes[c.case_id]!=='PASS');
+  const lines=['## 先看结论','',`**本轮${labels[summary.outcome] || safeText(summary.outcome)}：计划 ${cases.length} 条，通过 ${summary.counts.PASS || 0} 条，需要关注 ${attention.length} 条。**`,''];
+  if(attention.length){
+    lines.push('| 需要关注的用例 | 状态 / 位置 | 实际结果 | 原因判断 |','|---|---|---|---|');
+    for(const c of attention){
+      const attempt=run.results?.[c.case_id]?.attempts?.at(-1),actual=attempt?.actual;
+      const finding=diagnosis?.findings?.find(f=>f.case_id===c.case_id);
+      const causeLabels={confirmed:'已确认',inferred:'推测',unknown:'待查'};
+      lines.push(`| ${safeText(c.title)}（${safeText(c.case_id)}） | ${labels[summary.case_outcomes[c.case_id]] || '未执行'}${Number.isInteger(actual?.failed_step)?` / 第 ${actual.failed_step+1} 步`:''} | ${safeText(finding?.actual || (typeof actual==='string'?actual:actual?.message) || '尚无最终执行证据')} | ${finding?`${causeLabels[finding.cause_status] || '未标注确认程度'}：${safeText(finding.reason)}`:'尚未审阅原因'} |`);
+    }
+    lines.push('','下一步：先查看上述用例的差异与证据；原因未确认的保留待查，修复后按授权范围回归。');
+  } else lines.push('本轮所选用例全部通过；完整需求是否验收仍需结合下方规则覆盖与未覆盖项。');
+  if(run.cursor?.reconcile_required)lines.push('','**优先处理：中断后的业务影响待核对，暂停重放操作。**');
+  if(['cleanup-failed','reconcile-required'].includes(summary.resource_cleanup_status))lines.push('','**优先处理：业务创建记录清理未完成，需核对遗留记录。**');
+  for(const limit of diagnosis?.limitations || [])lines.push('',`待确认：${safeText(limit)}`);
+  return lines.join('\n');
+}
+function renderRunReport({ run, task, source, summary, reportFile, diagnosis }) {
   const cases = selectCases(source,task.selection);
   const verification = require('./business-verification').assessRun(source, cases, run);
   const executable = cases.filter((c)=>!executableIssues(c).length && !actionValidationIssues(c.actions).length
     && (!task.case_dispositions?.[c.case_id] || task.case_dispositions[c.case_id].disposition === 'selected')).length;
   const lines = ['# 测试结果', '', `任务：${safeText(task.title || task.test_task_id)}`, '',
+    renderHighlights({run,cases,summary,diagnosis}), '', '## 执行统计与验收范围', '',
     `**本次结果：${labels[summary.outcome] || safeText(summary.outcome)}；执行状态：${labels[run.status] || safeText(run.status)}。**`, '',
     '“执行已结束”不等于“全部通过”；以下按每条用例最后一次尝试统计。', '',
     '| 原文件用例 | 本次计划 | 结构检查可执行 | 已结束 | 执行中 | 未执行 |', '|---:|---:|---:|---:|---:|---:|',
@@ -41,6 +70,28 @@ function renderRunReport({ run, task, source, summary, reportFile }) {
     verification.rule_coverage ? `规则清单内：计划映射 ${verification.rule_coverage.planned}/${verification.rule_coverage.total}；实际验证 ${verification.rule_coverage.verified}/${verification.rule_coverage.total}。需求清单完整性：${verification.rule_coverage.inventory_complete ? '已核对正文、外链与图片清单' : '尚未确认，以上比例不代表整个需求覆盖率'}。`
       : '业务规则覆盖率：未评估。用例可执行、用例通过均不代表需求完整覆盖。', '',
     `数据清理：**${run.data_fixtures ? (labels[run.data_fixtures.status] || safeText(run.data_fixtures.status)) : task.data_fixtures?.length ? '尚未记录，不能确认已清理' : '未使用框架造数'}**。`];
+  const selected = new Set(cases.map(c=>c.case_id));
+  const omitted = source.cases.filter(c=>!selected.has(c.case_id));
+  const deferred = source.cases.flatMap(c=>(Array.isArray(c.metadata?.first_generation_review?.deferred_checks)
+    ? c.metadata.first_generation_review.deferred_checks : []).map(x=>({case_id:c.case_id,...x})));
+  if (omitted.length || deferred.length) {
+    const ended = cases.filter(c=>['PASS','FAIL','ERROR'].includes(run.results?.[c.case_id]?.attempts?.at(-1)?.outcome)).length;
+    lines.push('', '## 本轮覆盖缺口', '',
+      `原清单中有通过、失败或执行错误结果的用例占 ${ended}/${source.cases.length}（${Math.round(100*ended/Math.max(1,source.cases.length))}%）。此比例只统计执行范围。`);
+    if (omitted.length) lines.push('', '未选入本轮的用例包括 '+omitted.map(c=>safeText(c.case_id)).join('、')+'。');
+    for (const x of deferred) lines.push('', `- ${safeText(x.case_id)}（${x.origin==='requirement'?'需求':'补充'}）未验 ${safeText(x.expected)}。原因是${safeText(x.reason)}。`);
+  }
+  const hints=require('./check-planner').bindingHints(run,source);
+  if (hints.length) {
+    lines.push('', '## 失败排查建议', '');
+    for (const x of hints) {
+      const n=x.navigation;
+      const ref=n?.same_path_pass ? `同路径通过用例 ${safeText(n.same_path_pass)}。` :
+        n?.alternative ? `同页另一条路径见 ${safeText(n.alternative.case_id)} 前 ${n.alternative.steps} 步。` : '';
+      const group=n?.failed_count>1 ? `同一导航位置共 ${n.failed_count} 条失败。` : '';
+      lines.push(`- ${safeText(x.case_id)} ${x.step?'第 '+x.step+' 步':''} ${safeText(x.action||'')}。${group}${ref}建议${x.hint}。复核已提交操作，避免重复执行。`);
+    }
+  }
   if (summary.resource_cleanup_status && summary.resource_cleanup_status !== 'not-required') {
     const resourceLabels = { cleaned:'已清理并核验', preserved:'按配置保留', 'cleanup-failed':'清理失败', 'reconcile-required':'待核实' };
     lines.push('', `业务创建记录：**${resourceLabels[summary.resource_cleanup_status] || safeText(summary.resource_cleanup_status)}**；遗留 ${summary.resource_leftovers?.length || 0} 条。`);
@@ -128,17 +179,39 @@ function renderRunReport({ run, task, source, summary, reportFile }) {
 
 function writeRunReport(runFile) {
   runFile=require('./output-store').resolve(runFile);
+  const perf = require('./execution-performance');
+  return perf.withPerformance(path.dirname(runFile), null, () => generate(runFile, perf));
+}
+
+function generate(runFile, perf) {
   const run=loadRun(runFile);
-  const task=loadTestTask(path.join(TASKS_ROOT,run.test_task_id,'task.yaml'));
+  const task=loadTestTask(require('./output-store').taskFile(run.test_task_id));
   const source=resolveCaseSource(task);
   const summary=summarizeRun(run);
   const reportFile=path.join(path.dirname(path.resolve(runFile)),'report.md');
-  atomicWrite(reportFile,renderRunReport({ run,task,source,summary,reportFile }));
+  let diagnosis;
+  const diagnosisRef=path.join(path.dirname(reportFile),'workflow-diagnosis.json');
+  if(fs.existsSync(diagnosisRef)){
+    const {readDocument,sha256File,resolveProjectPath}=require('./common'),ref=readDocument(diagnosisRef),file=resolveProjectPath(ref.file);
+    if(ref.run_id!==run.run_id||ref.run_revision!==sha256File(runFile)||sha256File(file)!==ref.sha256)throw Error('REPORT_DIAGNOSIS_STALE');
+    diagnosis=readDocument(file);
+    if(diagnosis.run_id!==run.run_id||diagnosis.run_revision!==ref.run_revision)throw Error('REPORT_DIAGNOSIS_STALE');
+  }
+  const body = perf.measure('report.markdown', () => renderRunReport({ run,task,source,summary,reportFile,diagnosis })+renderDiagnosis(diagnosis,reportFile));
   require('./common').writeDocument(path.join(path.dirname(reportFile), 'verification.json'), summary.business_verification);
-  const current = require('./current-report').syncRun(runFile, run, task, source);
+  const current = perf.measure('report.current', () => require('./current-report').syncRun(runFile, run, task, source));
   require('./common').writeDocument(path.join(path.dirname(reportFile), 'current-report.json'), current);
-  atomicWrite(reportFile, require('node:fs').readFileSync(reportFile, 'utf8') + `\n需求当前总报告：[固定入口](${path.relative(path.dirname(reportFile), current.report_file).replace(/\\/g, '/')})\n`);
-  require('./output-report').renderRun(runFile,run,task,source,summary);
+  // Delivery deduplicates by attachment bytes. Freeze telemetry at the first
+  // render of this exact run revision; further exports only extend the raw log.
+  const dir = path.dirname(reportFile);
+  const snapshot = path.join(dir, 'performance-summary.json');
+  const revision = require('./common').sha256File(runFile);
+  const previous = fs.existsSync(snapshot) ? require('./common').readDocument(snapshot) : null;
+  const stats = previous?.revision === revision ? previous.stats : perf.analysis(dir);
+  if (previous?.revision !== revision) require('./common').writeDocument(snapshot, {revision, stats});
+  const performanceMarkdown = perf.markdown(dir, stats);
+  atomicWrite(reportFile, body + performanceMarkdown + `\n需求当前总报告：[固定入口](${path.relative(dir, current.report_file).split(path.sep).map(encodeURIComponent).join('/')})\n`);
+  perf.measure('report.generate', () => require('./output-report').renderRun(runFile,run,task,source,summary,{performanceMarkdown}));
   return reportFile;
 }
-module.exports = { writeRunReport, renderRunReport };
+module.exports = { writeRunReport, renderRunReport, renderDiagnosis };

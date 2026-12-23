@@ -50,6 +50,31 @@ test('explicit scoped business instruction is reusable without forcing duplicate
 test('a PASS label alone cannot verify an experience',t=>{
  const f=fixture(t);f.e.status='verified';assert.throws(()=>f.publish(),/EXECUTION_PROOF_REQUIRED/);
 });
+test('published lookup withholds duplicates, conflicting scopes, expired versions and invalid history',t=>{
+  const f=fixture(t);
+  const rule={...f.e,category:'business-rule',status:'user-confirmed',review:{...f.e.review,basis:'explicit-user-guidance'}};
+  f.publish(rule);
+  assert.equal(api.listPublished({store:f.store}).length,1);
+  assert.throws(()=>f.publish({...rule,id:'EXP-other'}),/DUPLICATE/);
+  const conflict={...rule,id:'EXP-other',action:'Different instruction.'};
+  assert.equal(f.publish(conflict).warnings[0].reason,'conflict');
+  assert.equal(api.listPublished({store:f.store}).length,0);
+  f.publish({...conflict,version:2,previous_revision:hashDefinition(conflict),expires_at:'2000-01-01T00:00:00Z'});
+  const p=api.readPublished({store:f.store});
+  assert.deepEqual(p.published.map(x=>x.id),[rule.id]);
+  assert.equal(p.warnings[0].reason,'expired');
+  writeDocument(path.join(f.store,'EXP-other-v1.json'),{...conflict,action:'changed'});
+  assert.equal(api.readPublished({store:f.store}).warnings[0].reason,'invalid-history');
+});
+test('observations cannot impersonate user guidance; sensitive input never becomes a candidate',t=>{
+  const f=fixture(t), src={...readDocument(f.file('message.json')),speaker:'agent'};
+  writeDocument(f.file('observation.json'),src);
+  const source=api.reference(f.file('observation.json'));
+  assert.throws(()=>f.publish({...f.e,source,category:'business-rule',status:'user-confirmed',review:{...f.e.review,basis:'explicit-user-guidance'}}),/EXPLICIT_BUSINESS/);
+  writeDocument(f.file('observation.json'),{...src,text:'account_id=demo_only'});
+  assert.throws(()=>api.capture(f.file('observation.json'),f.file('never.json')),/SENSITIVE/);
+  assert.ok(!fs.existsSync(f.file('never.json')));
+});
 test('verified experience requires recorded assertions from the frozen source and does not expand its scope',t=>{
  const f=fixture(t),action={action:'expect-text',selector:'h1',text:'Target'};
  writeDocument(f.file('cases.json'),{cases:[{case_id:'C',actions:[action]}]});

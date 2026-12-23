@@ -3,13 +3,15 @@ import hashlib
 import json
 import subprocess
 from collections import Counter
-from pathlib import Path
+import os
+from artifact_paths import ROOT, resolve_paths
 
-ROOT = Path(__file__).resolve().parents[1]
-DIR = ROOT / 'docs/requirements/client-paid-novel-20261012'
-CATALOG = DIR / 'rule-catalog.json'
-SOURCE = ROOT / 'cases/sources/client-paid-novel.json'
-OUTPUT = ROOT / 'cases/generated/client-paid-novel-v4.json'
+DIR, CATALOG, SOURCE, OUTPUT = resolve_paths(
+    'docs/requirements/client-paid-novel-20261012',
+    'docs/requirements/client-paid-novel-20261012/rule-catalog.json',
+    'cases/sources/client-paid-novel.json',
+    'cases/generated/client-paid-novel-v4.json',
+)
 catalog = json.loads(CATALOG.read_text(encoding='utf-8'))
 rules = {r['id']: r for r in catalog['rules']}
 for r in rules.values():
@@ -150,7 +152,7 @@ CATALOG.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + '\n', enc
 source = {'schema_version': 1, 'title': '客户端付费小说批创三部分测试设计V4',
           'scope': list(PARTS.values()),
           'metadata': {'target_system': 'dasheng', 'generation_mode': 'business-knowledge-plan',
-                       'rule_catalog': '../../docs/requirements/client-paid-novel-20261012/rule-catalog.json',
+                       'rule_catalog': os.path.relpath(CATALOG, SOURCE.parent).replace(os.sep, '/'),
                        'generate_from_rule_catalog': False, 'business_flow_modules': ['发起创建'],
                        'knowledge_refs': pins, 'source_freshness': '本地需求快照；本轮未重新获取在线文档',
                        'preparation_document': 'docs/requirements/client-paid-novel-20261012/test-preparation.md',
@@ -161,7 +163,7 @@ subprocess.run(['node', 'tools/case-generator.js', 'generate', '--input', str(SO
 generated = json.loads(OUTPUT.read_text(encoding='utf-8'))
 lines = ['# 客户端付费小说批创V4测试清单', '',
          '按现有框架生成，未执行。账号、测试数据、独立预期及媒体查询仍待落实。设计符号不是实际ID。', '',
-         '[测试准备](test-preparation.md) · [完整框架表](../../../cases/generated/client-paid-novel-v4.json.table.md)', '',
+         '[测试准备](test-preparation.md) · [完整框架表](<' + os.path.relpath(str(OUTPUT) + '.table.md', DIR).replace(os.sep, '/') + '>)', '',
          '所有创建及媒体结果用例先冻结配置和独立预期，再按本次媒体项目进入详情或编辑页核对；列表只作辅助。遵循本轮保留要求，清理仅删除本次创建记录并回查，媒体项目、策略模板、账户关联及资产保留；先确认入口不会联动扩大范围。', '']
 for part, name in PARTS.items():
     selected = [c for c in generated['cases'] if c['metadata']['test_part'] == part]

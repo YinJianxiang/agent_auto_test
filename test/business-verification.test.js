@@ -300,3 +300,13 @@ test('standard CLI supports API-only rule verification with independent record e
   assert.equal(recorded.status, 200);
   assert.equal(recorded.comparisons.length, 2);
 });
+
+test('deferred requirement keeps passing presentation partial', t=>{
+  const {c,attempt}=fixture(t);
+  c.metadata.first_generation_review={deferred_checks:[{origin:'requirement',id:'media',expected:'媒体生效',reason:'缺少终态'}]};
+  const result=assessCase(c,attempt());
+  assert.equal(result.status,'partial');
+  assert.equal(result.rules[0].status,'unverified');
+  c.metadata.first_generation_review.deferred_checks[0].origin='supplementary';
+  assert.equal(assessCase(c,attempt()).status,'passed');
+});

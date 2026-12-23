@@ -27,6 +27,8 @@ const GUIDES = {
   requirements: 'skills/requirement-document/SKILL.md', 'test-data': 'skills/test-data/SKILL.md',
   configuration: '.env.example', installation: 'README.md', operations: 'ops-tools/README.md',
   'tool-execution': 'docs/runtime/tool-execution.md',
+  knowledge: 'docs/knowledge.md', 'case-templates': 'docs/case-templates/README.md',
+  ...Object.fromEntries(['control','batch-creation','dashboard','material','asset','ai'].map(name => [`${name}-testing`, `skills/${name}-testing/SKILL.md`])),
 };
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 function sessionRoot(exec) {

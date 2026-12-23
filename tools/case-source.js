@@ -7,8 +7,7 @@ const { contextIssues } = require('./context-preflight');
 const {
   ROOT,
   readDocument,
-  readText,
-  sha256File,
+  sha256Bytes,
   resolveProjectPath,
 } = require('./common');
 
@@ -100,7 +99,8 @@ function parseJsonSource(value, sourceFile) {
 function loadCaseSource(ref, projectRoot = ROOT) {
   const file = resolveProjectPath(ref, projectRoot);
   if (!fs.existsSync(file)) throw new Error(`CASE_SOURCE_NOT_FOUND: ${ref}`);
-  const text = readText(file);
+  const bytes = fs.readFileSync(file);
+  const text = bytes.toString('utf8').replace(/^\uFEFF/, '');
   const ext = path.extname(file).toLowerCase();
   let cases, metadata = {};
   if (ext === '.md' || ext === '.markdown' || ext === '.txt') cases = parseMarkdown(text, ref);
@@ -113,7 +113,7 @@ function loadCaseSource(ref, projectRoot = ROOT) {
   return {
     file,
     ref,
-    revision: `sha256:${sha256File(file)}`,
+    revision: `sha256:${sha256Bytes(bytes)}`,
     cases,
     metadata,
   };

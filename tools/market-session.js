@@ -1,7 +1,19 @@
 'use strict';
 
 const { chromium } = require('playwright');
-const { loadEnvFile } = require('./integrations/tapd');
+const fs = require('node:fs');
+const path = require('node:path');
+const { parseEnv } = require('node:util');
+const configFile = path.resolve(__dirname, '..', '.env');
+function projectConfig() {
+  if (!fs.existsSync(configFile)) throw Error('PROJECT_ENV_MISSING');
+  if (!fs.lstatSync(configFile).isFile()) throw Error('INVALID_PROJECT_ENV');
+  return parseEnv(fs.readFileSync(configFile, 'utf8').replace(/^\uFEFF/, ''));
+}
+function projectUrls() {
+  return marketUrls(module.exports.projectConfig().MARKET_ADMIN_BASE_URL);
+}
+const { waitForCondition } = require('./ui-wait');
 
 const entrySelector = 'a.J_menuItem[href*="/newdz/"]';
 
@@ -24,6 +36,26 @@ function configureMarket(environment, value) {
   return { ...environment, baseURL: urls.admin, systems };
 }
 
+// The top menu can become clickable before the SPA selects its default page.
+// A click during that interval can be overwritten by the initial redirect.
+async function waitForMarketMenu(page, control, home, timeout) {
+  const entry = new URL(home);
+  function initializing(current) {
+    const route = current.hash.slice(1).split('?')[0].replace(/\/$/, '');
+    return current.pathname === entry.pathname && (!route || route === entry.pathname);
+  }
+  if (!initializing(new URL(page.url()))) return;
+  let previous;
+  await waitForCondition(async () => {
+    const current = new URL(page.url());
+    if (current.origin !== entry.origin) throw Error('MARKET_ORIGIN_MISMATCH');
+    const unchanged = previous === current.href;
+    previous = current.href;
+    if (initializing(current)) return false;
+    return unchanged && await control.isVisible() && page.url() === current.href;
+  }, { timeout, stable: Math.min(300, Math.floor(timeout / 3)), message:'MARKET_MENU_NOT_READY' });
+}
+
 async function openAdmin(page, admin) {
   const response = await page.goto(admin, { waitUntil: 'domcontentloaded', timeout: 20000 });
   if (new URL(page.url()).origin !== new URL(admin).origin) throw Error('MARKET_ORIGIN_MISMATCH');
@@ -35,7 +67,8 @@ async function openAdmin(page, admin) {
   return await page.locator(entrySelector).count() > 0;
 }
 
-async function authenticate(page, admin, config = process.env) {
+async function authenticate(page, admin, config = module.exports.projectConfig()) {
+  if (marketUrls(config.MARKET_ADMIN_BASE_URL).admin !== admin) throw Error('MARKET_ORIGIN_MISMATCH');
   if (await openAdmin(page, admin)) return 'reused';
   const { MARKET_ADMIN_LOGIN_USER: username, MARKET_ADMIN_LOGIN_PASSWORD: password,
     MARKET_ADMIN_LOGIN_CODE: code } = config;
@@ -50,7 +83,7 @@ async function authenticate(page, admin, config = process.env) {
 }
 
 async function internal(browser, config) {
-  if (!config) { loadEnvFile(); config=process.env; }
+  if (!config) config = module.exports.projectConfig();
   const { admin } = marketUrls(config.MARKET_ADMIN_BASE_URL);
   const context = await browser.newContext();
   try {
@@ -72,10 +105,15 @@ async function internal(browser, config) {
   }
 }
 
-module.exports = { chromium, internal, authenticate, configureMarket, marketUrls };
+module.exports = { chromium, internal, authenticate, configureMarket, marketUrls, waitForMarketMenu, projectConfig, projectUrls };
 
 if (require.main === module) {
   (async () => {
+    const urls = projectUrls();
+    if (process.argv.includes('--url-only')) {
+      console.log(JSON.stringify({configFile, baseURL: urls.admin}));
+      return;
+    }
     const browser = await chromium.launch({ headless: true });
     try {
       const { page, login } = await internal(browser);

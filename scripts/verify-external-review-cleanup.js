@@ -4,11 +4,8 @@ const {readDocument,writeDocument}=require('../tools/common');
 const {EXTERNAL,verifyManifest,count}=require('./project-data');
 (async()=>{
   const groups=new Map(),runs=[];
-  for(const name of fs.readdirSync('.test-workbench/runs')){
-    const file='.test-workbench/runs/'+name+'/run.yaml';
-    if(!fs.existsSync(file))continue;
-    const r=readDocument(file);
-    if(!r.test_task_id.startsWith('EXTERNAL-REVIEW-')) continue;
+  for(const {file,run:r} of require('./run-history').runsFor('EXTERNAL-REVIEW-')){
+    const name=r.run_id;
     if(r.environment_ref!==EXTERNAL)throw Error('Unexpected review environment');
     if(r.status==='running')throw Error('Run active: '+name);
     if(r.data_fixtures&&r.data_fixtures.status!=='cleaned')throw Error('Cleanup incomplete: '+name);

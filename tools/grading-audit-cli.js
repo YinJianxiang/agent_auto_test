@@ -4,20 +4,22 @@ const {sampleFromAsk,gradeAsk}=require('./ask-model-grading');
 const {RUBRIC,hash,scrub,renderGrades}=require('./model-grader');
 const {compareGrading}=require('./grading-disagreement');
 const {sha256File}=require('./common');
+const {resolve}=require('./output-store');
 function parse(argv){const a={};for(let i=0;i<argv.length;i+=2){if(!argv[i]?.startsWith('--')||!argv[i+1])throw Error('EXPECTED_OPTION_VALUE');a[argv[i].slice(2)]=argv[i+1];}return a;}
 async function audit(a){
   if(!a.suite||!a['run-dir']||!a.out)throw Error('Use --suite <cases.json> --run-dir <existing-batch> --out <new-directory> [--regrade C1,C2 --config <local.json>]');
   require('./integrations/tapd').loadEnvFile();
-  const suiteFile=path.resolve(a.suite),runDir=path.resolve(a['run-dir']),out=path.resolve(a.out);
+  const requestedRun=path.resolve(a['run-dir']);
+  const suiteFile=resolve(path.resolve(a.suite)),runDir=resolve(requestedRun),out=resolve(path.resolve(a.out));
   if(fs.existsSync(out))throw Error('OUTPUT_ALREADY_EXISTS');
   const suite=JSON.parse(fs.readFileSync(suiteFile,'utf8')),cases=Array.isArray(suite)?suite:suite.cases;
   const ids=(a.regrade || '').split(',').filter(Boolean);
   if(ids.length>10||new Set(ids).size!==ids.length||ids.some(id=>!cases.some(c=>c.id===id)))throw Error('SELECT_UP_TO_10_UNIQUE_EXISTING_CASES');
-  const config=a.config?JSON.parse(fs.readFileSync(path.resolve(a.config),'utf8')):{};
+  const config=a.config?JSON.parse(fs.readFileSync(resolve(path.resolve(a.config)),'utf8')):{};
   const records=[],missing=[];
   for(const c of cases){
     // Only read an existing trial. This command never imports a browser or executes a product request.
-    const file=path.join(runDir,c.id,'trial-1','result.json');
+    const file=resolve(path.join(requestedRun,c.id,'trial-1','result.json'));
     if(!fs.existsSync(file)){missing.push(c.id);continue;}
     const rec=JSON.parse(fs.readFileSync(file,'utf8'));
     if(rec.question!==c.question)throw Error('CASE_QUESTION_CHANGED:'+c.id);

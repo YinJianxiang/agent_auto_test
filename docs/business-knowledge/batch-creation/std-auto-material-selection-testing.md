@@ -60,7 +60,7 @@
 | 三方 ADX | `adx_material_id` 非空；规则 `needAdxMaterial=1` | `ad_adx_material` 写曝光／转发等排序字段 |
 | 优质 HQ | 素材合格；对应业务线日表在 **`MAX(cdate)` 最新分区** 有 `self_material_id` 行 | 网赚用 `ad_material_pline_wz_day_v2_syhplay`，剧情／剧场用 book 表；`excludeAdx=false`，可与 ADX 同 ID |
 
-名称前缀隔离（如 `AUTO_BATCH_T_`），规则名称包含同前缀，避免捞到脏数据。HQ 日表样本常不足，优质用例通常要自插统计行。无合适租约列时用受控 `db-write`／业务入口造数并清理；有租约列优先 `data_fixtures`。
+名称前缀隔离（如 `AUTO_BATCH_T_`），规则名称包含同前缀，避免捞到脏数据。HQ 日表样本常不足，优质用例通常要自插统计行。有租约列优先 `data_fixtures`；无合适租约列时按[公共造数说明](../../test-data/execution.md)使用本轮完整唯一身份管理隔离行，或走授权业务入口。名称前缀不能单独证明归属。
 
 ## 4. 「该几个」怎么算（独立预期）
 

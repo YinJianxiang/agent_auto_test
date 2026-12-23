@@ -1,9 +1,8 @@
 'use strict';
-const fs=require('fs');
-const {writeDocument,sha256File}=require('../tools/common');
+const {writeDocument,atomicWrite,readText,sha256File}=require('../tools/common');
 const {generateCaseSource}=require('../tools/case-generator');
 const dir='docs/requirements/top-drama-1166882899001025662',document=dir+'/requirement.md';
-const lines=fs.readFileSync(document,'utf8').split('\n'),rules=[],scenarios=[];
+const lines=readText(document).split('\n'),rules=[],scenarios=[];
 function add(id,module,title,quote,data,steps,expected,uncertainties=[]){
  const line=lines.findIndex(s=>s.includes(quote))+1;if(!line)throw Error('Missing source: '+quote);
  const ruleId='TOP-'+id;
@@ -47,6 +46,6 @@ const source='cases/sources/top-drama-1166882899001025662.json',output='cases/ge
 writeDocument(source,{schema_version:1,title:'基础数据-盯盘管理者页面新增TOP短剧模块',metadata:{requirement_id:'1166882899001025662',requirement_title:'基础数据-盯盘管理者页面新增TOP短剧模块',generation_mode:'business-knowledge-plan',generate_from_rule_catalog:true,rule_catalog:'../../'+dir+'/rule-catalog.json',case_prefix:'TOPDRAMA',rule_scenarios:scenarios,source_document:document,source_document_revision:'sha256:'+sha256File(document),previous_cases_used:false},scope:[...new Set(scenarios.map(s=>s.module))]});
 const result=generateCaseSource(source,output);
 const questions=[...new Set(rules.flatMap(r=>r.uncertainties))];
-fs.writeFileSync(dir+'/analysis.md','# 需求分析与待确认项\n\n已获取完整正文及两张原型。目标是在盯盘管理者页面增加符合筛选条件的消耗TOP10短剧，并支持AI数分。\n\n用例为需求设计草稿，未绑定浏览器动作、未执行。独立数值样本是测试设计，并非环境实测数据。二期在投抖音号数单独标注。\n\n## 待确认项\n\n'+questions.map(q=>'- '+q).join('\n')+'\n');
+atomicWrite(dir+'/analysis.md','# 需求分析与待确认项\n\n已获取完整正文及两张原型。目标是在盯盘管理者页面增加符合筛选条件的消耗TOP10短剧，并支持AI数分。\n\n用例为需求设计草稿，未绑定浏览器动作、未执行。独立数值样本是测试设计，并非环境实测数据。二期在投抖音号数单独标注。\n\n## 待确认项\n\n'+questions.map(q=>'- '+q).join('\n')+'\n');
 writeDocument(dir+'/generation-record.json',{generated_at:new Date().toISOString(),source_revision:'sha256:'+sha256File(document),case_count:result.caseCount,rule_count:rules.length,prototype_count:2,bound:0,executed:0,previous_cases_used:false});
 console.log(JSON.stringify({cases:result.caseCount,output,table:output+'.table.md',pending_rules:rules.filter(r=>r.uncertainties.length).length},null,2));

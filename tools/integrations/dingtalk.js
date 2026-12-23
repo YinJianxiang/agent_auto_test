@@ -29,6 +29,7 @@ function jsonmlContent(value) {
   try { tree = typeof value === 'string' ? JSON.parse(value) : value; }
   catch { throw new DingTalkFetchError('DINGTALK_UNSTRUCTURED_RESPONSE'); }
   const unsupported = new Set();
+  const embeddedReferences = [];
   const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   const url = value => { try { const u = new URL(value, 'https://alidocs.dingtalk.com'); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
   let hasStrikethrough = false;
@@ -59,11 +60,21 @@ function jsonmlContent(value) {
     if (['table','tr','tbody','thead'].includes(tag)) return `\n<${tag}>${body}</${tag}>\n`;
     if (['tc','td','th'].includes(tag)) return `<td rowspan="${Number(attrs.rowSpan) || 1}" colspan="${Number(attrs.colSpan) || 1}">${body}</td>`;
     if (['code','pre','blockquote','ul','ol','li'].includes(tag)) return `<${tag}>${body}</${tag}>`;
+    if (['tag', 'card'].includes(tag) && attrs.metadata?.type === 'application/x-alidocs-plugin-attachment') {
+      const stableId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : undefined;
+      const reference = { kind: 'embedded-reference', node_type: tag, block_id: stableId(attrs.uuid),
+        resource_id: stableId(attrs.metadata.id), status: 'pending',
+        reason: '嵌入引用未返回文档地址。请在原文对应位置打开引用，获取正文和原型后再审阅。' };
+      const target = [attrs.href, attrs.url, attrs.metadata.href, attrs.metadata.url].map(parseDingTalkUrl).find(Boolean);
+      if (target) reference.target_url = `https://alidocs.dingtalk.com/i/nodes/${target}`;
+      embeddedReferences.push(reference);
+      return `\n[待审阅嵌入引用：${reference.block_id || reference.resource_id || tag}]${body}\n`;
+    }
     unsupported.add(tag);
     return `\n[待审阅 JSONML 节点：${esc(tag)}]${body}\n`;
   }
   const content = render(tree).trim();
-  return { content, unsupported: [...unsupported], hasStrikethrough };
+  return { content, unsupported: [...unsupported], hasStrikethrough, embeddedReferences };
 }
 
 function normalizeCliResult(payload) {
@@ -79,6 +90,7 @@ function normalizeCliResult(payload) {
     pagination: { has_more: Boolean(signals.some(p => p.hasMore || p.has_more)), next_cursor_present: Boolean(signals.some(p => p.nextCursor || p.next_cursor || p.nextPageToken)) },
     version: obj.revision ?? obj.version ?? null,
     review_items: [
+      ...(converted.embeddedReferences || []),
       ...converted.unsupported.map(tag => ({ kind: 'unsupported-jsonml', status: 'pending', reason: `JSONML ${tag} 节点需结合原始结构人工审阅。` })),
       ...(converted.hasStrikethrough ? [{ kind: 'strikethrough', status: 'pending', reason: '原文含删除线，已用 <del> 保留；请结合上下文审阅其有效性，不将划删除线的文字直接当作有效验收要求，也不自动删除原文。' }] : []),
     ],

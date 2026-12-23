@@ -42,105 +42,6 @@ function details(dir) {
   const number=path.basename(dir).match(/(\d{19})/);
   return {key:number?'TAPD-'+number[1]:undefined,title:path.basename(dir)};
 }
-function plan() {
-  const plan={version:1,created_at:new Date().toISOString(),entries:[],unresolved:[],retained_internal:[],stats:{}};
-  const assigned=[];
-  const related=new Map();
-  for(const name of fs.readdirSync(path.join(ROOT,'.test-workbench'))) {
-    const file=path.join(ROOT,'.test-workbench',name,'workflow.json'),v=read(file),key=store.identity(v?.requirement_url);
-    if(!key)continue;
-    for(const ref of Object.values(v.artifacts || {})) {
-      const match=ref.file && store.rel(path.resolve(ROOT,ref.file)).match(/^\.test-workbench\/([^/]+)\//);
-      if(match && !['runs','tasks','requirements'].includes(match[1]))related.set(match[1],{key,url:v.requirement_url,title:details(path.dirname(file)).title});
-    }
-  }
-  function add(from,item,stage,label) {
-    from=store.inside(from);if(!fs.existsSync(from))return;
-    if(assigned.some(a=>from===a.from || from.startsWith(a.from+path.sep)))return;
-    const to=path.join(item.dir,stage,'history',store.safe(label || path.basename(from)));
-    if(fs.statSync(from).isDirectory() && fs.readdirSync(from).some(n=>['build-checkout','latest-code'].includes(n))) {
-      assigned.push({from,to,item});
-      for(const child of fs.readdirSync(from)) {
-        if(['build-checkout','latest-code'].includes(child)){plan.retained_internal.push(store.rel(path.join(from,child)));continue;}
-        const source=path.join(from,child),target=path.join(to,child);
-        plan.entries.push({from:store.rel(source),to:store.rel(target),requirement:item.key,files:files(source).map(f=>({path:path.relative(source,f).split(path.sep).join('/'),bytes:fs.lstatSync(f).size,sha256:hash(f)}))});
-      }
-      return;
-    }
-    if(fs.existsSync(to))throw Error('MIGRATION_TARGET_EXISTS: '+to);
-    const entry={from:store.rel(from),to:store.rel(to),requirement:item.key,files:files(from).map(f=>({path:path.relative(from,f).split(path.sep).join('/'),bytes:fs.lstatSync(f).size,sha256:hash(f)}))};
-    plan.entries.push(entry);assigned.push({from,to,item});
-  }
-  for(const root of ['docs/requirements','.test-workbench','outputs','artifacts']) {
-    const dir=path.join(ROOT,root);if(!fs.existsSync(dir))continue;
-    for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
-      if(!entry.isDirectory())continue;
-      if(root==='.test-workbench' && !business.test(entry.name) && !fs.existsSync(path.join(dir,entry.name,'workflow.json'))) {plan.retained_internal.push(root+'/'+entry.name);continue;}
-      if(root==='.test-workbench' && /(?:-tests$|framework|assessment|evaluation|guard|diagnosis|agent-session)/.test(entry.name)) {plan.retained_internal.push(root+'/'+entry.name);continue;}
-      const from=path.join(dir,entry.name),d=details(from),inherited=root==='.test-workbench'?related.get(entry.name):null;
-      if(!d.key&&inherited)Object.assign(d,inherited);
-      const item=d.key?store.requirement(d):store.requirement({key:'LOCAL-'+crypto.createHash('sha256').update(root+'/'+entry.name).digest('hex').slice(0,10),title:d.title});
-      if(require.main===module)console.error('盘点 '+root+'/'+entry.name);
-      if(!d.key)plan.unresolved.push({source:store.rel(from),reason:'未找到明确外部需求编号，保留为独立本地历史需求，未猜测合并',requirement:item.key});
-      add(from,item,root==='docs/requirements'?'01-requirement':root==='artifacts'?'05-report':'02-analysis');
-    }
-  }
-  for(const root of ['.test-workbench/requirements','artifacts','outputs','docs/requirements']) {
-    const dir=path.join(ROOT,root);if(!fs.existsSync(dir))continue;
-    for(const e of fs.readdirSync(dir,{withFileTypes:true})) {
-      if(root!=='.test-workbench/requirements'&&!e.isFile())continue;
-      const from=path.join(dir,e.name),d=details(from);
-      const item=d.key?store.requirement(d):store.requirement({key:'LOCAL-历史待归档',title:'历史待归档'});
-      if(!d.key)plan.unresolved.push({source:store.rel(from),reason:'独立材料没有明确来源编号，保留待核实'});
-      add(from,item,root.includes('requirements')?'01-requirement':'05-report',e.name);
-    }
-  }
-  function owner(ref) {if(!ref)return null;const absolute=path.resolve(ROOT,ref);return assigned.filter(a=>absolute===a.from||absolute.startsWith(a.from+path.sep)).sort((a,b)=>b.from.length-a.from.length)[0]?.item;}
-  // Task/run identity is used for association; titles and case-ID coincidences are not evidence.
-  const taskOwners=new Map();
-  if(require.main===module)console.error('关联历史任务与执行轮次');
-  for(const entry of fs.readdirSync(path.join(ROOT,'.test-workbench/tasks'),{withFileTypes:true})) {
-    if(!entry.isDirectory())continue;const dir=path.join(ROOT,'.test-workbench/tasks',entry.name),file=path.join(dir,'task.yaml');if(!fs.existsSync(file))continue;
-    const text=fs.readFileSync(file,'utf8');if(/(?:-tests[\\/]|smoke|test-fixture|trace-tests|context-tests)/i.test(text))continue;
-    const task=read(file);if(!task)continue;
-    let item=owner(task.case_source?.ref);
-    if(!item && /^cases[\\/](generated|bound|sources)[\\/]/.test(task.case_source?.ref||'')) {
-      const source=read(path.resolve(ROOT,task.case_source.ref));
-      const key=store.identity(source?.metadata?.requirement_url) || (String(source?.metadata?.requirement_id||'').match(/\d{19}/)?.[0]);
-      item=store.requirement({key:key && (key.startsWith('TAPD-')?key:'TAPD-'+key),title:source?.title || task.title});
-      add(path.resolve(ROOT,task.case_source.ref),item,'03-cases','v001-'+path.basename(task.case_source.ref));
-      const table=path.resolve(ROOT,task.case_source.ref+'.table.md');if(fs.existsSync(table))add(table,item,'03-cases',path.basename(table));
-    }
-    if(!item)continue;
-    taskOwners.set(task.test_task_id,item);add(dir,item,'02-analysis','task-'+task.test_task_id);
-    plan.entries.at(-1).task_id=task.test_task_id;
-  }
-  for(const entry of fs.readdirSync(path.join(ROOT,'.test-workbench/runs'),{withFileTypes:true})) {
-    if(!entry.isDirectory())continue;const dir=path.join(ROOT,'.test-workbench/runs',entry.name),run=read(path.join(dir,'run.yaml'));
-    const item=taskOwners.get(run?.test_task_id);if(!item)continue;
-    const to=store.runDirectory({test_task_id:run.test_task_id,case_source:{ref:plan.entries.find(e=>e.task_id===run.test_task_id).to}},run.run_id,new Date(run.created_at));
-    // Reserve the name in the plan before files exist.
-    let target=to,n=1;while(plan.entries.some(e=>e.to===store.rel(target)))target=to+'_'+String(n++).padStart(3,'0');
-    const before=plan.entries.length;add(dir,item,'04-runs',run.run_id);const row=plan.entries[before];row.to=store.rel(target);row.run_id=run.run_id;
-    const evidence=path.join(ROOT,'.test-workbench/evidence',run.run_id);if(fs.existsSync(evidence)) {
-      add(evidence,item,'04-runs','evidence-'+run.run_id);plan.entries.at(-1).to=store.rel(path.join(target,'evidence'));
-    }
-  }
-  // Standalone generated cases without a task are still valuable history.
-  for(const root of ['cases/generated','cases/bound','cases/sources']) {
-    const dir=path.join(ROOT,root);if(!fs.existsSync(dir))continue;
-    for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
-      if(!entry.isFile() || !/\.(json|md|yaml)$/.test(entry.name))continue;
-      const from=path.join(dir,entry.name);if(assigned.some(a=>a.from===from))continue;
-      const match=entry.name.match(/\d{19}/);let item=match?Object.values(store.registry().requirements).find(i=>i.key==='TAPD-'+match[0]):null;
-      if(!item) {plan.unresolved.push({source:store.rel(from),reason:'独立历史用例归属需核实'});item=store.requirement({key:'LOCAL-历史待归档',title:'历史待归档'});}
-      else item={...item,dir:path.join(ROOT,item.directory)};
-      add(from,item,'03-cases',entry.name);
-    }
-  }
-  plan.stats={bundles:plan.entries.length,files:plan.entries.reduce((n,e)=>n+e.files.length,0),bytes:plan.entries.reduce((n,e)=>n+e.files.reduce((s,f)=>s+f.bytes,0),0),tasks:plan.entries.filter(e=>e.task_id).length,runs:plan.entries.filter(e=>e.run_id).length,unresolved:plan.unresolved.length};
-  return plan;
-}
 function apply(planFile) {
   const plan=read(planFile);if(!plan?.entries)throw Error('MIGRATION_PLAN_REQUIRED');
   const journalFile=planFile.replace(/\.json$/,'.journal.json'),journal=fs.existsSync(journalFile)?read(journalFile):{completed:[],status:'running'};
@@ -268,14 +169,16 @@ function audit(planFile) {
   require('./common').atomicWrite(path.join(store.OUTPUT,'迁移说明.md'),lines.join('\n'));
   require('./output-report').rebuildIndex();return {files:plan.stats.files,requirements:result.requirements,source_gaps:gaps.length,unresolved:unresolved.length,verification_issues:verification.issues.length};
 }
+const transition=require('./output-transition');
+const commands={plan:transition.create,backup:transition.backup,relink:transition.relink};
+for(const [name,v1] of Object.entries({apply,verify,rollback,audit}))commands[name]=file=>read(file)?.version===1?v1(file):transition[name](file);
 if(require.main===module) {
   const [command,file]=process.argv.slice(2);
-  if(command==='plan'){const target=file||path.join(ROOT,'.test-workbench/local/output-migration/plan.json');if(fs.existsSync(target))throw Error('MIGRATION_PLAN_EXISTS: preserve the original plan; use verify or audit');const result=plan();require('./common').writeDocument(target,result);console.log(JSON.stringify({plan:target,...result.stats}));}
-  else if(command==='apply')console.log(JSON.stringify(apply(file)));
-  else if(command==='verify')console.log(JSON.stringify(verify(file)));
-  else if(command==='refine')console.log(JSON.stringify(refine(file)));
-  else if(command==='rollback')console.log(JSON.stringify(rollback(file)));
-  else if(command==='audit')console.log(JSON.stringify(audit(file)));
+  if(command==='dry-run'||Object.hasOwn(commands,command)){
+    const result=commands[command==='dry-run'?'plan':command](file);
+    console.log(JSON.stringify(result));if(result.issues?.length)process.exitCode=1;
+  }
+  else if(command==='refine'&&read(file)?.version===1)console.log(JSON.stringify(refine(file)));
   else if(command==='reports') {
     const previous=read(path.join(ROOT,'.test-workbench/local/output-migration/report-errors.json'))||[];
     const entries=Object.entries(store.registry().runs).filter(([id])=>file!=='gaps'||previous.some(e=>e.run_id===id));
@@ -300,6 +203,6 @@ if(require.main===module) {
     }}
     for(const item of Object.values(store.registry().requirements))require('./output-report').rebuildRequirement(item);
     require('./common').writeDocument(path.join(ROOT,'.test-workbench/local/output-migration/report-errors.json'),errors);console.log(JSON.stringify({runs:Object.keys(store.registry().runs).length,report_errors:errors}));
-  } else throw Error('Use plan|refine|apply|verify|rollback|reports|audit [plan.json]');
+  } else throw Error('Use dry-run|plan|backup|apply|verify|rollback|reports|audit [plan.json]');
 }
-module.exports={plan,apply,verify,rollback};
+module.exports=commands;

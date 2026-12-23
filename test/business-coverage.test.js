@@ -61,9 +61,9 @@ test('business coverage changes invalidate design review; batch knowledge cannot
   f.scope.sources=f.scope.sources.slice(0,1);
   assert.throws(()=>validateScope(f.scope),/BUSINESS_PROFILE_KNOWLEDGE_SOURCE_REQUIRED/);
 });
-test('v3 workflow requires scope and rejects page-only registration before design/binding',t=>{
+test('v4 workflow retains scope and rejects page-only registration before design/binding',t=>{
   const f=fixture(t),workflow=f.file('workflow.json');flow.initWorkflow(workflow);
-  assert.equal(readDocument(workflow).workflow_version,3);
+  assert.equal(readDocument(workflow).workflow_version,4);
   flow.recordArtifact(workflow,'evidence',f.evidence);
   const knowledge=f.file('knowledge.json');
   require('../tools/experience').retrieve({query:'fixture',scope:{systems:['demo'],business_lines:[],pages:[],roles:[]},store:f.file('empty-store'),output:knowledge,evidence:f.evidence});

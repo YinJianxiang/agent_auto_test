@@ -12,4 +12,11 @@ defaults:
 test_task_schema_version: 1
 run_schema_version: 1
 execution_backend: playwright
+agent_roles:
+  generation: current-agent
+  page_observation: codebuddy
+  case_binding: codebuddy
+  data_preparation: codebuddy
+  failure_analysis: codebuddy
+  execution: local
 project_config: projects/market-system/system-catalog.yaml

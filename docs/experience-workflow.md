@@ -6,7 +6,7 @@
 
 代码辅助测试的仓库绝对路径只配置在本地`.test-workbench/local/code-repositories.json`；代码片段、版本差异和审阅报告按[本地代码辅助测试](runtime/code-assisted-testing.md)保存在本地任务目录。`content_kind=code-evidence`不进入经验库，知识文档只引用通用方法，不登记本机代码路径。
 
-准备测试数据属于任务执行。账号、对象ID、造数文件、SQL参数及结果、导入表格、接口响应、截图和清理记录保存在本地 `.test-workbench/<任务>/test-data/` 或既有任务/Run证据目录；凭证继续使用本地环境配置或认证存储。用例通过本地引用使用数据，准备结果登记可用状态和清理要求。数据缺失时停止依赖步骤。
+准备测试数据属于任务执行。账号、对象ID、造数文件、SQL参数及结果、导入表格、接口响应、截图和清理记录按[产物目录](runtime/output-layout.md)保存在当前条目的工作流资料或 Run 证据目录；凭证继续使用本地环境配置或认证存储。用例通过本地引用使用数据，准备结果登记可用状态和清理要求。数据缺失时停止依赖步骤。
 
 这些实例数据不执行 experience capture/publish，也不作为 DSH 知识库数据源上传。混合材料先拆分：只有脱敏且可复用的业务规则、数据准备方法、约束和测试经验才进入候选审阅；实际值及执行证据留在本地，经验可保留本地校验引用，不能据此上传被引用文件。
 
@@ -54,7 +54,7 @@ npm run experience -- publish --input <reviewed-experience.json> [--store <direc
 
 ## 3. 任务前强制检索
 
-新agent init创建workflow_version=3。读取需求evidence之后，next返回knowledge阶段，提供retrieve命令和经验检索scope文件位置。知识审阅后还需登记任务级业务阶段范围，见[业务阶段覆盖](business-coverage.md)；这与经验检索的系统/业务线范围是两种不同产物。
+新agent init创建workflow_version=4，继承v3的经验与业务范围门禁，并新增[准备与完成门禁](runtime/workflow-completion.md)。读取需求evidence后，next返回knowledge阶段及retrieve命令。知识审阅后登记[业务阶段覆盖](business-coverage.md)；这与经验检索范围是两种不同产物。
 
 ```text
 npm run experience -- retrieve --query <任务目标> --scope <scope.json> --evidence <已登记的需求证据.json> --output <knowledge.json> [--store <directory>]
@@ -117,5 +117,22 @@ result为supported/contradicted/inconclusive/not-applicable。所有采用及参
 ```text
 npm run agent -- record --workflow <workflow.json> --stage feedback --file <feedback.json>
 ```
+
+### 4.1 治理与索引适配器
+
+索引或其它本地只读消费者不得直接读取经验文件。使用统一适配函数：
+
+```js
+const { readPublished, listPublished } = require('./tools/experience');
+const result = readPublished({ store, scope });
+// result.published: 已发布的脱敏摘要；result.warnings: 过期、失效、冲突、相似、重复及来源不可用提示
+const summaries = listPublished({ store, scope }); // 仅 result.published
+```
+
+`scope` 可省略；传入时使用 `systems/business_lines/pages/roles/media` 五个字符串数组。返回摘要仅包含 `id/version/revision/status/category/scope/trigger/action/exceptions/expires_at/source_sha256`，不包含原话、来源路径、账号、凭证、业务 ID 或执行数据。`readPublished` 以每个 ID 最新连续版本为准；历史链断裂、来源变更、未验证和过期经验只进入 `warnings`，不会回退采用旧版本。冲突或重复的已发布项不会进入 `published`。
+
+CLI 只读索引：`npm run experience -- published [--store <directory>] [--scope <scope.json>]`。离线回流审阅：`npm run experience -- feedback --workflow <workflow.json>`；输出保留结果和下一步建议，不自动升级、失效或改写共享库。
+
+捕获及发布会拒绝明显的路径、凭证、私有账号、具体 ID、执行现场、SQL 和测试数据片段；这是脱敏后门禁，不能替代 Agent 对原文及范围的审阅。相似只产生提示，重复阻止新发布，冲突必须由审阅者解决。用户明确确认的 business-rule 在原范围内可登记 `user-confirmed`，不重复询问；AI 推断、单次结果和未验证方法不能自动正式化。
 
 v1/v2旧流程保留兼容，v1的COMPLETE明确标记legacy_without_experience_gate。新任务使用init创建v3；旧流程显示business_coverage_gate=legacy-not-enforced。需要新门禁时新建流程并登记真实证据，不就地编辑正在执行的旧流程来伪造已审阅状态。

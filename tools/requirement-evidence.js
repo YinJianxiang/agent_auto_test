@@ -79,6 +79,7 @@ function allowedAssetUrl(value, hosts = []) {
 async function downloadAsset(asset, directory, options = {}) {
   if (asset.kind === 'external-link') return { ...asset, error: 'EXTERNAL_LINK_REQUIRES_REVIEW' };
   if (!directory) return { ...asset, error: 'ASSET_DIRECTORY_NOT_SET' };
+  directory = require('./output-store').resolve(directory);
   fs.mkdirSync(directory, { recursive: true });
   const transport = [];
   try {

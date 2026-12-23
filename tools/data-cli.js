@@ -7,11 +7,13 @@ const { health } = require('./data/health');
 
 const { DataError, check, commands, writes } = require('./data/mysql-plan');
 const { execute } = require('./data/mysql');
+const { measure } = require('./execution-performance');
 
 function inputFile(root, name) {
   try {
     check(typeof name === 'string' && /\.json$/i.test(name) && !path.isAbsolute(name) && !name.includes(':'));
-    const file = path.resolve(root, name);
+    const requested = path.resolve(root, name);
+    const file = path.resolve(root) === path.resolve(__dirname, '..') ? require('./output-store').resolve(requested) : requested;
     const inside = p => !path.relative(root, p).startsWith('..') && !path.isAbsolute(path.relative(root, p));
     check(inside(file) && inside(fs.realpathSync(file)));
     const stat = fs.lstatSync(file);
@@ -84,14 +86,15 @@ async function run(args, root = path.resolve(__dirname, '..'), connect, finalize
       check(input && typeof input==='object' && !Array.isArray(input));
       const profile=require('./data/config').targets(provider,config.env);
       if(profile.missing) record.missing=profile.missing;
-      const prepared=adapter.plan(action,input,config,record);
+      const prepared=measure('data.prepare', () => adapter.plan(action,input,config,record));
       const write=provider==='mysql'?!!prepared.steps:prepared.items.some(x=>x.write);
       check(!write || ['cli','prepare','cleanup'].includes(purpose),'READ_ONLY_PURPOSE');
       check(!requestData || config.env.DATA_ENVIRONMENT==='market-admin-test','ENVIRONMENT_DENIED');
       check(!dryRun || provider==='redis' || write,'INVALID_COMMAND');
       record.status='IN_PROGRESS';
       fs.writeFileSync(file, JSON.stringify(record), { flag: 'wx', mode: 0o600, flush:true });
-      result=provider==='mysql'?await execute(prepared,record,connect):await require('./data/redis').execute(prepared,record,connect);
+      const stage = dryRun ? 'data.prepare' : purpose === 'cleanup' ? 'data.cleanup' : write ? 'data.write' : 'data.readback';
+      result=await measure(stage, () => provider==='mysql'?execute(prepared,record,connect):require('./data/redis').execute(prepared,record,connect));
       if(record.status==='IN_PROGRESS') record.status='SUCCEEDED';
     } else if (valid) {
       record.operation = 'health';
@@ -130,7 +133,7 @@ async function run(args, root = path.resolve(__dirname, '..'), connect, finalize
     if(item.status==='FAILED') item.hint='按节点错误检查网络、认证及超时；不要在报告中展示凭证。';
   }
   record.finished_at = new Date().toISOString();
-  try { await finalize(file, record); }
+  try { await measure('evidence.persist', () => finalize(file, record)); }
   catch {
     record.execution_status = record.status;
     record.status = 'FAILED';

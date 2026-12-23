@@ -3,11 +3,21 @@ const root=path.resolve(__dirname,'..');process.chdir(root);
 require('../tools/integrations/tapd').loadEnvFile();
 const checks=[];const check=(name,fn,required=true)=>{try{checks.push({name,ok:true,required,detail:fn()});}catch(e){checks.push({name,ok:false,required,detail:e.message});}};
 check('release-version',()=>require('../tools/runtime-version').runtimeVersion());
+check('knowledge-assets',()=>{
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,'release-manifest.json'),'utf8'));
+  return require('./knowledge-assets.cjs').checkAssets(root,new Set(manifest.files.map(entry=>entry.file)));
+});
+check('output-layout',()=>{
+  for(const file of ['docs/runtime/output-layout.md','tools/output-migrate.js'])if(!fs.existsSync(path.join(root,file)))throw Error('Missing: '+file);
+  const store=require('../tools/output-store');
+  for(const method of ['requirement','area'])if(typeof store[method]!=='function')throw Error('Missing output store method: '+method);
+  return 'Output v2 store, migration CLI and guide installed; no business artifacts opened or migrated';
+});
 check('experience-workflow',()=>{require('../tools/experience');if(!fs.existsSync(path.join(root,'docs/experience-workflow.md')))throw Error('Experience workflow documentation missing');return 'Local guidance capture, scoped snapshots, review and feedback gates installed; remote service not configured';});
 check('node',()=>{if(Number(process.versions.node.split('.')[0])<24)throw Error('Node.js 24+ required');return process.version;});
 for(const name of Object.keys(require('../package.json').dependencies))check(name,()=>require.resolve(name));
 check('data-tools',()=>{
-  for(const file of ['tools/data-cli.js','tools/data/session.js','tools/data/owned-rows.js','tools/data/redis-business.js','tools/data-assertion.js','tools/business/pre-roi-check.js','docs/runtime/database-inventory.md','docs/runtime/agent-data.md','docs/runtime/data-cli.md','docs/runtime/data-assertions.md','docs/runtime/redis-cli.md','docs/runtime/redis-business.md','docs/test-data/control/client-pre-roi.md','.env.example'])if(!fs.existsSync(path.join(root,file)))throw Error('Missing: '+file);
+  for(const file of ['tools/data-cli.js','tools/data/session.js','tools/data/owned-rows.js','tools/data/redis-business.js','tools/data-assertion.js','tools/business/pre-roi-check.js','docs/runtime/database-inventory.md','docs/runtime/agent-data.md','docs/runtime/data-cli.md','docs/runtime/data-assertions.md','docs/runtime/redis-cli.md','docs/runtime/redis-business.md','docs/test-data/control/client-pre-roi.md','docs/runtime/check-planning.md','docs/runtime/execution-agents.md','.env.example'])if(!fs.existsSync(path.join(root,file)))throw Error('Missing: '+file);
   if(typeof require('../tools/data/session').operate!=='function')throw Error('Missing data session');
   return 'MySQL and Redis tools installed; no database connection attempted';
 });

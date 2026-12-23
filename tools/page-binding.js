@@ -13,7 +13,7 @@ function bindPage(index,ref,targetSystem,requirements=[]){
  if(candidates.length!==1)return pending('ambiguous-page');
  const p=candidates[0];
  if(!p.route || !Array.isArray(p.evidence)||!p.evidence.length)return pending('missing-page-evidence');
- const evidence=p.evidence.map(e=>({...e,file:path.resolve(ROOT,e.file)}));
+ const evidence=p.evidence.map(e=>({...e,file:require('./common').artifactPath(e.file,ROOT)}));
  if(evidence.some(e=>!e.sha256||!fs.existsSync(e.file)||sha256File(e.file)!==e.sha256))return pending('stale-page-evidence');
  const routeChecks=requirements.filter(c=>c?.kind==='route');
  if(routeChecks.some(c=>(c.operator||'equals')==='equals' ? p.route!==c.expected : !p.route.includes(c.expected)))return pending('context-route-mismatch');

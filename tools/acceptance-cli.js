@@ -23,8 +23,15 @@ async function listen(file,beforeSend){
 }
 (async()=>{
   if(!command || command==='help'){console.log(JSON.stringify({commands:['init --query <需求名称/编号/链接>','choose --story-id <候选ID>','bind --plan <审阅后的冒烟/全量计划>','execute','review --diagnosis <问题诊断.json>','request-confirmation','listen --duration 10m','status'],note:'除init外均需 --file <flow.json>。确认通过卡片回调，CLI没有伪造用户确认入口。'}));return;}
-  let file=options.file && path.resolve(options.file);
-  if(command==='init' && !file)file=path.join(ROOT,'output','acceptance-'+Date.now(),'flow.json');
+  const store=require('./output-store');
+  let file=options.file && store.resolve(path.resolve(options.file));
+  if(command==='init' && !file){
+    if(!options.query)throw Error('REQUIREMENT_QUERY_REQUIRED');
+    const query=options.query;
+    const item=store.requirement({key:/^\d+$/.test(query)?'TAPD-'+query:undefined,
+      url:/^https?:\/\//i.test(query)?query:undefined,title:options.title || query,category:options.category});
+    file=path.join(store.allocate(store.area(item,'analysis','acceptance')),'flow.json');
+  }
   if(!file)throw Error('ACCEPTANCE_FILE_REQUIRED');
   let result;
   if(command==='init'){if(!options.query)throw Error('REQUIREMENT_QUERY_REQUIRED');result=await flow.init(file,options.query);}

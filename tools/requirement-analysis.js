@@ -81,7 +81,7 @@ async function analyzeTapdUrl(url, options = {}) {
 }
 
 function saveAnalysisArtifact(result, output) {
-  const file = path.resolve(output);
+  const file = require('./output-store').resolve(path.resolve(output));
   ensureDir(path.dirname(file));
   writeDocument(file, result);
   return file;

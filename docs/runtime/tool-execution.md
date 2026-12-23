@@ -6,7 +6,7 @@
 
 ## 调用
 
-先阅读工具对应知识和 [ops-tools操作说明](../../ops-tools/README.md)。将本次调用请求保存到当前需求 `output/` 的准备目录，再执行：
+先阅读工具对应知识和 [ops-tools操作说明](../../ops-tools/README.md)。将本次调用请求保存到当前条目的 `01-需求文档/工作流资料/` 下，再执行：
 
 ```powershell
 npm run tool -- run --input <本次调用请求.json>
@@ -18,7 +18,7 @@ npm run tool -- run --input <本次调用请求.json>
 {
   "tool": "<知识选定的工具名>",
   "context": {
-    "requirement_dir": "output/<已有需求目录>",
+    "requirement_dir": "output/01-需求测试/<年月>/<已有需求目录>",
     "task_id": "<当前任务或工作流ID>",
     "case_id": "<关联用例ID>",
     "step_id": "<准备或执行步骤ID>",
@@ -31,16 +31,31 @@ npm run tool -- run --input <本次调用请求.json>
 
 所有参数逐项传递，不拼接shell；文件参数用绝对路径，当前Python工具的工作目录为 `ops-tools/`。认证继续来自本地环境配置，不写进请求参数。参数含义、副作用、目标环境及产物核验方法由工具说明和对应知识维护，本入口不推断 `--dry-run` 等业务参数的含义。
 
-上下文ID由Agent声明并负责核对，记录标注 `caller-declared`，本入口不据此宣称已完成用例绑定校验。已有正式Run时补充其ID；准备阶段不伪造Run。需求目录必须已存在且位于当前工作区 `output/` 的下一层。
+上下文ID由Agent声明并负责核对，记录标注 `caller-declared`，本入口不据此宣称已完成用例绑定校验。已有正式Run时补充其ID；准备阶段不伪造Run。`requirement_dir` 使用当前工作区 `output/` 内已存在的条目根目录（含 `manifest.json`），不是分类、月份或工作流资料目录；以 CLI 返回路径为准，见[产物目录](output-layout.md)。
 
 插件使用 `auto_test_command` 的 `command=tool`、`args=["run","--input","<绝对请求路径>"]`；指引入口为 `auto_test_guide topic=tool-execution`。原独立Python命令和直接插件别名保留兼容，但业务任务优先使用此统一入口。
+
+## 批次与中断恢复
+
+单次调用仍即时刷新。跨进程批次对每次已授权的请求分别加 `--defer-reports`，结束时（包括失败或取消时）按实际条目目录各刷新一次：
+
+```powershell
+npm run tool -- run --input <本次调用请求.json> --defer-reports
+npm run tool -- flush --requirement-dir <条目目录>
+```
+
+只推迟工具总索引、需求报告和首页。每次调用仍立即分配目录、写操作记录、事件、日志和调用详情，保留实际回执；可先从返回的 `invocation_file`、`report_file` 查看。进程中断或刷新失败时，先 `inspect` 并核对进程和远端结果，仅补做 `flush`。刷新不启动工具、不修改历史调用状态、不补写业务结果；保留 `IN_PROGRESS` 等待核对。正常重建需求报告时也会检查待刷新标记。
+
+同进程可用 `await withToolBatch(runDir, async () => { /* 逐条 await executeTool(...) */ })`，无正式 Run 时 `runDir` 传 `undefined`。回调结束后由 `finally` 统一刷新；已有统一需求报告收尾的调用方可传第三参数 `{ refreshRequirement:false }`，自行完成需求报告及首页。不要在回调外遗留未等待的工具进程。
+
+本地性能对比：`node scripts/benchmark-tool-execution.js [--before <旧版工具源码目录>] [--history 100]`。使用临时目录、模拟历史和 22 次本地假工具，不调用业务；默认以当前单次模式对比批次。框架额外开销为批次总耗时（含汇总）减去各子进程从 `spawn` 到 `close` 的时间，期间重叠的日志处理也随之扣除，不代表业务端到端耗时降幅。
 
 ## 记录
 
 自动返回以下新目录及报告路径，禁止自行指定 `--out` 或覆盖历史调用：
 
 ```text
-output/<需求>/02-analysis/tool-calls/
+<条目>/01-需求文档/工作流资料/tool-calls/
   index.html
   call-001/
     invocation.json   # 任务/用例/步骤/可选Run、参数、请求摘要、时间、状态、退出码、证据摘要

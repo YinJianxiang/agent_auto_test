@@ -2,7 +2,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { withPerformance, measure } = require('./execution-performance');
+const { withRunBrowser, closeContexts, navigate, readonlyPageKey } = require('./run-browser');
 const XLSX = require('xlsx');
 const {
   ROOT,
@@ -39,6 +40,10 @@ function environmentConfig(environmentRef) {
   loadEnvFile();
   const explicit = process.env.PLAYWRIGHT_ENV_FILE;
   const isFile = /\.(json|ya?ml)$/i.test(environmentRef);
+  const marketFile = path.join(ROOT, 'environments', 'market-admin-test.json');
+  const market = environmentRef === 'market-admin-test' || (isFile && path.resolve(ROOT, environmentRef) === marketFile);
+  if (market && explicit && path.resolve(explicit) !== marketFile) throw Error('MARKET_ENVIRONMENT_OVERRIDE_DENIED');
+  if (market && !fs.existsSync(marketFile)) throw Error('ENVIRONMENT_FILE_NOT_FOUND');
   const file = explicit ? path.resolve(explicit) : isFile
     ? path.resolve(ROOT, environmentRef)
     : path.join(ROOT, 'environments', `${environmentRef}.json`);
@@ -53,19 +58,16 @@ function environmentConfig(environmentRef) {
     ...mergeEnvironmentWithCatalog(environment, catalog),
     database_mode: environment.database_mode || workbench.defaults?.database_mode || 'read-write',
   };
+  if (market && environment.market_admin_from_env !== true) throw Error('MARKET_ENVIRONMENT_CONFIG_INVALID');
   return environment.market_admin_from_env
-    ? require('./market-session').configureMarket(merged, process.env.MARKET_ADMIN_BASE_URL)
+    ? require('./market-session').configureMarket(merged, require('./market-session').projectUrls().admin)
     : merged;
 }
 function actionActorIds(actions) {
   return [...new Set(actions.map((action) => action.actor || 'primary'))];
 }
 
-function evidencePath(runId, caseId, attemptId) {
-  const runFile=require('./output-store').runFile(runId);
-  const run=readDocument(runFile),number=run.results[caseId].attempts.findIndex(a=>a.attempt_id===attemptId)+1;
-  const task=loadTestTask(require('./output-store').taskFile(run.test_task_id));
-  const testCase=resolveCaseSource(task).cases.find(c=>c.case_id===caseId);
+function evidencePath(runFile, testCase, number) {
   const dir = path.join(require('./output-report').attemptDir(runFile,testCase,number),'screenshots');
   ensureDir(dir);
   return path.join(dir, 'execution.png');
@@ -491,7 +493,6 @@ function systemTargetUrl(baseURL, targetPath) {
 async function performGotoSystem(page, action, context) {
   const profile = getSystemProfile(context.environment, action.system);
   const timeout = action.timeout || 30000;
-  const waitUntil = action.waitUntil || 'domcontentloaded';
 
   if (profile.entrySelector) {
     const entry = page.locator(profile.entrySelector).first();
@@ -500,7 +501,7 @@ async function performGotoSystem(page, action, context) {
     if (!rawEntry) throw new Error(`SYSTEM_ENTRY_NOT_FOUND: ${action.system}`);
     const entryUrl = new URL(rawEntry.trim(), page.url()).href;
     checkMarketTarget(context.environment, entryUrl);
-    await page.goto(entryUrl, { waitUntil, timeout });
+    await navigate(page, entryUrl, action);
   } else if (!profile.baseURL) {
     throw new Error(`SYSTEM_BASE_URL_NOT_FOUND: ${action.system}`);
   }
@@ -509,7 +510,7 @@ async function performGotoSystem(page, action, context) {
     if (!profile.baseURL) throw new Error(`SYSTEM_BASE_URL_NOT_FOUND: ${action.system}`);
     const target = systemTargetUrl(profile.baseURL, resolveTemplates(action.path || '', context.values));
     checkMarketTarget(context.environment, target);
-    await page.goto(target, { waitUntil, timeout });
+    await navigate(page, target, action);
   }
 
   if (action.waitMs) await page.waitForTimeout(Number(action.waitMs));
@@ -555,12 +556,19 @@ async function performAction(page, action, context) {
     case 'goto': {
       const target = resolveTemplates(action.url, context.values);
       checkMarketTarget(context.environment, target);
-      await page.goto(target, { waitUntil: action.waitUntil || 'domcontentloaded', timeout: action.timeout || 30000 });
+      await navigate(page, target, action, context.baseURL);
       break;
     }
     case 'goto-system':
       return performGotoSystem(page, action, context);
-    case 'click':
+    case 'click': {
+      const home = context.environment?.market_admin_from_env && context.environment.systems?.dasheng?.baseURL;
+      if (home && action.phase === 'navigation' && page.url().split(/[?#]/)[0] === home) {
+        const timeout = action.timeout || 30000;
+        const start = performance.now();
+        await require('./market-session').waitForMarketMenu(page, locatorFor(page, selector, action), home, timeout);
+        action = { ...action, timeout: Math.max(1, Math.ceil(timeout - (performance.now() - start))) };
+      }
       if (action.selector?.role === 'button' && action.selector?.name === '\u67e5\u8be2') context.values.__beforeQuery = await snapshotAll(page);
       if (action.response_path_suffix) {
         const [response] = await Promise.all([
@@ -576,8 +584,9 @@ async function performAction(page, action, context) {
         await locatorFor(page, selector, action).click({ timeout: action.timeout || 30000 });
         if (action.interval_ms) await page.waitForTimeout(Number(action.interval_ms));
       }
-      if (action.selector?.role === 'button' && action.selector?.name === '\u67e5\u8be2') await page.waitForTimeout(500);
+      if (action.selector?.role === 'button' && action.selector?.name === '\u67e5\u8be2') await waitSettled(page, action.timeout || 15000);
       break;
+    }
     case 'fill': {
       const value = action.valueFromEnv ? resolveTemplates(`\${ENV:${action.valueFromEnv}}`, context.values) : resolveTemplates(action.value, context.values);
       await locatorFor(page, selector, action).fill(String(value ?? ''), { timeout: action.timeout || 30000 });
@@ -590,9 +599,10 @@ async function performAction(page, action, context) {
       if (action.option) {
         const input = locatorFor(page, selector, action);
         await input.click();
-        await page.waitForTimeout(200);
         const option = page.locator('.el-select-dropdown:not([style*="display: none"]) .el-select-dropdown__item').filter({ hasText: action.option }).last();
-        if (!(await option.isVisible().catch(() => false))) throw new Error(`ASSERTION_FAILED: option ${action.option} is not visible`);
+        await option.waitFor({state:'visible',timeout:action.timeout || 15000}).catch(() => {
+          throw new Error(`ASSERTION_FAILED: option ${action.option} is not visible`);
+        });
         await option.click();
       } else await locatorFor(page, selector, action).selectOption(resolveTemplates(action.value, context.values), { timeout: action.timeout || 30000 });
       break;
@@ -708,14 +718,14 @@ function storageStateFor(task, actorId) {
   return undefined;
 }
 
-async function verifyConfiguredSessions(task, environment) {
+async function verifyConfiguredSessions(task, environment, runBrowser) {
   const sessions = new Map();
   const useMarketLogin = actorId => environment.market_admin_from_env &&
     actorId === 'primary' && task.actors[actorId].account_profile === 'market-admin-env';
   const actors = Object.keys(task.actors || {}).filter(actorId => useMarketLogin(actorId) || storageStateFor(task, actorId));
   if (!actors.length) return sessions;
-  const browser = await chromium.launch({ headless: true });
-  try {
+  const browser = await runBrowser();
+  await measure('browser.login', async () => {
     for (const actorId of actors) {
       const context = await browser.newContext({ storageState: useMarketLogin(actorId) ? undefined : storageStateFor(task, actorId) });
       try {
@@ -725,17 +735,25 @@ async function verifyConfiguredSessions(task, environment) {
           sessions.set(actorId, await context.storageState());
           continue;
         }
-        await page.goto(environment.baseURL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await navigate(page, environment.baseURL, {});
         if (/\/login(?:[/?#]|$)/i.test(page.url()) || await page.locator('#username, input[type="password"]').count()) {
           throw new Error(`AUTH_SESSION_REQUIRED:${actorId}`);
         }
+        sessions.set(actorId, await context.storageState({ indexedDB: true }));
       } finally { await context.close(); }
     }
-  } finally { await browser.close(); }
+  });
   return sessions;
 }
 
-async function executeCase({ task, runFile, run, testCase, baseURL, environment = {}, fixtureValues = {}, sessions = new Map() }) {
+async function executeCase(options) {
+  return withPerformance(path.dirname(options.runFile), options.testCase.case_id,
+    () => measure('case.total', () => runCase(options)));
+}
+
+async function runCase(options) {
+  if (!options.runBrowser) return withRunBrowser(runBrowser => runCase({ ...options, runBrowser }));
+  const { task, runFile, run, testCase, baseURL, environment = {}, fixtureValues = {}, sessions = new Map(), runBrowser } = options;
   const issues = [...executableIssues(testCase), ...actionValidationIssues(testCase.actions || [])];
   if (issues.length) throw new Error(`CASE_NOT_EXECUTABLE: ${testCase.case_id}: ${issues.join(', ')}`);
   const actions = testCase.actions;
@@ -753,8 +771,9 @@ async function executeCase({ task, runFile, run, testCase, baseURL, environment 
   });
   const attemptId = started.attempt.attempt_id;
   const runId = started.run.run_id;
-  const evidenceFile = evidencePath(runId, testCase.case_id, attemptId);
-  let browser;
+  const evidenceFile = evidencePath(runFile, testCase, started.run.results[testCase.case_id].attempts.length);
+  const logStep = (index, event) => measure('evidence.persist', () => require('./output-report').step(
+    runFile, testCase, attemptId, index, event, started.run.results[testCase.case_id].attempts.length));
   const contexts = new Map();
   const pages = new Map();
   const values = runtimeValues(fixtureValues);
@@ -782,11 +801,18 @@ async function executeCase({ task, runFile, run, testCase, baseURL, environment 
   let designResourceCheck;
   const boundary = contextBoundary(testCase);
   const routes = [];
+  const detach = [];
+  const reuseKey = readonlyPageKey(testCase, baseURL);
+  let passed = false;
   function watchPage(page, actor) {
+    function watch(event, listener) {
+      page.on(event, listener);
+      detach.push(() => page.off(event, listener));
+    }
     const log=message=>fs.appendFileSync(path.join(path.dirname(path.dirname(evidenceFile)),'console.log'),require('./output-report').clean(message)+'\n');
-    page.on('console', message=>log({at:new Date().toISOString(),actor,type:message.type(),text:message.text()}));
-    page.on('pageerror', error=>log({at:new Date().toISOString(),actor,type:'pageerror',text:error.message}));
-    page.on('framenavigated', frame => {
+    watch('console', message=>log({at:new Date().toISOString(),actor,type:message.type(),text:message.text()}));
+    watch('pageerror', error=>log({at:new Date().toISOString(),actor,type:'pageerror',text:error.message}));
+    watch('framenavigated', frame => {
       if (frame !== page.mainFrame()) return;
       routes.push({ at: new Date().toISOString(), actor, url: require('./failure-evidence').safeUrl(frame.url()) });
       if (routes.length > 100) routes.shift();
@@ -797,7 +823,7 @@ async function executeCase({ task, runFile, run, testCase, baseURL, environment 
     resourceFinishStarted = true;
     const ref = path.relative(ROOT, resources.file).replaceAll(path.sep, '/');
     evidence.push(ref);
-    resourceResult = await resources.finish();
+    resourceResult = await measure('data.cleanup', () => resources.finish());
   }
   const preflightPage = () => pages.get(testCase.metadata?.context_actor
     || actions[Math.max(0, (boundary || 0) - 1)]?.actor || 'primary');
@@ -809,15 +835,16 @@ async function executeCase({ task, runFile, run, testCase, baseURL, environment 
     if (actions.some(a => a.created_resource)) resources = require('./business-resources').openResources({
       file: evidenceFile.replace(/\.png$/, '.resources.json'), owner: resourceOwner, environment,
     });
-    browser = await chromium.launch({ headless: true });
+    const browser = await runBrowser();
+    const reused = await runBrowser.take(reuseKey);
     for (const actorId of actorIds) {
       if (!task.actors[actorId]) throw new Error(`ACTOR_NOT_DEFINED: ${actorId}`);
-      const browserContext = await browser.newContext({
+      const browserContext = reused?.context || await browser.newContext({
         baseURL,
         storageState: sessions.get(actorId) || storageStateFor(task, actorId),
       });
       contexts.set(actorId, browserContext);
-      pages.set(actorId, await browserContext.newPage());
+      pages.set(actorId, reused?.page || await browserContext.newPage());
       watchPage(pages.get(actorId), actorId);
     }
 
@@ -826,7 +853,7 @@ async function executeCase({ task, runFile, run, testCase, baseURL, environment 
       if (boundary !== null && index === boundary) {
         executionPhase = 'page-ready';
         activePage = preflightPage();
-        await waitForPageReady(activePage, testCase.metadata.page_ready || { checks: testCase.metadata.context_requirements }, values);
+        await measure('result.wait', () => waitForPageReady(activePage, testCase.metadata.page_ready || { checks: testCase.metadata.context_requirements }, values));
       }
       executionPhase = boundary === null ? 'action' : index < boundary ? 'navigation' : 'business';
       if (testCase.metadata?.page_ready && index > boundary) {
@@ -847,23 +874,24 @@ async function executeCase({ task, runFile, run, testCase, baseURL, environment 
       activePage = page;
       updateCheckpoint(runFile, { caseId: testCase.case_id, attemptId, checkpoint: 'before_action', stepIndex: index });
       const stepFile = screenshotFile(`step-${String(index + 1).padStart(4,'0')}`);
-      require('./output-report').step(runFile,testCase,attemptId,index,{phase:'started',action:action.action,input:redact(action)});
-      const result = await performAction(page, action, {
+      logStep(index,{phase:'started',action:action.action,input:redact(action)});
+      const result = await measure(actionStage(action), () => performAction(page, action, {
         evidenceFile:stepFile,
         ...(action.action === 'assert-data' || DIRECT_DB_WRITE_ACTIONS.has(action.action) ? { task, run: started.run } : {}),
         browserContext: contexts.get(actorId),
+        baseURL,
         environment,
         values,
         resources,
         stepIndex: index,
         downloadsDir: path.join(path.dirname(evidenceFile), 'downloads'),
-      });
+      }), index + 1);
       actionResults.push({ ...redact(result || {}), index, action: action.action, execution_status: 'passed',
         action_revision: require('./common').hashDefinition(action) });
-      require('./output-report').step(runFile,testCase,attemptId,index,{phase:'completed',action:action.action,result:redact(result || {})});
+      logStep(index,{phase:'completed',action:action.action,result:redact(result || {})});
       updateCheckpoint(runFile, { caseId: testCase.case_id, attemptId, checkpoint: 'action_dispatched', stepIndex: index });
       if (action.action === 'screenshot' || action.screenshot || action.action.startsWith('expect-')) {
-        if (action.action !== 'screenshot') await page.screenshot({ path: stepFile, fullPage: true });
+        if (action.action !== 'screenshot') await measure('evidence.persist', () => page.screenshot({ path: stepFile, fullPage: true }));
         rememberScreenshot(stepFile,index,'step');
       }
       updateCheckpoint(runFile, { caseId: testCase.case_id, attemptId, checkpoint: 'effect_confirmed', stepIndex: index });
@@ -875,7 +903,7 @@ async function executeCase({ task, runFile, run, testCase, baseURL, environment 
     let relativeEvidence = evidence.at(-1) || null;
     if (activePage) {
       const finalFile=screenshotFile('final');
-      await activePage.screenshot({path:finalFile,fullPage:true});
+      await measure('evidence.persist', () => activePage.screenshot({path:finalFile,fullPage:true}));
       relativeEvidence=rememberScreenshot(finalFile,actions.length-1,'final');
     }
     await finishResources();
@@ -888,10 +916,11 @@ async function executeCase({ task, runFile, run, testCase, baseURL, environment 
         case_revision: require('./business-verification').caseRevision(testCase) },
       evidence,
     });
+    passed = true;
     return { case_id: testCase.case_id, outcome: 'PASS', attempt_id: attemptId, evidence: relativeEvidence, evidence_files:evidence, action_results: actionResults };
   } catch (error) {
     const failurePhase = resourceFinishStarted ? 'cleanup' : executionPhase;
-    require('./output-report').step(runFile,testCase,attemptId,failedStep,{phase:'failed',failure_phase:failurePhase,error:error.message});
+    logStep(failedStep,{phase:'failed',failure_phase:failurePhase,error:error.message});
     let relativeEvidence = null;
     try {
       if (activePage) {
@@ -921,22 +950,33 @@ async function executeCase({ task, runFile, run, testCase, baseURL, environment 
     });
     return { case_id: testCase.case_id, outcome: error.message.startsWith('ASSERTION_FAILED') ? 'FAIL' : 'ERROR', attempt_id: attemptId, error: error.message, evidence: relativeEvidence, evidence_files:evidence };
   } finally {
-    for (const browserContext of contexts.values()) await browserContext.close();
-    await browser?.close();
+    for (const stop of detach) stop();
+    if (!passed || !runBrowser.park(reuseKey, activePage)) await closeContexts(contexts.values());
   }
 }
 
 async function executeRunCore(options) {
+  return withRunBrowser(runBrowser => executeBatch(options, runBrowser));
+}
+
+async function executeBatch(options, runBrowser) {
   require('./runtime-version').runtimeVersion();
   const runFile = require('./output-store').resolve(path.resolve(options.runFile));
   const run = loadRun(runFile);
-  const taskFile = path.join(require('./common').TASKS_ROOT, run.test_task_id, 'task.yaml');
+  const taskFile = require('./output-store').taskFile(run.test_task_id);
   const task = loadTestTask(taskFile);
   const source = resolveCaseSource(task);
   const businessReview = require('./rule-trace').executionReview(source.metadata);
   if (businessReview.blocked && !options.dryRun) throw new Error(`RULE_TRACE_REVIEW_REQUIRED: ${JSON.stringify(businessReview)}`);
   const selected = selectCases(source, task.selection).filter((item) => !options.caseId || item.case_id === options.caseId);
   if (selected.length === 0) throw new Error('NO_CASES_SELECTED');
+  const { planBatch, executeBatchPlan } = require('./case-batch');
+  const waves = planBatch(selected, { concurrency: options.concurrency,
+    shared: Boolean(task.data_fixtures?.length || task.data_refs?.length) });
+  if (!options.dryRun && (run.cursor?.reconcile_required || run.status === 'interrupted' ||
+      Object.values(run.results).some(r => r.attempts.some(a => !a.completed_at)))) {
+    throw Error('RUN_RECONCILIATION_REQUIRED');
+  }
   // Validate the entire requested batch before any fixture or business write.
   if (!options.dryRun) for (const testCase of selected) {
     require('./check-planner').verifySampleDate(testCase,task);
@@ -954,7 +994,7 @@ async function executeRunCore(options) {
       new URL(options.baseURL).origin !== new URL(environment.baseURL).origin) {
     throw Error('MARKET_ORIGIN_MISMATCH');
   }
-  const sessions = await verifyConfiguredSessions(task, environment);
+  const sessions = await verifyConfiguredSessions(task, environment, runBrowser);
   for (const testCase of selected) if (testCase.actions.some(a => a.created_resource)) {
     const { policy } = require('./business-resources').resourcePolicy(environment);
     for (const action of testCase.actions.filter(a => a.created_resource)) if (!policy.kinds.includes(action.created_resource.kind)) throw new Error('RESOURCE_KIND_NOT_ALLOWED');
@@ -969,14 +1009,13 @@ async function executeRunCore(options) {
   }
   const results = [];
   const executeCases = async (fixtureValues = {}) => {
-  for (const testCase of selected) {
-    const issues = [...executableIssues(testCase), ...actionValidationIssues(testCase.actions || [])];
-    if (dataIssue && testCase.actions?.some(a => a.action === 'assert-data')) issues.push(dataIssue);
-    try { require('./check-planner').verifySampleDate(testCase,task); }
-    catch (error) { issues.push(error.message); }
-    try { require('./design-resources').verifyResources(testCase,{environmentRef:task.environment_ref}); }
-    catch (error) { issues.push(error.message); }
-    if (options.dryRun) {
+    if (options.dryRun) for (const testCase of selected) {
+      const issues = [...executableIssues(testCase), ...actionValidationIssues(testCase.actions || [])];
+      if (dataIssue && testCase.actions?.some(a => a.action === 'assert-data')) issues.push(dataIssue);
+      try { require('./check-planner').verifySampleDate(testCase,task); }
+      catch (error) { issues.push(error.message); }
+      try { require('./design-resources').verifyResources(testCase,{environmentRef:task.environment_ref}); }
+      catch (error) { issues.push(error.message); }
       results.push({
         case_id: testCase.case_id,
         executable: issues.length === 0,
@@ -984,20 +1023,27 @@ async function executeRunCore(options) {
         capabilities: actionCapabilities(testCase.actions),
         action_count: testCase.actions.length,
       });
-      continue;
     }
-    results.push(await executeCase({
+    if (options.dryRun) return results;
+    const outcomes = await executeBatchPlan(waves, testCase => executeCase({
       task,
       runFile,
       run: loadRun(runFile),
       testCase,
       baseURL: options.baseURL || environment.baseURL,
       sessions,
+      runBrowser,
       environment,
       fixtureValues,
-    }));
-  }
-  return results;
+    }), (testCase, deps) => {
+      const caseId = testCase.case_id;
+      const {attempt} = startAttempt(runFile, {caseId});
+      const actual = {message: 'DEPENDENCY_NOT_PASSED', dependencies: deps};
+      finishAttempt(runFile, {caseId, attemptId:attempt.attempt_id, outcome:'BLOCKED', actual});
+      return {case_id:caseId, attempt_id:attempt.attempt_id, outcome:'BLOCKED', actual};
+    });
+    results.push(...selected.map(c => outcomes.get(c.case_id)));
+    return results;
   };
   let fixture = null;
   if (options.dryRun) await executeCases();
@@ -1017,13 +1063,26 @@ async function executeRunCore(options) {
   const finalRun = !options.dryRun ? completeRun(runFile, { allowPartial: true }) : null;
   return { run_id: run.run_id, dry_run: Boolean(options.dryRun), business_review:businessReview, results, data_fixtures: fixture,
     ...(finalRun ? { status: finalRun.status, summary: finalRun.summary } : {}),
-    ...(options.dryRun ? { fixture_plan: task.data_fixtures?.map((f) => ({ id: f.id, table: f.table, rows: f.rows.length })) || [] } : {}) };
+    ...(options.dryRun ? { batch_plan: waves.map(w => w.map(({c}) => c.case_id)),
+      fixture_plan: task.data_fixtures?.map((f) => ({ id: f.id, table: f.table, rows: f.rows.length })) || [] } : {}) };
+}
+
+function actionStage({ action, method, performance_stage }) {
+  if (DIRECT_DB_WRITE_ACTIONS.has(action)) return 'data.write';
+  if (['db-query','assert-data'].includes(action)) return 'data.readback';
+  if (action === 'screenshot') return 'evidence.persist';
+  if (action === 'goto' || action === 'goto-system') return 'ui.navigation';
+  if (action === 'wait' || action === 'wait-for-state' || performance_stage === 'result.wait') return 'result.wait';
+  if (action === 'api-request') return /^(get|head|options)$/i.test(method || 'GET') ? 'api.read' : 'business.trigger';
+  return performance_stage === 'business.trigger' ? 'business.trigger' : 'ui.action';
 }
 
 async function executeRun(options) {
   let result;
   try {
-    result = await executeRunCore(options);
+    const dir = path.dirname(require('./output-store').resolve(path.resolve(options.runFile)));
+    result = options.dryRun ? await executeRunCore(options) : await require('./tool-execution').withToolBatch(dir,
+      () => measure('run.execution', () => executeRunCore(options)), {refreshRequirement:false});
     return result;
   } finally {
     if (!options.dryRun) {
@@ -1055,7 +1114,3 @@ module.exports = {
   performFileAction,
   assertDownloadedFile,
 };
-
-
-
-

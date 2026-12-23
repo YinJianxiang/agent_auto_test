@@ -136,7 +136,7 @@ function startAttempt(runFile, input) {
   const run = loadRun(runFile);
   if (!['planned', 'running', 'interrupted'].includes(run.status)) throw new Error(`RUN_NOT_EXECUTABLE: ${run.status}`);
   if (run.cursor?.reconcile_required && !input.reconciled) throw new Error('RUN_RECONCILIATION_REQUIRED');
-  const taskFile = path.join(require('./common').TASKS_ROOT, run.test_task_id, 'task.yaml');
+  const taskFile = require('./output-store').taskFile(run.test_task_id);
   const task = loadTestTask(taskFile);
   const testCase = ensureCase(run, task, input.caseId);
   const issues = executableIssues(testCase);
@@ -162,16 +162,30 @@ function startAttempt(runFile, input) {
   };
   if (!run.results[input.caseId]) run.results[input.caseId] = { attempts: [] };
   run.results[input.caseId].attempts.push(attempt);
-  run.cursor = { case_id: input.caseId, attempt_id: attemptId, step_index: 0, checkpoint: 'before_action' };
+  refreshCursor(run);
   run.status = 'running';
   saveRun(runFile, run);
   return { run, attempt };
 }
 
+// All mutations remain synchronous on one event loop. Keep the traditional
+// cursor for readers, but never hide a sibling's unconfirmed dispatch.
+function refreshCursor(run) {
+  const active = [];
+  for (const [case_id, result] of Object.entries(run.results)) {
+    for (const a of result.attempts) if (!a.completed_at) active.push({ case_id,
+      attempt_id: a.attempt_id, step_index: a.step_index ?? 0, checkpoint: a.checkpoint,
+      reconcile_required: a.checkpoint === 'action_dispatched' });
+  }
+  run.cursor = active.find(c => c.reconcile_required) || active.at(-1) || null;
+  if (active.length > 1) run.active_cursors = active;
+  else delete run.active_cursors;
+}
+
 function currentAttempt(run, caseId, attemptId) {
   const item = run.results?.[caseId];
   if (!item) throw new Error(`CASE_RESULT_NOT_FOUND: ${caseId}`);
-  const attempt = item.attempts.find((entry) => entry.attempt_id === attemptId) || item.attempts[item.attempts.length - 1];
+  const attempt = attemptId ? item.attempts.find((entry) => entry.attempt_id === attemptId) : item.attempts.at(-1);
   if (!attempt) throw new Error(`ATTEMPT_NOT_FOUND: ${attemptId || ''}`);
   return attempt;
 }
@@ -181,13 +195,8 @@ function updateCheckpoint(runFile, input) {
   if (!CHECKPOINTS.has(input.checkpoint)) throw new Error(`INVALID_CHECKPOINT: ${input.checkpoint}`);
   const attempt = currentAttempt(run, input.caseId, input.attemptId);
   attempt.checkpoint = input.checkpoint;
-  run.cursor = {
-    case_id: input.caseId,
-    attempt_id: attempt.attempt_id,
-    step_index: Number.isInteger(input.stepIndex) ? input.stepIndex : (run.cursor?.step_index || 0),
-    checkpoint: input.checkpoint,
-    reconcile_required: input.checkpoint === 'action_dispatched',
-  };
+  if (Number.isInteger(input.stepIndex)) attempt.step_index = input.stepIndex;
+  refreshCursor(run);
   return saveRun(runFile, run);
 }
 
@@ -201,7 +210,7 @@ function finishAttempt(runFile, input) {
   attempt.defect_refs = Array.isArray(input.defectRefs) ? input.defectRefs : attempt.defect_refs;
   attempt.checkpoint = input.checkpoint || 'effect_confirmed';
   attempt.completed_at = nowIso();
-  run.cursor = null;
+  refreshCursor(run);
   return saveRun(runFile, run);
 }
 
@@ -215,7 +224,7 @@ function interruptRun(runFile, reason) {
 }
 
 function summarizeRun(run) {
-  const task = loadTestTask(path.join(require('./common').TASKS_ROOT, run.test_task_id, 'task.yaml'));
+  const task = loadTestTask(require('./output-store').taskFile(run.test_task_id));
   if (task.definition_revision !== run.test_task_revision ||
       hashDefinition(require('./test-task-state').taskDefinition(task)) !== run.test_task_revision) {
     throw new Error('RUN_TASK_REVISION_CHANGED');
@@ -291,6 +300,7 @@ function recordFixtureRecovery(runFile, manifests) {
     }
   }
   run.status = 'interrupted';
+  delete run.active_cursors;
   run.cursor = { ...(run.cursor || {}), reconcile_required: true };
   run.data_fixtures = { status: 'cleaned', manifests, recovered_at: at };
   run.blockers = [...(run.blockers || []).filter((b) => b.reason !== 'FIXTURE_RECOVERED_RECONCILIATION_REQUIRED'),
@@ -303,7 +313,10 @@ function listResumableRuns(runtimeRoot = RUNS_ROOT) {
     .filter((entry) => entry.isDirectory())
     .map((entry) => path.join(runtimeRoot, entry.name, 'run.yaml'))
     .filter(fs.existsSync);
-  return [...new Set([...legacy,...(runtimeRoot === RUNS_ROOT ? Object.values(require('./output-store').registry().runs).map(f=>path.join(require('./common').ROOT,f)) : [])])]
+  const store = require('./output-store');
+  const registered = runtimeRoot === RUNS_ROOT ? Object.keys(store.registry().runs).map(id=>store.runFile(id)) : [];
+  return [...new Set([...legacy.map(file=>store.resolve(file)), ...registered])]
+    .filter(fs.existsSync)
     .map((file) => ({ file, run: readDocument(file) }))
     .filter(({ run }) => ['planned', 'running', 'interrupted'].includes(run.status));
 }

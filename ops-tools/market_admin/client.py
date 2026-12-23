@@ -61,7 +61,7 @@ class MarketAdminClient:
         self.base_url = configured_url.rstrip("/") + "/"
         self.username = username or os.getenv("MARKET_ADMIN_LOGIN_USER", "").strip()
         self.password = password if password is not None else os.getenv("MARKET_ADMIN_LOGIN_PASSWORD", "")
-        self.login_code = login_code if login_code is not None else os.getenv("MARKET_ADMIN_LOGIN_CODE", "123456")
+        self.login_code = login_code if login_code is not None else os.getenv("MARKET_ADMIN_LOGIN_CODE", "")
         self.timeout = timeout
         self.session = session or requests.Session()
         self.session.headers.update(

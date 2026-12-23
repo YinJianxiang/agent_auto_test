@@ -1,6 +1,6 @@
 # 回归后的当前总报告
 
-用户入口为 `output/<需求>/05-report/index.html`，同时提供 Markdown 和 JSON。下述 `.test-workbench/current-reports/` 保留状态事件与内部聚合；可读报告按[产物目录](output-layout.md)发布到本地 output，多个范围分别呈现，避免混加覆盖率。
+用户入口为 `<条目>/04-测试报告/index.html`（程序用 `store.area(itemOrDir, 'reports', 'index.html')` 定位），同时提供 Markdown 和 JSON。下述 `.test-workbench/current-reports/` 保留状态事件与内部聚合；可读报告按[产物目录](output-layout.md)发布到本地 output，多个范围分别呈现，避免混加覆盖率。
 
 每次正式执行生成 Run 报告时，`writeRunReport` 同步更新 `.test-workbench/current-reports/<分组哈希>/current.md` 和 `current.json`，并在本次 Run 目录写入 `current-report.json` 指向固定入口。局部回归只更新已完成尝试的用例，未执行项不覆盖旧结果；按尝试完成时间合并，重新导出旧 Run 不会回退状态。历史 Run 报告独立保留。
 

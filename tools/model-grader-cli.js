@@ -13,7 +13,8 @@ async function main(argv = process.argv.slice(2)) {
   if (!['judge','review-template','calibrate'].includes(args.command) || !args.input || !args.out) throw Error('Usage: npm run agent:grade -- judge|review-template|calibrate --input <json> --out <new-directory> [--config <local-json>] [--run <run.yaml>]');
   require('./integrations/tapd').loadEnvFile();
   const input = scrub(readDocument(path.resolve(args.input)));
-  const out = path.resolve(args.out);
+  const out = require('./output-store').resolve(args.out);
+  if (args.run) args.run = require('./output-store').resolve(args.run);
   if (fs.existsSync(out)) throw Error('OUTPUT_ALREADY_EXISTS_USE_NEW_DIRECTORY');
   let report;
   if (args.command === 'judge' || args.command === 'review-template') {

@@ -38,7 +38,7 @@ covered必须关联存在的step_id；not-applicable必须说明理由且step_id
   "relationships":[{"resource_id":"strategy","condition_id":"linked","description":"账户关联本任务策略"}],
   "conditions":[{"id":"linked","description":"账户关联策略ID与本任务策略ID一致","expected":true}],
   "status":"ready","cleanup":{"mode":"not-required","reason":"本步骤仅只读核验既有账户"},
-  "verification":{"file":".test-workbench/<任务>/test-data/account-check.json","sha256":"实际文件SHA256"}
+  "verification":{"file":"<本轮准备证据目录>/account-check.json","sha256":"实际文件SHA256"}
 }
 ```
 
@@ -46,7 +46,7 @@ covered必须关联存在的step_id；not-applicable必须说明理由且step_id
 
 ## 3. 登记真实核验记录
 
-先通过授权的只读查询、API或页面观察获取证据，保存到本地任务目录，再生成核验记录。凭证使用现有本地认证存储；实例数据、核验记录、接口结果及截图不上传知识库。
+先通过授权的只读查询、API或页面观察获取证据，保存到[本轮准备证据目录](runtime/output-layout.md)，再生成核验记录。示例中的占位符替换为实际项目相对路径。凭证使用现有本地认证存储；实例数据、核验记录、接口结果及截图不上传知识库。
 
 ```json
 {
@@ -55,7 +55,7 @@ covered必须关联存在的step_id；not-applicable必须说明理由且step_id
   "dependency_revisions":{"strategy":"sha256:上游资源定义哈希"},
   "environment_ref":"当前任务环境","reviewer":"实际审阅者",
   "checked_at":"实际核验时间ISO格式","valid_until":"依据资源易变性确定的到期时间ISO格式",
-  "source_evidence":[{"file":".test-workbench/<任务>/test-data/account-observation.json","sha256":"实际文件SHA256"}],
+  "source_evidence":[{"file":"<本轮准备证据目录>/account-observation.json","sha256":"实际文件SHA256"}],
   "checks":[{"condition_id":"linked","expected":true,"actual":true,"passed":true}]
 }
 ```

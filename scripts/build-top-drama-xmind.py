@@ -1,12 +1,13 @@
 """Package the exported test-case tree in the XMind XML workbook format."""
-from pathlib import Path
 from collections import Counter
 import json
 import uuid
 import zipfile
 import xml.etree.ElementTree as ET
 
-OUT = Path('artifacts/top-drama-test-cases-20261015')
+from artifact_paths import resolve_paths
+
+OUT, = resolve_paths('artifacts/top-drama-test-cases-20261015')
 tree = json.loads((OUT / 'mindmap-tree.json').read_text(encoding='utf-8'))
 cases = json.loads((OUT / 'cases.json').read_text(encoding='utf-8'))
 NS = 'urn:xmind:xmap:xmlns:content:2.0'

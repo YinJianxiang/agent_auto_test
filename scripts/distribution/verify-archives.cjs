@@ -5,6 +5,7 @@ const { createHash } = require('node:crypto');
 const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
+const { checkAssets, modules } = require('./template/distribution/knowledge-assets.cjs');
 const sha = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const npm = process.env.npm_execpath || path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
@@ -39,6 +40,7 @@ async function check(archive) {
   const manifest = read(path.join(engine,'release-manifest.json'));
   const packed = new Set(manifest.files.map(e=>e.file));
   assert.equal(packed.size,manifest.files.length);
+  const knowledgeAssets = checkAssets(engine, packed);
   for (const file of ['.env.example','package-lock.json','docs/runtime/database-inventory.md','skills/test-data/SKILL.md','tools/data/session.js']) assert(packed.has(file),'missing '+file);
   for (const item of manifest.files) {
     assert(!/(^|\/)(?:\.env|\.auth|\.test-workbench|node_modules|output|test|tests|artifacts|evidence)(?:\/|$)/i.test(item.file));
@@ -53,6 +55,10 @@ async function check(archive) {
   command(engine,process.execPath,[npm,'ci',...flags]);
   for (const name of Object.keys(pkg.dependencies)) assert(fs.existsSync(path.join(engine,'node_modules',name,'package.json')));
   assert(JSON.parse(npmRun(engine,'doctor')).ready);
+  const search = JSON.parse(npmRun(engine,'knowledge',['search','--query','快手管控']));
+  assert.match(JSON.stringify(search), /control-testing|control\/kuaishou/, 'missing bundled control knowledge');
+  const health = JSON.parse(npmRun(engine,'knowledge',['validate']));
+  assert.deepEqual(health.issues.filter(issue=>['broken-reference','unknown-tool','sensitive','duplicate-id'].includes(issue.kind)),[]);
   assert.match(npmRun(engine,'data',['--help']),/redis/);
   assert.equal(JSON.parse(npmRun(engine,'data',['health'],2)).error,'PROJECT_ENV_MISSING');
   fs.copyFileSync(path.join(engine,'.env.example'),path.join(engine,'.env'),fs.constants.COPYFILE_EXCL);
@@ -83,10 +89,13 @@ async function check(archive) {
     const setup = await invoke('auto_test_setup',{browser:false,python:false});
     assert(setup.ready && !fs.existsSync(setup.configuration) && fs.existsSync(setup.configuration_example));
     assert((await invoke('auto_test_guide',{topic:'test-data'})).text.includes('test-data'));
+    for (const topic of ['knowledge','case-templates',...modules.map(name=>name+'-testing')]) {
+      assert((await invoke('auto_test_guide',{topic})).text.trim(), 'empty guide: '+topic);
+    }
     const result = await invoke('auto_test_command',{command:'demo',args:[]});
-    assert.equal(result.exit_code,0); assert.equal(JSON.parse(result.output).result.summary.outcome,'PASS');
+    assert.equal(result.exit_code,0,result.output); assert.equal(JSON.parse(result.output).result.summary.outcome,'PASS');
     assert.match(npmRun(setup.engine,'data',['--help']),/mysql/);
   }
-  return {archive,sha256:sha(archive),format:dsh?'dsh':'workspace',manifestFiles:packed.size,ci:true,doctor:true,localChromium:'PASS',requirementsFixture:'PASS',emptyDataProfile:'DENIED',extra,native};
+  return {archive,sha256:sha(archive),format:dsh?'dsh':'workspace',manifestFiles:packed.size,ci:true,doctor:true,knowledgeAssets,localChromium:'PASS',requirementsFixture:'PASS',emptyDataProfile:'DENIED',extra,native};
 }
 (async()=>{process.env=env;for(const file of archives)console.log(JSON.stringify(await check(path.resolve(file))));})().catch(error=>{console.error(error.message);process.exitCode=1;});

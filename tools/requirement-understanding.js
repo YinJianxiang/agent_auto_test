@@ -18,6 +18,7 @@ function ruleRevision(rule) {
 function caseDesignRevision(c) {
   return hashDefinition({ case_id: c.case_id, title: c.title, steps: c.steps, preconditions: c.preconditions,
     ...(c.test_design ? {test_design:c.test_design} : {}),
+    ...(c.metadata?.first_generation_review_required ? { first_generation_review: c.metadata.first_generation_review || null } : {}),
     ...(c.metadata?.business_coverage ? {business_coverage:c.metadata.business_coverage} : {}),
     expected: c.expected, scope: c.metadata?.requirement_scope, rule_ids: c.metadata?.rule_ids });
 }
@@ -42,7 +43,7 @@ function ruleUnderstandingIssues(rule, catalog, baseDir = ROOT) {
   }
   if (!(rule.evidence_refs || []).every(ref => ref.sha256)) issues.push('PINNED_RULE_EVIDENCE_REQUIRED');
   for (const ref of rule.evidence_refs || []) {
-    const doc = (catalog.documents || []).find(d => d.file && path.resolve(baseDir, d.file) === path.resolve(baseDir, ref.file));
+    const doc = (catalog.documents || []).find(d => d.file && require('./common').artifactPath(d.file,baseDir) === require('./common').artifactPath(ref.file,baseDir));
     if (doc && (doc.truncated || ['PARTIAL', 'FAILED'].includes(doc.acquisition_status))) issues.push('INCOMPLETE_RULE_SOURCE');
   }
   for (const id of rule.depends_on || []) if (!(catalog.rules || []).some(r => r.id === id)) issues.push(`RULE_DEPENDENCY_MISSING:${id}`);
@@ -56,7 +57,7 @@ function ruleUnderstandingIssues(rule, catalog, baseDir = ROOT) {
   for (const id of rule.required_reviews || []) {
     const item = (catalog.review_items || []).find(item => item.id === id);
     if (!item || item.status !== 'reviewed' || !item.reviewer || !item.reason || !item.file || !item.sha256) { issues.push(`EVIDENCE_REVIEW_REQUIRED:${id}`); continue; }
-    const file = require('./output-store').resolve(path.resolve(require('./output-store').originalDirectory(baseDir), item.file));
+    const file = require('./common').artifactPath(item.file,baseDir);
     if (!fs.existsSync(file) || sha256File(file) !== item.sha256.replace(/^sha256:/, '')) issues.push(`EVIDENCE_REVIEW_STALE:${id}`);
     else pins.push({ file, sha256: sha256File(file) });
   }
@@ -85,6 +86,7 @@ function compareUnderstanding(current, previous) {
 function inspectUnderstanding(catalog, options = {}) {
   if (!isUnderstanding(catalog)) throw Error('UNDERSTANDING_CATALOG_REQUIRED');
   if (!Array.isArray(catalog.rules) || !Array.isArray(catalog.documents)) throw Error('UNDERSTANDING_ARRAYS_REQUIRED');
+  if (catalog.business_context!=null) require('./knowledge/scenarios').validate(catalog.business_context,catalog);
   const { compileRequirementContract } = require('./requirement-contract');
   const contract = catalog.rules.length ? compileRequirementContract(catalog, options) : null;
   const assessment = Object.fromEntries(dimensions.map(name => [name, catalog.assessment?.[name] || { status: 'unassessed' }]));
@@ -117,12 +119,12 @@ function scaffoldUnderstanding(evidenceFile, outputFile, options = {}) {
   const catalog = { understanding_version: 1, title: options.title || packet.requirement_documents[0]?.meta?.title || '需求业务规则清单',
     scope: '待Agent依据正文与原型明确，不能自动扩展页面范围', complete: false,
     source_packet: { file: path.resolve(evidenceFile), sha256: sha256File(evidenceFile), status: packet.status },
-    documents, assessment: Object.fromEntries(dimensions.map(name => [name, { status: 'unassessed', reason: '' }])),
+    documents, business_context:{scenarios:[]}, assessment: Object.fromEntries(dimensions.map(name => [name, { status: 'unassessed', reason: '' }])),
     rules: [], open_questions: [], review_items: (packet.review_items || []).map((item, i) => {
       const asset = (packet.assets || []).find(a => a.id === item.asset_id);
-      return { ...item, id: `REVIEW-${i + 1}`, status: 'pending', ...(asset?.file ? { file: asset.file, sha256: asset.sha256 } : {}) };
+      return { ...item, id: `REVIEW-${i + 1}`, status: 'pending', ...(asset?.file ? { file: require('./output-store').resolve(asset.file), sha256: asset.sha256 } : {}) };
     }),
-    review_instructions: ['当前Agent阅读全部来源及原型后填写rules；没有自动批准的规则。', '每条规则填写scope、origin、preconditions、inputs、expected及evidence_refs。',
+    review_instructions: ['当前Agent阅读全部来源及原型后填写rules；没有自动批准的规则。','理解时按 docs/knowledge.md 填 business_context.scenarios，分别关联媒体、动作与限制；未知留空，非规则或授权。', '每条规则填写scope、origin、preconditions、inputs、expected及evidence_refs。',
       '明确规则由Agent记录review；歧义、推断、扩展或缺失预期只对相应项请求业务确认，保留confirmation_refs。',
       '确认后review.definition_revision必须等于rules-check返回的definition_revision；变更规则后重新审阅。',
       '不适用的维度注明not-applicable及原因，不虚构状态机或权限矩阵。'] };

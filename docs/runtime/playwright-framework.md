@@ -66,9 +66,11 @@ npm run --silent tasks -- create --file docs/examples/playwright-demo-test-task.
 
 ## 4. 创建和执行 Run
 
+`<task.yaml>` 和 `<run.yaml>` 分别使用创建任务、创建轮次时返回的实际路径。Run ID 不是轮次目录名。
+
 ```powershell
 npm run --silent runs -- create `
-  --task .test-workbench/tasks/TEST-TASK-PLAYWRIGHT-DEMO/task.yaml `
+  --task "<task.yaml>" `
   --kind initial
 ```
 
@@ -76,7 +78,7 @@ npm run --silent runs -- create `
 
 ```powershell
 npm run --silent execute -- `
-  --run .test-workbench/runs/RUN-.../run.yaml `
+  --run "<run.yaml>" `
   --dry-run
 ```
 
@@ -84,22 +86,18 @@ npm run --silent execute -- `
 
 ```powershell
 npm run --silent execute -- `
-  --run .test-workbench/runs/RUN-.../run.yaml
+  --run "<run.yaml>"
 ```
 
 默认使用 `environments/test-210.json` 中的 `baseURL`，也可以覆盖：
 
 ```powershell
 npm run --silent execute -- `
-  --run .test-workbench/runs/RUN-.../run.yaml `
+  --run "<run.yaml>" `
   --base-url http://localhost:3000
 ```
 
-截图和证据写入：
-
-```text
-.test-workbench/evidence/<run-id>/<case-id>/<attempt-id>.png
-```
+从本轮记录中的证据引用查看步骤、截图和结果；各次尝试分开保存，见[产物目录](output-layout.md)。
 
 ## 5. 中断和回归
 
@@ -117,15 +115,15 @@ npm run --silent execute -- `
 
 ```powershell
 npm run --silent runs -- list --status resumable
-npm run --silent runs -- interrupt --run <run.yaml> --reason "浏览器被关闭"
-npm run --silent runs -- validate <run.yaml>
+npm run --silent runs -- interrupt --run "<run.yaml>" --reason "浏览器被关闭"
+npm run --silent runs -- validate "<run.yaml>"
 ```
 
 回归必须创建新 Run：
 
 ```powershell
 npm run --silent runs -- create `
-  --task .test-workbench/tasks/TEST-TASK-PLAYWRIGHT-DEMO/task.yaml `
+  --task "<task.yaml>" `
   --kind regression `
   --parent-run-id RUN-OLD
 ```
@@ -136,11 +134,10 @@ npm run --silent runs -- create `
 
 - Run、Task 和 evidence 不保存密码、Cookie、Token 或验证码。
 - 数据库写入需要环境设置 `database_mode: read-write`，同时由 TestTask 显式授权 `direct-db-write`；两者缺一不可。
-- 数据库查询需要 TestTask 授权 `db-read`，并经过 SQL 只读检查。
+- 旧 SQL 查询需要 TestTask 授权 `db-read`，并经过 SQL 只读检查。新用例优先使用 [assert-data](data-assertions.md) 做可选只读核验；数据准备与清理走[项目入口](database-inventory.md)，不要求每个用例配置 Redis。
 - 数据库写入只允许单条 DML，DDL、多语句和默认情况下的无 `WHERE` 更新/删除会被拒绝。
 - API 写请求需要 `api-write`；网络 Mock 需要 `frontend-mock`。
 - 未在 TestTask `execution_policy.allowed` 中声明的能力会被拒绝。
 - 默认只读；UI 写入动作需要 `ui-write`。
 - `.test-workbench/`、`.auth/` 和 Playwright 临时目录被忽略。
 - 不支持把自然语言步骤直接执行成任意代码。
-

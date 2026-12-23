@@ -12,7 +12,9 @@ knowledge和generate阶段按[业务知识阅读和覆盖复核](generation-revi
 
 用例生成后若正式设计尚未补齐，next返回design阶段；按[结构化测试方案](structured-test-design.md)补全并重新登记cases。设计通过后才能绑定动作、独立断言与步骤映射，不能将规则确认等同于可执行用例。
 
-新流程为v3：evidence → knowledge → scope → rules → cases → bound → task → run → diagnosis → feedback。scope 强制登记[业务阶段覆盖及精确排除范围](business-coverage.md)，cases 关联实际设计步骤。knowledge和feedback分别强制经验检索审阅与执行后回流；用户指导捕获、版本发布及产物格式见[经验闭环](experience-workflow.md)。旧v1/v2流程继续兼容，明确标记未启用业务阶段覆盖门禁。
+新流程为v4：evidence → knowledge → scope → rules → cases → bound → preparation → task → run → diagnosis → feedback → closeout。准备核验、分项诊断与收尾门禁见[工作流完成条件](runtime/workflow-completion.md)。scope登记[业务阶段覆盖](business-coverage.md)，cases关联实际设计步骤。knowledge和feedback强制经验检索审阅及回流，见[经验闭环](experience-workflow.md)。旧工作流不改写历史。
+
+仅生成或优化用例时，`init` 加 `--cases-only`。完成[生成后复核](generation-review.md#生成后对照原文复核)后交付完整清单和摘要，不进入绑定和执行。
 
 本地源码已配置时，init增加`--with-code`，在knowledge与scope之间启用code阶段，详见[本地代码辅助测试](runtime/code-assisted-testing.md)。工作流冻结本地配置及代码证据，后续检查来源变化；代码帮助定位与设计，不替代需求预期和运行结果。旧工作流没有code阶段，不自动改写。
 
@@ -29,11 +31,13 @@ npm run agent -- record --workflow <init返回的workflow路径> --stage evidenc
 |evidence|requirements fetch输出JSON|检查正文是否取得、查看原型、保留未读范围|
 |scope|business-scope.json|明确业务类型、必需阶段与知识来源，排除项精确对应用户指导|
 |rules|rules-init后由Agent填写的规则清单|明确范围、条件、输入、预期及出处；仅实际歧义请求业务确认|
-|cases|标准规则生成器产物|保留待确认方向，审阅可验收用例|
+|cases|标准规则生成器产物|主动独立复核、补漏并复查受影响场景，保留待确认方向和简短摘要|
 |bound|cases bind输出|观察正确页面，准备独立样本，审核动作、作用域和断言|
+|preparation|绑定版本对应的准备核验JSON|核对会话、数据、控件及初态的真实证据和有效期|
 |task|tasks create返回的已登记task.yaml|账号、环境、选择范围和授权能力真实可用|
 |run|runs create返回的run.yaml|保持同一任务及用例版本|
 |diagnosis|Agent编写的诊断JSON|依据本Run证据解释实际结果及限制|
+|closeout|closeout命令生成的收尾JSON|核对清单、清理/保留状态、报告及摘要和附件回执|
 
 未取得正文返回BLOCKED；没有已确认规则返回NEEDS_RULE_REVIEW。存在已确认规则时可以继续生成并只选择相应已绑定用例，其余缺口不会被自动确认。普通分析阶段返回ANALYST_ACTION_REQUIRED，表示由Agent继续工作，不代表必须询问用户。
 
@@ -76,14 +80,25 @@ execute只在EXECUTION_READY执行现有执行器并生成原有报告。调用�
 }
 ```
 
-每个所选用例都需诊断，证据必须存在且哈希匹配，至少引用当前Run；可额外引用截图、报告或数据对照。登记diagnosis后返回COMPLETE，但execution_outcome仍可能FAIL，requirement_inventory_complete也可能false，不能混淆完成与通过。建议回归场景可记录为额外字段，由Agent审阅后进入新规则/用例版本，而不是直接执行建议。
+每个所选用例都需诊断，证据必须存在且哈希匹配，至少引用当前Run；可额外引用截图、报告或数据对照。v4登记diagnosis后还需feedback及closeout，报告回执未核验不能返回COMPLETE；旧版本依原阶段完成。execution_outcome仍可能FAIL，requirement_inventory_complete也可能false，不能混淆完成与通过。建议回归场景由Agent审阅后进入新规则/用例版本，不直接自动执行。
 
 ## 客户端验收边界
 
 回归完成后按[当前总报告](runtime/current-report.md)核对固定入口。正式 Run 报告出口自动合并已完成结果；跨任务需求先登记完整清单和任务绑定。规则变更后的历史复核单独留痕，不能作为本轮实际执行；交付须同时说明剩余失败、待重测和未验证项。
+
+真实执行、分批执行和回归交付前，按[执行收尾与投递验收](runtime/dingtalk-cli.md#执行收尾与投递验收)核对报告覆盖范围、钉钉摘要及附件回执，并保存本地收尾记录。工作流 `COMPLETE` 与报告 `delivered` 分别验收；通知未完整送达时，最终答复明确投递状态及原因。
 
 UI 正式绑定按[导航可靠性与回归测试方案](navigation-reliability.md)提供已观察导航与独立页面标志。运行时前置失败应报告业务未验证，并读取自动生成的失败 URL、净化 DOM 与截图。发布包可用 `npm run agent:navigation-smoke` 验证重定向、慢加载及错误页面阻断；它仍属于本地合成回归。
 
 `npm run agent:smoke`验证本地合成需求→规则→用例→绑定→任务→实际Chromium执行→报告→诊断；`npm run agent:failure-smoke`验证保留失败及阻止重复执行。它们使用固定本地夹具，不验证模型是否理解任意需求。
 
 DeepSeek Harness还需允许本地命令和工作区文件访问，并能阅读AGENTS.md/技能。尚未在其UI中真实跑过完整自主决策流程时，报告应明确“CLI链路已验证，客户端智能决策待验收”，不能把自检通过当作DeepSeek客户端验收通过。
+
+
+## 自主规划与证据依赖
+
+v4 的 `next` 保留原有字段，新增 `planning`：`recommended_stage` 是建议，`missing_evidence` 列出缺失证据及依赖，`recordable_stages` 表示依赖已登记、可尝试登记或重新审阅的阶段；登记时仍校验实际内容。
+
+Agent 可调整调查顺序并复用有效证据。业务范围可先于知识与代码审阅登记；任务可在绑定后登记，Run 仍需任务及准备核验。执行仍要求全部证据及当前预检通过。
+
+证据修改仅使直接和间接依赖失效并保留历史；知识更新保留独立业务范围，准备核验更新保留任务定义并使 Run 及收尾失效。运行中及待核对现场仍禁止修改。旧版保持原顺序。仅用例模式不提供跳过评审或直接执行的通道。

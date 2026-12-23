@@ -8,12 +8,13 @@
 
 生成前按[场景矩阵与用例分层](scenario-matrix.md)梳理适用组合、排除原因及页面/流程层级。通用结构由框架检查，具体维度由项目配置提供，业务预期从已审阅规则取得。配置及静态 planned 均不能替代真实执行证据。
 
-1. `npm run requirements -- fetch --url "<链接>" --output .test-workbench/requirements/document.json`：读取正文、关联文档和资产。
-2. `npm run requirements -- rules-init --evidence .test-workbench/requirements/document.json --output .test-workbench/requirements/rules.json`：冻结来源Markdown、建立空规则清单及图文审阅事项。
+1. `npm run requirements -- fetch --url "<链接>" --title "<需求短名>"`：读取正文、关联文档和资产，保留返回的快照路径。工作流目录取自本轮工作流，见[产物目录](runtime/output-layout.md)。
+2. `npm run requirements -- rules-init --evidence "<快照路径>" --output "<本轮工作流目录>/rules.json"`：冻结来源Markdown、建立空规则清单及图文审阅事项。
 3. 当前Agent阅读来源与原型，填写rules。梳理角色、前置条件、主/异常流程、业务规则、字段约束、状态、权限、数据依赖和跨系统流程。按需求选择适用项，不适用写原因；程序不会凭关键词推定这些语义。
-4. `npm run requirements -- rules-check --file .test-workbench/requirements/rules.json --output .test-workbench/requirements/review.json`：检查每条规则和整体缺口。明确规则允许Agent审阅，只有不明确项需要业务确认。
+4. `npm run requirements -- rules-check --file "<本轮工作流目录>/rules.json" --output "<本轮工作流目录>/review.json"`：检查每条规则和整体缺口。明确规则允许Agent审阅，只有不明确项需要业务确认。
 5. 使用规则目录生成用例。已审阅规则生成待绑定用例；未确认范围或预期生成无动作的“待确认测试方向”。
-6. `npm run cases -- bind --input <生成用例.json> --bindings <审核动作.json> --output <绑定用例.json>`：绑定前核对来源、规则、设计、范围及独立断言。成功返回BOUND_NOT_EXECUTED；测试仍需走原有TestTask/Run流程。
+6. 完成[结构化设计](structured-test-design.md)和[生成后复核](generation-review.md#生成后对照原文复核)。漏提或误提时先修订规则，增量补齐并复核后登记完整 cases。仅用例模式按 next 交付，不绑定。
+7. `npm run cases -- bind --input <生成用例.json> --bindings <审核动作.json> --output <绑定用例.json>`：绑定前核对来源、规则、设计、范围及独立断言。成功返回BOUND_NOT_EXECUTED；测试仍需走原有TestTask/Run流程。
 
 项目系统配置仍由原有`test-workbench.yaml`或`HARNESS_PROJECT_CONFIG`确定。生成时使用自定义`--project-config`，绑定时也需选择同一项目配置。
 
@@ -65,7 +66,7 @@
 {
   "title": "客户端项目状态",
   "metadata": {
-    "rule_catalog": ".test-workbench/requirements/rules.json",
+    "rule_catalog": "<本轮工作流目录>/rules.json",
     "generate_from_rule_catalog": true,
     "target_system": "market-admin",
     "case_prefix": "CLIENT-STATUS"

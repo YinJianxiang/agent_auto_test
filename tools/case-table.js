@@ -43,10 +43,14 @@ function renderTable(source,ref,revision){
  const rows=buildRows(source);
  const coverage=source.metadata?.requirement_rule_coverage;
  const review=source.metadata?.generation_review_audit;
+ const summary=source.metadata?.generation_review?.summary;
  const reviewLines=review?[
    `生成复核：${text(review.status)}。${text(review.note)}`, '',
    ...(review.issues || []).map(issue=>`- ${text(issue.code)}${issue.id?'：'+text(issue.id):''}`), '']:[];
  const selection=source.metadata?.generation_review?.test_selection;
+ const first=source.metadata?.first_generation_quality;
+ if(first) reviewLines.push(`首次生成质量：${text(first.status)}。${text(first.note)}`, '',
+   ...(first.cases || []).flatMap(c=>(c.issues || []).map(code=>`- ${text(c.case_id)}：${text(code)}`)), '');
  const asList=value=>Array.isArray(value)?value:[];
  if(review?.test_selection) reviewLines.push(`等价类与样本选择：${text(review.test_selection.status)}；声明分组 ${review.test_selection.partition_count||0}；类/边界目标 ${review.test_selection.target_count||0}；关联用例 ${review.test_selection.assigned_case_count||0}。这些统计不是已验证样本数。`,'');
  if(selection) reviewLines.push(
@@ -69,6 +73,7 @@ function renderTable(source,ref,revision){
    ...matrix.omitted_combinations.map(values=>`- 未登记组合：${text(values)}`),
    ...matrix.invalid_case_ids.map(id=>`- 无效矩阵关联：${text(id)}`), ''];
  return ['# 用例展示表','',`输入：${text(ref)}`,`版本：${text(revision)}`,`共 ${rows.length} 条。此表展示用例内容，不是执行报告；有步骤或动作不代表业务验证通过。`,
+ ...(typeof summary==='string' && summary.trim()?['',`**Review 摘要**：${text(summary.trim())}（本版共 ${rows.length} 条）`]:[]),
  '',`范围：${text(source.metadata?.scope || source.scope || source.metadata?.execution_scope || '未声明')}`,
  `需求入口：${text(source.metadata?.source || source.metadata?.requirement_id || '未声明')}`,
  `已知限制：${text(source.metadata?.limitations || source.metadata?.known_gaps || '未声明')}`,'',...coverageLines,'',...matrixLines,

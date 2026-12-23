@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { ROOT, readDocument, sha256File, hashDefinition } = require('./common');
+const { ROOT, parseDocument, sha256Bytes, hashDefinition } = require('./common');
 const { loadCollection } = require('./project-assets');
 
 function validDate(value) {
@@ -11,17 +11,21 @@ function validDate(value) {
 }
 
 // Expand once during generation. The runner continues to consume frozen actions.
-function verifiedActions(flow) {
+function verifiedActions(flow, documents) {
   const proof = flow.proof || {};
-  const resolve = ref => path.resolve(ROOT, ref);
-  for (const key of ['source', 'run']) {
-    const ref = proof[key];
-    if (!ref?.file || !ref.sha256 || sha256File(resolve(ref.file)) !== ref.sha256) {
-      throw new Error('stale-flow-evidence');
+  function verified(ref) {
+    if (!ref?.file || !ref.sha256) throw Error('stale-flow-evidence');
+    const file = require('./output-store').resolve(path.resolve(ROOT, ref.file));
+    const key = JSON.stringify([file, ref.sha256]);
+    if (!documents.has(key)) {
+      const bytes = require('node:fs').readFileSync(file);
+      if (sha256Bytes(bytes) !== ref.sha256) throw Error('stale-flow-evidence');
+      documents.set(key, parseDocument(file, bytes.toString('utf8').replace(/^\uFEFF/, '')));
     }
+    return documents.get(key);
   }
-  const source = readDocument(resolve(proof.source.file));
-  const run = readDocument(resolve(proof.run.file));
+  const source = verified(proof.source);
+  const run = verified(proof.run);
   const cases = (source.cases || []).filter(c => c.case_id === proof.case_id);
   const attempt = run.results?.[proof.case_id]?.attempts?.at(-1);
   if (cases.length !== 1 || run.case_source_revision !== 'sha256:' + proof.source.sha256
@@ -38,7 +42,11 @@ function verifiedActions(flow) {
 }
 
 function expandFlow(flow, params) {
-  const actions = verifiedActions(flow);
+  return expand(flow, params, new Map());
+}
+
+function expand(flow, params, documents) {
+  const actions = verifiedActions(flow, documents);
   const definitions = flow.parameters || {};
   if (Object.keys(params).some(key => !Object.hasOwn(definitions, key))) throw new Error('unknown-flow-parameter');
   for (const [name, definition] of Object.entries(definitions)) {
@@ -68,6 +76,7 @@ function attachReusableFlows(cases, source, libraryFile, targetSystem) {
   const library = loadCollection(libraryFile, 'flows');
   if (!Array.isArray(library.flows)) throw new Error('FLOW_LIBRARY_REQUIRED');
   const revision = hashDefinition(library);
+  const documents = new Map(); // one immutable evidence snapshot per generation
   return cases.map(c => {
     const ref = c.metadata?.flow_ref || source.metadata?.flow_ref;
     if (!ref) return c;
@@ -86,7 +95,7 @@ function attachReusableFlows(cases, source, libraryFile, targetSystem) {
     else if (matches.length !== 1) binding.status = matches.length ? 'ambiguous-flow' : 'flow-not-found';
     else {
       try {
-        const expanded = expandFlow(matches[0], ref.params || {});
+        const expanded = expand(matches[0], ref.params || {}, documents);
         Object.assign(result, expanded);
         result.preconditions = [...new Set([...(c.preconditions || []), ...(matches[0].preconditions || [])])];
         Object.assign(binding, { status: 'expanded', action_count: expanded.actions.length,

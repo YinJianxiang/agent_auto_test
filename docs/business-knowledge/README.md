@@ -11,7 +11,7 @@
 | 业务块 | 范围 | 已积累知识入口 |
 |---|---|---|
 | [批创](batch-creation/README.md) | 创建前配置及资产准备、圈素材及分配、发起批创、创建结果与媒体实际产物核对 | 批创测试方法、客户端付费小说、R3素材起量、[智擎素材圈选测试经验](batch-creation/std-auto-material-selection-testing.md) |
-| [管控](control/README.md) | 配置自动执行任务（暂停/删除）与 DataControl 字节管控（两套勿混） | [自动任务表路由](control/auto-pause-delete-routing.md)、[SQL圈选测法](control/sql-selection-testing.md)、[分层验收](control/testing-method.md)；DataControl：[造数](control/bytedance/seed-preparation.md)、[业务线](control/bytedance/business-lines.md) |
+| [管控](control/README.md) | 自动暂停／删除、字节管控、快手管控 | [自动任务表路由](control/auto-pause-delete-routing.md)、[SQL圈选测法](control/sql-selection-testing.md)、[分层验收](control/testing-method.md)；DataControl：[造数](control/bytedance/seed-preparation.md)、[业务线](control/bytedance/business-lines.md) ；[快手客户端免费短剧](control/kuaishou/README.md) |
 | [数据看板](dashboards/README.md) | 已有报表及看板相关资料 | [头条／字节主题入口](dashboards/bytedance/README.md)、过程管理、消耗TOP10及对应报表口径 |
 | [其他](other/README.md) | 独立业务及归属未确认资料 | 素材审核、账户分类、历史共用源码知识 |
 
@@ -21,6 +21,7 @@
 |---|---|
 | 功能应该怎么工作 | 上表对应业务主题及当前需求 |
 | AI问数、Agent需求如何理解、设计用例和评测 | [AI类需求知识库](ai/README.md) |
+| AI测试整体流程、Judge、Trace、Token与人工校准 | [AI测试和方法](ai/ai-testing-and-methods.md) |
 | token 无效、账户或资产异常怎么处理 | [共用能力](shared/README.md) |
 | 数据怎么准备、实际结果怎么验证 | [测试方法](methods/README.md) |
 | 需要上传素材或借助外部素材Skill准备样本 | [通过知识调用外部素材工具](shared/external-material-tool.md)，按本机工具登记定位并调用 |

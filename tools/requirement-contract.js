@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { ROOT, sha256File, hashDefinition } = require('./common');
-const sourcePath=(base,ref)=>require('./output-store').resolve(path.resolve(require('./output-store').originalDirectory(base),ref));
+const sourcePath=(base,ref)=>require('./common').artifactPath(ref,base);
 
 // A reviewer (including an AI reviewer) supplies meaning. This module verifies
 // provenance and completeness; matching a quotation cannot establish semantics.
@@ -30,7 +30,10 @@ function compileRequirementContract(catalog, options = {}) {
   }
   const ids = new Set();
   const pins = new Map();
-  if (options.catalogFile) pins.set(path.resolve(options.catalogFile), { file: path.resolve(options.catalogFile), sha256: sha256File(options.catalogFile) });
+  if (options.catalogFile) {
+    const file = require('./output-store').resolve(options.catalogFile);
+    pins.set(file, {file, sha256:sha256File(file)});
+  }
   const rules = catalog.rules.map(rule => {
     if (!rule?.id || ids.has(rule.id) || !rule.module || !rule.expected?.trim()) throw new Error('INVALID_REQUIREMENT_RULES');
     for (const field of ['evidence_refs', 'preconditions', 'inputs', 'uncertainties', 'depends_on', 'required_reviews']) {
@@ -120,14 +123,22 @@ function compileRequirementContract(catalog, options = {}) {
   return { ...contract, revision: hashDefinition(contract) };
 }
 
-function contractIssues(contract) {
+function contractIssues(contract, digests = new Map()) {
   if (!contract || contract.version !== 1 || !Array.isArray(contract.rules) || !contract.rules.length) return ['RULE_CONTRACT_REQUIRED'];
   const { revision, ...content } = contract;
   const issues = revision !== hashDefinition(content) ? ['RULE_CONTRACT_CHANGED'] : [];
   for (const ref of contract.revisions || []) {
-    if (!fs.existsSync(require('./output-store').resolve(ref.file)) || sha256File(ref.file) !== ref.sha256) issues.push(`RULE_SOURCE_CHANGED: ${ref.file}`);
+    const file = require('./output-store').resolve(ref.file);
+    if (!digests.has(file)) digests.set(file, fs.existsSync(file) ? sha256File(ref.file) : null);
+    if (!digests.get(file) || digests.get(file) !== ref.sha256) issues.push(`RULE_SOURCE_CHANGED: ${ref.file}`);
   }
   return issues;
 }
 
-module.exports = { compileRequirementContract, contractIssues, evidence };
+// Never trust matching revision labels alone: verify each case's contract body.
+function invalidCaseContract(cases) {
+  const digests = new Map();
+  return cases.some(c => contractIssues(c.metadata.requirement_contract,digests).length);
+}
+
+module.exports = { compileRequirementContract, contractIssues: contract => contractIssues(contract), invalidCaseContract, evidence };

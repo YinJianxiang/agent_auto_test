@@ -47,7 +47,7 @@ test('new workflows reserve separate requirement and case versions for the same 
   const saved=JSON.parse(JSON.stringify(store.registry())),key='LOCAL-layout-'+randomUUID();let item;
   try {
     item=store.requirement({key,title:'目录版本隔离自测'});
-    const flow=require('../tools/agent-workflow'),base=path.join(item.dir,'02-analysis/workflows');
+    const flow=require('../tools/agent-workflow'),base=store.area(item,'analysis','workflows');
     const first=path.join(store.allocate(base),'workflow.json'),second=path.join(store.allocate(base),'workflow.json');
     flow.initWorkflow(first,{url:'https://example.test/requirement'});flow.initWorkflow(second,{url:'https://example.test/requirement'});
     const a=readDocument(first).output_layout,b=readDocument(second).output_layout;

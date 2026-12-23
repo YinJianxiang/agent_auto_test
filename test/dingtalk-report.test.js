@@ -35,6 +35,69 @@ test('report delivery sends summary and attachment once, verifies task receipts'
   assert.equal(calls[2][calls[2].indexOf('--file') + 1].startsWith('.test-workbench'), true);
   const two = await notifyDingTalkReport(f.run, { env: f.env, runDws: call });
   assert.equal(two.status, 'delivered'); assert.equal(calls.length, 4);
+  const receiptBefore = fs.readFileSync(two.receipt_file);
+  await notifyDingTalkReport(f.run, { env: f.env, runDws: call });
+  assert.deepEqual(fs.readFileSync(two.receipt_file), receiptBefore);
+});
+
+test('personal summary and report must reach the same conversation', async t => {
+  const f = fixture(t);
+  let sent = 0;
+  const result = await notifyDingTalkReport(f.run, { env: f.env, runDws: async () => ({ openMessageId: 'message', openConversationId: 'conversation-' + (++sent) }) });
+  assert.equal(result.status, 'failed');
+  assert.equal(result.reason, 'DINGTALK_REPORT_CONVERSATION_MISMATCH');
+});
+
+test('configured group receives both parts with verified conversation and no duplicate sends', async t => {
+  const f = fixture(t), calls = [];
+  const env = { DINGTALK_CLI_PROFILE: 'fixture:reader', DINGTALK_REPORT_GROUP_ID: '  cid-fixture-group  ' };
+  const call = async (argv, options) => {
+    assert.equal(options.profile, env.DINGTALK_CLI_PROFILE);
+    calls.push(argv);
+    return argv[1] === '+messages-send' ? { openTaskId: 'group-task-' + calls.length }
+      : { openMessageId: 'message', openConversationId: 'cid-fixture-group' };
+  };
+  const result = await notifyDingTalkReport(f.run, { env, runDws: call });
+  assert.equal(result.status, 'delivered');
+  assert.equal(result.recipient_type, 'group');
+  for (const argv of calls.filter(a => a[1] === '+messages-send')) {
+    assert.equal(argv[argv.indexOf('--group') + 1], 'cid-fixture-group');
+    assert.ok(!argv.includes('--user') && !argv.includes('--user-query'));
+  }
+  assert.equal(calls.length, 4);
+  await notifyDingTalkReport(f.run, { env, runDws: call });
+  assert.equal(calls.length, 4);
+});
+
+test('all recipient conflicts block before CLI access', async t => {
+  const f = fixture(t);
+  for (const values of [
+    { DINGTALK_REPORT_TO: 'person', DINGTALK_REPORT_USER_ID: 'user' },
+    { DINGTALK_REPORT_TO: 'person', DINGTALK_REPORT_GROUP_ID: 'group' },
+    { DINGTALK_REPORT_USER_ID: 'user', DINGTALK_REPORT_GROUP_ID: 'group' },
+    { DINGTALK_REPORT_TO: 'person', DINGTALK_REPORT_USER_ID: 'user', DINGTALK_REPORT_GROUP_ID: 'group' },
+  ]) {
+    const result = await notifyDingTalkReport(f.run, { env: values, runDws: () => assert.fail('must not call') });
+    assert.equal(result.reason, 'DINGTALK_REPORT_RECIPIENT_CONFLICT');
+  }
+});
+
+test('wrong group receipt fails and unknown group sends are never replayed', async t => {
+  const f = fixture(t), calls = [];
+  const env = { DINGTALK_CLI_PROFILE: 'fixture:reader', DINGTALK_REPORT_GROUP_ID: 'expected-group' };
+  const call = async argv => { calls.push(argv); return { openMessageId: 'message', openConversationId: 'wrong-group' }; };
+  assert.equal((await notifyDingTalkReport(f.run, { env, runDws: call })).status, 'failed');
+  await notifyDingTalkReport(f.run, { env, runDws: call });
+  assert.equal(calls.length, 1);
+});
+
+test('group and personal recipients cannot share delivery receipts', async t => {
+  const f = fixture(t);
+  const call = async () => ({ openMessageId: 'message', openConversationId: 'same-id' });
+  const personal = await notifyDingTalkReport(f.run, { env: { DINGTALK_CLI_PROFILE: 'fixture:reader', DINGTALK_REPORT_USER_ID: 'same-id' }, runDws: call });
+  const group = await notifyDingTalkReport(f.run, { env: { DINGTALK_CLI_PROFILE: 'fixture:reader', DINGTALK_REPORT_GROUP_ID: 'same-id' }, runDws: call });
+  assert.equal(group.status, 'delivered');
+  assert.notEqual(group.receipt_file, personal.receipt_file);
 });
 
 test('unknown delivery is queried on resume without resending or sending later parts', async t => {

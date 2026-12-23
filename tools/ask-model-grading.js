@@ -28,7 +28,8 @@ function sampleFromAsk(c, rec, hardScore) {
   };
 }
 async function gradeAsk(c,rec,score,options) {
+  const gradingStartedAt=new Date().toISOString(),gradingStarted=Date.now();
   const grade=await gradeSample(sampleFromAsk(c,rec,score),options);
-  return {...grade,rule_comparison:require('./grading-disagreement').compareGrading(score,grade)};
+  return {...grade,grading_started_at:gradingStartedAt,grading_finished_at:new Date().toISOString(),grading_duration_ms:Date.now()-gradingStarted,rule_comparison:require('./grading-disagreement').compareGrading(score,grade)};
 }
 module.exports={sampleFromAsk,gradeAsk};

@@ -21,12 +21,15 @@ dsh plugin --profile web add "C:\Downloads\agent-auto-test-dsh-0.1.0.tgz"
 本次需求：<需求链接>。先冒烟；按用户授权准备数据和执行，依据实际结果报告。
 ```
 
-`auto_test_setup` 自动准备 Chromium 和隔离的 Python requests 依赖。npm 依赖由插件包管理器安装。引擎及本地配置位于当前工作区 `.test-workbench/agent-auto-test/`，业务报告位于当前工作区 `output/`。安装不会复制开发者登录态、数据库、源码路径或测试历史。
+`auto_test_setup` 自动准备 Chromium 和隔离的 Python requests 依赖。npm 依赖由插件包管理器安装。引擎及本地配置位于当前工作区 `.test-workbench/agent-auto-test/`，业务报告从当前工作区 `output/index.html` 进入，沿用工具返回的分类条目路径，在 `04-测试报告/` 查看该条目报告。安装不会复制开发者登录态、数据库、源码路径或测试历史。
 
 业务使用前，参照工具返回的 `.env.example` 填写本机 `.env`，并按 workflow 配置项目/环境。钉钉操作需要另外安装 DWS 并登录；TAPD、数据库和媒体账号需具有实际权限。配置缺失会报告具体缺口，本地浏览器示例不依赖这些业务集成。
 
 ```text
 auto_test_command command=demo args=[]
+auto_test_guide topic=knowledge
+auto_test_guide topic=control-testing
+auto_test_command command=knowledge args=["search","--query","快手管控"]
 auto_test_command command=agent args=["init","--url","<需求链接>","--goal","<授权范围>"]
 auto_test_command command=account-sync args=["--accounts","<账户ID>"]
 ```

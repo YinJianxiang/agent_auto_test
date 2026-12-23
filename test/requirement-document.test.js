@@ -7,6 +7,30 @@ const { fetchDingTalkDocument, normalizeCliResult, parseDingTalkUrl, extractDing
 const fixture = path.resolve('scripts/distribution/template/distribution/dws-fixture.cjs');
 const url = 'https://alidocs.dingtalk.com/i/nodes/testDoc';
 
+test('embedded links recurse, deduplicate cycles, and keep unresolved references pending', async () => {
+  const linked = 'https://alidocs.dingtalk.com/i/nodes/linked';
+  const mapped = 'https://alidocs.dingtalk.com/i/nodes/mapped';
+  const calls = [];
+  const tag = (uuid, target) => ['tag', { uuid, metadata: {
+    type: 'application/x-alidocs-plugin-attachment', id: 'resource-' + uuid, url: target,
+  } }];
+  const result = await fetchRequirementDocument(url, {
+    referenceLinks: { 'resource-mapping': mapped },
+    fetchDingTalk: async link => {
+      calls.push(link);
+      return normalizeCliResult({ jsonml: ['root', ['p', 'Body'], ...(link === url
+        ? [tag('direct', linked), tag('mapping'), tag('unresolved')]
+        : [tag('cycle-' + calls.length, url)])] });
+    },
+  });
+  assert.deepEqual(calls, [url, linked, mapped]);
+  assert.equal(result.requirement_documents[2].parent_id, 'document-1');
+  assert.ok(result.embedded_links.some(link => link.block_id === 'direct' && link.target_document_id === 'document-2'));
+  const pending = result.review_items.filter(item => item.kind === 'embedded-reference');
+  assert.deepEqual(pending.map(item => item.block_id), ['unresolved']);
+  assert.ok(pending[0].line > 0);
+});
+
 test('DingTalk routing rejects other hosts and deduplicates node links', () => {
   assert.equal(parseDingTalkUrl(url), 'testDoc');
   assert.equal(parseDingTalkUrl('https://alidocs.dingtalk.com.evil/i/nodes/testDoc'), null);

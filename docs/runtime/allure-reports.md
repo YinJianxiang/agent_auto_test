@@ -2,12 +2,14 @@
 
 标准 `npm run execute -- --run <run.yaml>` 执行结束后，输出 Markdown 报告，并在 Run 同目录生成 `allure-results/`。Allure 导出只读运行记录，不重新执行、造数或提交业务任务。HTML 生成需要 Allure CLI；本机已安装 Allure 2.39.0。
 
-旧 Run 可补导出：
+旧 Run 可补导出。用实际 Run 文件定位轮次，不按 Run ID 拼目录：
 
 ```powershell
-npm run allure-report -- export --run .test-workbench/runs/<Run ID>/run.yaml
-allure generate .test-workbench/runs/<Run ID>/allure-results --output .test-workbench/runs/<Run ID>/allure-report
-npm run allure-report -- serve --report .test-workbench/runs/<Run ID>/allure-report --port 5055
+$runFile = '<实际 run.yaml 路径>'
+$runDir = Split-Path -Parent $runFile
+npm run allure-report -- export --run "$runFile"
+allure generate "$runDir/allure-results" --output "$runDir/allure-report"
+npm run allure-report -- serve --report "$runDir/allure-report" --port 5055
 ```
 
 单个需求可由结构化业务判定文件关联多个 Run，并包含未执行用例。例如本轮 R3：

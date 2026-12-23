@@ -226,8 +226,26 @@ function main() {
     if (command === 'build') result = buildBusinessKnowledge({ catalog: cli.catalog, sourceCatalog: cli['source-catalog'], browserEvidence: cli['browser-evidence'], output });
     else if (command === 'refresh') result = refreshBusinessKnowledge({ catalog: cli.catalog, sourceCatalog: cli['source-catalog'], browserEvidence: cli['browser-evidence'], sourceRoot: cli['source-root'], output });
     else if (command === 'status') result = statusBusinessKnowledge(cli.file || output);
+    else if (command === 'index' || command === 'validate') {
+      const {index,overview,validate}=require('./knowledge');
+      const db=index({root:ROOT,force:command==='validate' || Boolean(cli.force)});
+      result=command==='validate' ? validate(ROOT,db) : {version:db.version,entries:db.rows.length,changed:db.changed,removed:db.removed,overview:overview(db)};
+    } else if (command === 'search' || command === 'context') {
+      const {context,forWorkflow}=require('./knowledge/context');
+      if (cli.workflow) {
+        const workflow=readRequired(resolveRef(cli.workflow),'WORKFLOW');
+        result=forWorkflow(workflow,cli.stage || 'analysis',{root:ROOT,limit:cli.limit,query:cli.query,type:cli.type});
+      } else if (cli.context) {
+        const input=readRequired(resolveRef(cli.context),'CONTEXT');
+        const business_context=input.business_context?require('./knowledge/scenarios').resolve(input):input;
+        result=context({...cli,root:ROOT,business_context,stage:cli.stage || (command==='context'?'analysis':undefined)});
+      } else {
+        if (!cli.query && !cli.module && !cli.feature && !cli.media && !cli.line && !cli['business-line']) throw Error('Provide --query, --workflow or scope filters');
+        result=context({...cli,root:ROOT,stage:cli.stage || (command==='context'?'analysis':undefined)});
+      }
+    }
     else {
-      console.error('Usage: npm run knowledge -- build|refresh|status [--catalog <file>] [--source-catalog <file>] [--browser-evidence <file>] [--source-root <dir>] [--output <file>]');
+      console.error('Usage: npm run knowledge -- index|validate|search --query <text>|context --workflow <file> [--stage <stage>] | build|refresh|status [--catalog <file>] [--source-catalog <file>] [--browser-evidence <file>] [--source-root <dir>] [--output <file>]');
       process.exitCode = 1;
       return;
     }

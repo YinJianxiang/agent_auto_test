@@ -1,5 +1,6 @@
-﻿'use strict';
+'use strict';
 
+const store = require('./output-store');
 const fs = require('node:fs');
 const path = require('node:path');
 const { analyzeTapdUrl, saveAnalysisArtifact } = require('./requirement-analysis');
@@ -25,6 +26,9 @@ function usage() {
 
 async function main() {
   const cli = args(process.argv.slice(2));
+  for (const key of ['file','evidence','output','previous','reference-links','assets-dir','images-dir']) {
+    if (typeof cli[key] === 'string') cli[key] = store.resolve(path.resolve(cli[key]));
+  }
   if (cli._[0] === 'rules-init') {
     if (!cli.evidence || !cli.output) throw Error('Usage: requirements rules-init --evidence <fetched.json> --output <rules.json>');
     console.log(JSON.stringify(require('./requirement-understanding').scaffoldUnderstanding(path.resolve(cli.evidence), path.resolve(cli.output), { title: cli.title }), null, 2));
@@ -42,19 +46,33 @@ async function main() {
   if (cli._[0] === 'fetch') {
     if (!cli.url) throw Error('Usage: npm run requirements -- fetch --url <TAPD or DingTalk URL> [--output <file>] [--env-file <file>]');
     if (cli['env-file']) loadEnvFile(path.resolve(cli['env-file']));
-    if (!cli.output) {
-      const item=require('./output-store').requirement({url:cli.url,title:cli.title});
-      cli.output=path.join(require('./output-store').allocate(path.join(item.dir,'01-requirement'),'v'),'document.json');
-    }
+    const automatic=!cli.output;
+    if (cli.output) cli.output=store.resolve(path.resolve(cli.output));
+    const managed=automatic || store.owner(cli.output)?.key===store.identity(cli.url);
+    const reserveAssets=title=>{
+      if (managed && title && store.titlePlan(cli.url,title)) {
+        store.promoteTitle(cli.url,title);
+        if (cli.output) cli.output=store.resolve(cli.output);
+      }
+      if (!cli.output) {
+        const item=store.requirement({key:cli.key,url:cli.url,title:title||cli.title,category:cli.category});
+        cli.output=path.join(store.allocate(store.area(item,'docs'),'v'),'document.json');
+      }
+      return store.resolve(path.resolve(cli['assets-dir'] || cli.output+'.assets'));
+    };
     const maxDocuments = cli['max-documents'] ? Number(cli['max-documents']) : undefined;
     if (maxDocuments !== undefined && (!Number.isInteger(maxDocuments) || maxDocuments < 1 || maxDocuments > 100)) throw Error('--max-documents must be an integer from 1 to 100');
     const result = await require('./requirement-document').fetchRequirementDocument(cli.url, {
+      reserveAssets:managed?reserveAssets:undefined,
+      referenceLinks: cli['reference-links'] ? JSON.parse(fs.readFileSync(path.resolve(cli['reference-links']), 'utf8')) : undefined,
       assetDir: cli['assets-dir'] ? path.resolve(cli['assets-dir']) : cli.output ? path.resolve(cli.output + '.assets') : undefined,
       maxDocuments,
       previous: cli.previous ? JSON.parse(fs.readFileSync(path.resolve(cli.previous), 'utf8')) : undefined,
     });
-    if (cli.output) saveAnalysisArtifact(result, cli.output);
-    console.log(JSON.stringify(result, null, 2));
+    if (!cli.output) reserveAssets(); // failed fetch still gets a traceable receipt
+    result.review_entry = require('./requirement-document').writeReviewBundle(result, cli.output);
+    const output = saveAnalysisArtifact(result, cli.output);
+    console.log(JSON.stringify({ ...result, output }, null, 2));
     process.exitCode = result.status === 'READY_FOR_CODEX' ? 0 : result.status === 'PARTIAL' ? 1 : 2;
     return;
   }
@@ -70,6 +88,10 @@ async function main() {
   }
   if (cli._[0] !== 'analyze' || !cli['tapd-url']) return usage();
   if (cli['env-file']) loadEnvFile(path.resolve(cli['env-file']));
+  if (!cli.output) {
+    const item = store.requirement({key:cli.key,url:cli['tapd-url'],title:cli.title,category:cli.category || 'analysis'});
+    cli.output = path.join(store.allocate(store.area(item,'analysis','analyses'),'v'),'analysis.json');
+  }
   const result = await analyzeTapdUrl(cli['tapd-url'], {
     visualEvidence: cli['visual-evidence'] ? [cli['visual-evidence']] : [],
     projectConfig: cli['project-config'],
@@ -85,4 +107,3 @@ async function main() {
 }
 
 main().catch((error) => { console.error(error.stack || error.message); process.exitCode = 1; });
-

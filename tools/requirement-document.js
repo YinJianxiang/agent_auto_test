@@ -16,7 +16,13 @@ const recovery = code => {
 };
 
 async function fetchRequirementDocument(url, options = {}) {
-  const documents = [], warnings = [], reviewItems = [], assets = [], visited = new Set();
+  if (options.assetDir) options = {...options, assetDir:require('./output-store').resolve(options.assetDir)};
+  const documents = [], warnings = [], reviewItems = [], assets = [], embeddedLinks = [], visited = new Set();
+  const referenceLinks = options.referenceLinks ?? {};
+  if (!referenceLinks || typeof referenceLinks !== 'object' || Array.isArray(referenceLinks) ||
+      Object.entries(referenceLinks).some(([id, link]) => !/^[A-Za-z0-9_-]{1,128}$/.test(id) || typeof link !== 'string' || !parseDingTalkUrl(link))) {
+    throw Error('--reference-links must be a JSON object mapping block or resource IDs to DingTalk document URLs');
+  }
   const maxDocuments = options.maxDocuments || 20, maxDepth = options.maxDepth ?? 3;
   const tapd = options.fetchTapd || fetchStoryFromUrl, dingtalk = options.fetchDingTalk || fetchDingTalkDocument;
   const add = async (link, fn, kind, parentId = null, depth = 0) => {
@@ -31,6 +37,7 @@ async function fetchRequirementDocument(url, options = {}) {
     try {
       const source = await fn(link, options);
       if (!source.content?.trim()) throw Error('EMPTY_DOCUMENT');
+      if (!parentId && options.reserveAssets) options = {...options,assetDir:options.reserveAssets(source.title)};
       const status = source.truncated ? 'PARTIAL' : 'FETCHED';
       const inventory = evidenceInventory(source.content, id);
       let rawStructure;
@@ -41,9 +48,28 @@ async function fetchRequirementDocument(url, options = {}) {
         require('./atomic-write').atomicWrite(file, raw);
         rawStructure = { file, sha256: sha256(raw) };
       }
-      for (const item of source.review_items || []) reviewItems.push({ ...item, document_id: id });
       documents.push({ id, parent_id: parentId, status, content: source.content, fragments: inventory.fragments,
         meta: { title: source.title, source: source.source || kind, url: link, truncated: Boolean(source.truncated), sha256: sha256(source.content), content_revision_hash: contentRevisionHash(source.content), fetched_at: new Date().toISOString(), version: source.version || null, pagination: source.pagination, raw_structure: rawStructure } });
+      const sourceLines = source.content.split('\n');
+      for (const item of source.review_items || []) {
+        const marker = item.kind === 'embedded-reference' && `[待审阅嵌入引用：${item.block_id || item.resource_id || item.node_type}]`;
+        const line = marker ? sourceLines.findIndex(text => text.includes(marker)) + 1 : 0;
+        const review = { ...item, document_id: id, ...(line ? { line } : {}) };
+        if (item.kind !== 'embedded-reference') { reviewItems.push(review); continue; }
+        const lookup = key => key && Object.hasOwn(referenceLinks, key) ? referenceLinks[key] : undefined;
+        const target = parseDingTalkUrl(item.target_url || lookup(item.block_id) || lookup(item.resource_id));
+        if (target) {
+          const targetUrl = `https://alidocs.dingtalk.com/i/nodes/${target}`;
+          await add(targetUrl, dingtalk, 'dingtalk', id, depth + 1);
+          const child = documents.find(document => parseDingTalkUrl(document.meta.url) === target);
+          embeddedLinks.push({ document_id: id, target_document_id: child?.id, block_id: item.block_id,
+            resource_id: item.resource_id, line: review.line, url: targetUrl, status: child?.status || 'not-fetched' });
+          if (child?.status === 'FETCHED') continue;
+          review.url = targetUrl;
+          review.reason = '已定位关联文档，但正文未完整取得；请检查读取状态或递归上限。';
+        }
+        reviewItems.push(review);
+      }
       for (const fragment of inventory.fragments) if (['table-row', 'diagram', 'unclosed-code'].includes(fragment.kind)) {
         reviewItems.push({ kind: fragment.kind, source_ref: fragment.id, document_id: id, line: fragment.line_start, status: 'pending', reason: fragment.kind === 'table-row' ? '核对表头、行列与合并单元格语义，Markdown结构不代表原表完整。' : '需审阅图或代码块含义，未自动推导业务规则。' });
       }
@@ -89,8 +115,42 @@ async function fetchRequirementDocument(url, options = {}) {
       assets: { status: !downloadable.length ? 'NOT_REQUIRED' : downloadable.some(a => a.status !== 'downloaded') ? 'INCOMPLETE' : 'DOWNLOADED_NOT_REVIEWED',
         total: downloadable.length, downloaded: downloadable.filter(a => a.status === 'downloaded').length,
         failed: downloadable.filter(a => a.status === 'failed').length, not_fetched: downloadable.filter(a => a.status === 'not-fetched').length } }, warnings: [...new Set(warnings)] };
+  if (reviewItems.some(item => item.kind === 'embedded-reference')) result.warnings.push('EMBEDDED_REFERENCES_UNRESOLVED');
+  result.embedded_links = embeddedLinks;
   if (options.previous) result.changes = compareEvidence(result, options.previous);
   return result;
 }
 
-module.exports = { fetchRequirementDocument };
+function writeReviewBundle(packet, output) {
+  const path = require('node:path');
+  const { atomicWrite } = require('./atomic-write');
+  const folder = require('./output-store').resolve(path.resolve(output)) + '.review';
+  const lines = ['# 需求关联文档审阅', '', `正文获取：${packet.status}；审阅：${packet.analysis_readiness?.status || 'BLOCKED'}。`,
+    '', '正文获取成功不代表关联内容或原型已审阅。', '', '## 正文与关联关系', ''];
+  for (const [index, document] of (packet.requirement_documents || []).entries()) {
+    const name = `document-${index + 1}.md`;
+    if (document.content) atomicWrite(path.join(folder, name), document.content);
+    lines.push(`- ${document.id}（${document.status}；上级：${document.parent_id || '无'}）：${document.content ? `[正文](${name})` : document.error || '正文未取得'}`);
+  }
+  const priorities = ['embedded-reference', 'linked-document', 'unavailable-document', 'incomplete-document'];
+  for (const link of packet.embedded_links || []) {
+    lines.push(`- 嵌入引用：${link.document_id} → ${link.target_document_id || link.url}（${link.status}；块：${link.block_id || '未知'}）`);
+  }
+  const items = packet.review_items || [];
+  const ordered = [...items.filter(item => priorities.includes(item.kind)), ...items.filter(item => !priorities.includes(item.kind))];
+  lines.push('', '## 待审阅清单', '');
+  for (const item of ordered) {
+    const asset = (packet.assets || []).find(entry => entry.id === item.asset_id);
+    const local = asset?.file && asset.status === 'downloaded'
+      ? ` [本地文件](${encodeURI(path.relative(folder, require('./output-store').resolve(asset.file)).split(path.sep).join('/'))})` : '';
+    const locator = [item.document_id, item.line && `第 ${item.line} 行`, item.block_id && `块 ${item.block_id}`,
+      item.resource_id && `资源 ${item.resource_id}`, item.asset_id, item.url].filter(Boolean).join(' / ');
+    lines.push(`- ${item.kind}（${item.status}）${locator ? `：${locator}` : ''}${local}。 ${item.reason || ''}`);
+  }
+  if (!ordered.length) lines.push('- 当前证据未报告待审阅项。');
+  const file = path.join(folder, 'README.md');
+  atomicWrite(file, lines.join('\n') + '\n');
+  return file;
+}
+
+module.exports = { fetchRequirementDocument, writeReviewBundle };

@@ -145,6 +145,7 @@ function collect({ workflow, query, output }) {
   const config = loadConfig(state.code_assistance.config.file);
   if (config.sha256 !== state.code_assistance.config.sha256) throw Error('LOCAL_CODE_CONFIG_CHANGED_START_NEW_WORKFLOW');
   if (!state.artifacts?.evidence || !state.artifacts?.knowledge) throw Error('CODE_REQUIREMENT_AND_KNOWLEDGE_REQUIRED');
+  state.artifacts = require('./common').artifactReferences(state.artifacts);
   const knowledge = readDocument(state.artifacts.knowledge.file);
   if (sha256File(state.artifacts.evidence.file)!==state.artifacts.evidence.sha256 || sha256File(state.artifacts.knowledge.file)!==state.artifacts.knowledge.sha256) throw Error('CODE_UPSTREAM_CHANGED');
   if (!strings(query.systems) || !query.systems.length || !strings(query.terms) || !query.terms.length
@@ -175,6 +176,7 @@ function validateReport(report, { checkCurrent = true } = {}) {
     || selected.some(r=>!report.repositories.some(row=>row.id===r.id))) throw Error('CODE_REPOSITORY_INVENTORY_CHANGED');
   const ids=new Set();
   for (const row of report.repositories) {
+    const sources=new Map();
     const r=selected.find(r=>r.id===row.id);
     if (!['collected','unavailable'].includes(row.status)) throw Error('CODE_REPOSITORY_STATUS_REQUIRED');
     if (row.status==='unavailable' && checkCurrent) {
@@ -190,8 +192,13 @@ function validateReport(report, { checkCurrent = true } = {}) {
       ids.add(e.id);
       if (checkCurrent) {
         const file=sourceFile(r.root,e.file);
-        if (sha256File(file)!==e.sha256) throw Error('LOCAL_CODE_FILE_CHANGED');
-        const line=fs.readFileSync(file,'utf8').split(/\r?\n/)[e.line-1];
+        if (!sources.has(file)) {
+          const bytes=fs.readFileSync(file);
+          sources.set(file,{sha256:require('./common').sha256Bytes(bytes),lines:bytes.toString().split(/\r?\n/)});
+        }
+        const source=sources.get(file);
+        if (source.sha256!==e.sha256) throw Error('LOCAL_CODE_FILE_CHANGED');
+        const line=source.lines[e.line-1];
         if (line===undefined || SECRET.test(line) || e.snippet!==line.slice(0,500)) throw Error('CODE_EVIDENCE_SNIPPET_CHANGED');
       }
     }

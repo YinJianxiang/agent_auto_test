@@ -1,19 +1,23 @@
 # 字节广告管控（DataControl）
 
-业务归属：智投／管控。平台限定：字节／头条 **DataControl** 广告管控，来源 `D:/Project/ad_control_skill`（2026-10-15 只读整理）。不泛化为腾讯、快手；也不等于批创或账户分类。
+业务归属：智投／管控。平台限定：字节／头条 **DataControl** 广告管控，历史来源 `ad_control_skill`（2026-10-15 只读整理）。不泛化为腾讯、快手；也不等于批创或账户分类。
 
 与页面「配置自动执行任务」（暂停/删除，`TtAutoPauseDeleteRule`）是**另一套链路**：表路由与造数见[专文](../auto-pause-delete-routing.md)。本目录的造数方法、业务线指标数、`ad_data_control_log` **不适用于**该自动任务。
 
 ## 业务与资料入口
 
+- [客户端付费单书剧筛选公式与 ROI 刷新](client-pre-roi-refresh.md) 包含退订率、成本档位、分组汇总、精度、跨线隔离和刷新工具用法。
+
 | 内容 | 入口 |
 |---|---|
 | 规则数据准备、命中/不命中、时间和范围过滤、大盘层及清理 | [造数与验收方法](seed-preparation.md) |
 | 九条业务线、指标公式来源和状态限制（仅 DataControl） | [业务线与知识查询](business-lines.md) |
-| 原项目说明 | [原README](D:/Project/ad_control_skill/README.md) |
-| 原知识Skill | [ad-control-knowledge](D:/Project/ad_control_skill/.cursor/skills/ad-control-knowledge/SKILL.md) |
-| 原造数Skill | [ad-control-seed-data](D:/Project/ad_control_skill/.cursor/skills/ad-control-seed-data/SKILL.md) |
-| 原结果校验Skill | [ad-control-result-validation](D:/Project/ad_control_skill/.cursor/skills/ad-control-result-validation/SKILL.md) |
+| 通过独立工具手动触发指定规则、回执和异常核对 | [指定规则手动触发](manual-trigger.md) |
+| 头条客户端付费单书剧筛选、调价及媒体侧核验 | [单书剧项目调价实测方法](single-title-bid.md) |
+| 鸿蒙管控逐条执行、观察期限、媒体刷新与清理 | [执行复盘方法](execution-lessons.md) |
+| 本项目数据准备及执行 | [字节管控配方](../../../test-data/control/datacontrol-bytedance.md)、[公共执行说明](../../../test-data/execution.md) |
+
+原资料中的知识、造数和校验技能仅作历史来源标记，不是本项目的运行依赖，不读取其他项目配置。
 
 ## 业务链路与验收范围
 

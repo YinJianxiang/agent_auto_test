@@ -1,12 +1,11 @@
 'use strict';
 
 // Requirement interpretation is recorded explicitly; case assembly uses the shared generator.
-const fs=require('node:fs');
-const {readDocument,writeDocument,sha256File}=require('../tools/common');
+const {readDocument,writeDocument,readText,sha256File}=require('../tools/common');
 const {generateCaseSource}=require('../tools/case-generator');
 const dir='docs/requirements/external-material-review-20261014';
 const document=dir+'/requirement.md';
-const lines=fs.readFileSync(document,'utf8').split('\n');
+const lines=readText(document).split('\n');
 const rules=[],scenarios=[],dataPlans=[];
 function add(id,module,title,quote,expected,preconditions,steps,data,extra={}){
  const line=lines.findIndex(s=>s.includes(quote))+1;

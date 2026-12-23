@@ -1,15 +1,16 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { TASKS_ROOT, readDocument, hashDefinition } = require('./common');
+const { readDocument, hashDefinition } = require('./common');
 const { loadTestTask, taskDefinition } = require('./test-task-state');
 const { loadRun, recordFixtureRecovery, recordRunFixtures } = require('./run-state');
 const { fixturePlan, recoverFixtures } = require('./data-fixtures');
 
 async function recoverRunFixtures({ runFile, environment, connect }) {
+  runFile = require('./output-store').resolve(runFile);
   const run = loadRun(runFile);
   if (!['planned','running','interrupted','error'].includes(run.status)) throw new Error('RUN_NOT_RECOVERABLE');
-  const task = loadTestTask(path.join(TASKS_ROOT, run.test_task_id, 'task.yaml'));
+  const task = loadTestTask(require('./output-store').taskFile(run.test_task_id));
   if (hashDefinition(taskDefinition(task)) !== run.test_task_revision || task.definition_revision !== run.test_task_revision) throw new Error('RUN_TASK_REVISION_CHANGED');
   const plan = fixturePlan({ ...task, execution_policy: run.execution_policy }, environment);
   if (!plan) throw new Error('RUN_HAS_NO_FIXTURES');

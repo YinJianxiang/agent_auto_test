@@ -74,9 +74,9 @@
 ## 证据与复用
 
 - [手动完整流程测试方法](../../testing/manual-batch-create-method.md)：阶段测法及当前任务样本。具体账号、模板值和资源ID以任务准备实例为准。
-- [本次需求规则清单](../../../.test-workbench/agent-session/93NwLYZXWyb4R6ZO/work-191d4d2d62bf/rules.json)：保留来源、审阅状态及未确认项。
-- [手动发起结果](../../../.test-workbench/agent-session/93NwLYZXWyb4R6ZO/manual-postdeploy-result.md)：配置、预览和提交已通过；历史快照中媒体处理未完成。
-- [半自动策略回读](../../../.test-workbench/agent-session/93NwLYZXWyb4R6ZO/e2e-saved-strategy.json)：证明本轮新策略保存，未证明完整自动投放链路。
+- [本次需求规则清单（归档定位）](evidence-map.md#微信小程序)：保留来源、审阅状态及未确认项。
+- [手动发起结果（原件缺失，仅存历史摘要）](new-media-short-wechat.facts.json)：配置、预览和提交已通过；历史快照中媒体处理未完成。
+- [半自动策略回读（原件缺失，仅存历史摘要）](new-media-short-wechat.facts.json)：证明本轮新策略保存，未证明完整自动投放链路。
 - [结构化知识条目](new-media-short-wechat.facts.json)：便于检索，保留证据哈希及状态；未接入生成器的自动确认流程。
 
 本主题不宣称整个需求已验收通过，也不将当前任务账户、模板或预算样本作为其他需求的默认数据。

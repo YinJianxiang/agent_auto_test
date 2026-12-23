@@ -3,17 +3,16 @@
 // This prepares review evidence; it never infers semantic coverage from keywords.
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
+const { artifactPath, sha256File } = require('./common');
 const { loadCaseSource } = require('./case-source');
 
 function snapshot(file) {
-  const bytes = fs.readFileSync(file);
-  return { file: path.resolve(file), sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
+  return { file: artifactPath(file), sha256: sha256File(file) };
 }
 
 function collectRuleEvidence(baseline) {
   return baseline.cases.flatMap((item) => (item.metadata?.evidence_refs || []).map((ref) => {
-    const content = fs.readFileSync(ref.file, 'utf8');
+    const content = fs.readFileSync(artifactPath(ref.file), 'utf8');
     if (!ref.quote || !content.includes(ref.quote)) throw new Error(`RULE_EVIDENCE_MISMATCH: ${item.case_id}: ${ref.file}`);
     return { case_id: item.case_id, ...ref, ...snapshot(ref.file),
       line: content.slice(0, content.indexOf(ref.quote)).split('\n').length };
@@ -73,8 +72,9 @@ function renderReview(review) {
 
 if (require.main === module) {
   try {
-    const [baselineFile, generatedFile, outDir] = process.argv.slice(2);
-    if (!baselineFile || !generatedFile || !outDir) throw new Error('Usage: node tools/business-baseline-review.js <baseline> <generated> <new-output-directory>');
+    const [baselineFile, generatedFile, output] = process.argv.slice(2);
+    if (!baselineFile || !generatedFile || !output) throw new Error('Usage: node tools/business-baseline-review.js <baseline> <generated> <new-output-directory>');
+    const outDir = artifactPath(path.resolve(output));
     const baseline = loadCaseSource(baselineFile);
     const report = prepareReview(baseline, loadCaseSource(generatedFile), {
       baseline: snapshot(baselineFile), generated: snapshot(generatedFile),

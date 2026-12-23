@@ -32,6 +32,55 @@ function fixture(t) {
   return { file, workflow, dir };
 }
 
+test('cases-only CLI and historical generation-only flag restrict planning to cases',t=>{
+  const f=fixture(t), state=readDocument(f.workflow);
+  assert.equal(state.case_review,undefined);
+  const cli=require('node:child_process').execFileSync(process.execPath,[path.join(ROOT,'tools/agent-workflow-cli.js'),'init','--workflow',f.file('only.json'),'--cases-only'],{windowsHide:true});
+  assert.equal(JSON.parse(cli).cases_only,true);
+  assert.equal(readDocument(f.file('only.json')).cases_only,true);
+  delete state.cases_only;
+  state.case_review={only:true};
+  writeDocument(f.workflow,state);
+  assert.equal(nextStep(f.workflow).planning.missing_evidence.at(-1).stage,'cases');
+  assert.throws(()=>recordRaw(f.workflow,'bound',f.file('document.json')),/CASES_ONLY_WORKFLOW/);
+});
+
+test('knowledge discovery receives title and pinned evidence without replacing workflow skills or gates',t=>{
+  const context=require('../tools/knowledge/context');
+  const skills=['A','B'].map(name=>({name,path:`skills/${name}/SKILL.md`,reason:'Matched test topic'}));
+  const calls=[];
+  t.mock.method(context,'forWorkflow',(state,stage,options)=>{
+    calls.push({state,stage,options});
+    return {version:1,stage,skills,items:[{id:'K',version:2,path:'memory.md',summary:'Summary'}],warnings:[],gaps:['Review needed']};
+  });
+  const f=fixture(t),workflow=f.file('named.json');
+  const initial=initWorkflow(workflow,{title:'Fixture topic',goal:'Test project'});
+  assert.equal(calls.at(-1).state.title,'Fixture topic');
+  assert.deepEqual(calls.at(-1).options,{root:ROOT,workflowFile:workflow});
+  assert.deepEqual(initial.knowledge_context.skills,skills);
+  assert.deepEqual(initial.skills,[{path:'skills/requirement-document/SKILL.md'}]);
+  const step=recordRaw(workflow,'evidence',f.file('document.json'));
+  assert.equal(step.stage,'knowledge');
+  assert.equal(step.knowledge_context.items[0].summary,'Summary');
+  assert.equal(calls.at(-1).state.artifacts.evidence.sha256,sha256File(f.file('document.json')));
+  assert.equal(readDocument(workflow).artifacts.knowledge,undefined);
+  fs.appendFileSync(f.file('document.json'),' ');
+  const count=calls.length;
+  assert.equal(nextStep(workflow).stage,'repair');
+  assert.equal(calls.length,count);
+});
+
+test('discovery failure preserves legacy guidance and redacts local errors',t=>{
+  const f=fixture(t),state=readDocument(f.workflow);
+  state.workflow_version=1;
+  writeDocument(f.workflow,state);
+  t.mock.method(require('../tools/knowledge/context'),'forWorkflow',()=>{throw Error('private fixture');});
+  const step=recordRaw(f.workflow,'evidence',f.file('document.json'));
+  assert.equal(step.stage,'understand');
+  assert.ok(step.knowledge_context.gaps.length);
+  assert.doesNotMatch(JSON.stringify(step),/private fixture/);
+});
+
 test('new workflow cannot skip knowledge review and knowledge must reference current requirement evidence',t=>{
  const f=fixture(t);assert.equal(recordRaw(f.workflow,'evidence',f.file('document.json')).stage,'knowledge');
  scaffoldUnderstanding(f.file('document.json'),f.file('rules.json'));
@@ -58,7 +107,33 @@ test('workflow exposes incomplete generated design before locator binding',t=>{
    c.metadata.design_revision=require('../tools/requirement-understanding').caseDesignRevision(c);
  }
  writeDocument(f.file('cases.json'),cases);
- assert.equal(recordArtifact(f.workflow,'cases',f.file('cases.json')).stage,'design');
+  const design=recordArtifact(f.workflow,'cases',f.file('cases.json'));
+  assert.equal(design.stage,'design');
+  assert.match(design.instruction,/独立审阅/);
+});
+
+test('context corrections reuse registered catalog, survive resume and never authorize actions',t=>{
+  const f=fixture(t), flow=require('../tools/agent-workflow');
+  const doc=f.file('document.json'), file=f.file('rules.json');
+  recordArtifact(f.workflow,'evidence',doc);
+  scaffoldUnderstanding(doc,file);
+  const catalog=readDocument(file);
+  catalog.business_context={scenarios:[{id:'a',module:'control',media:'kuaishou',basis:'inferred',evidence_refs:['doc:1']}]};
+  writeDocument(file,catalog);
+  const start=recordRaw(f.workflow,'rules',file);
+  assert.equal(start.knowledge_context.mode,'structured');
+  const pins=readDocument(f.workflow).artifacts;
+  const patch={reason:'核对原文后更正',evidence_refs:['doc:1'],scenarios:[{id:'a',module:'dashboard',media:'bytedance'},{id:'b',module:'future'}]};
+  assert.throws(()=>flow.reviseContext(f.workflow,{...patch,evidence_refs:['doc:2']}),/INVALID_BUSINESS_CONTEXT/);
+  const changed=flow.reviseContext(f.workflow,patch);
+  assert.deepEqual(changed.impact.scenarios,['a','b']);
+  const resume=nextStep(f.workflow);
+  assert.equal(resume.status,'NEEDS_RULE_REVIEW');
+  assert.deepEqual(resume.knowledge_context.skills.map(x=>x.name),['dashboard-testing']);
+  assert.deepEqual(resume.capability_context.preferred,[]);
+  assert.deepEqual(readDocument(f.workflow).artifacts,pins);
+  assert.equal(readDocument(f.workflow).context_updates[0].reason,patch.reason);
+  assert.deepEqual(require('../tools/knowledge/context').forWorkflow(readDocument(f.workflow),'understand'),resume.knowledge_context);
 });
 
 test('entry returns parameter arrays and advances only after actual evidence registration', t => {
@@ -108,6 +183,12 @@ test('no confirmed rules requests review; a confirmed subset can proceed without
   c.rules = [rule, inferred]; writeDocument(f.file('rules.json'), c);
   const next = recordArtifact(f.workflow, 'rules', f.file('rules.json'));
   assert.equal(next.stage, 'generate'); assert.deepEqual(next.eligible_rule_ids, ['HEADING']);
+  const state=readDocument(f.workflow),file=f.file('partial-cases.json');
+  writeDocument(file,{cases:[{case_id:'C1',metadata:{rule_ids:['HEADING','EXTENSION']}}]});
+  state.artifacts.cases={file,sha256:sha256File(file)};
+  const {reviewedConclusions}=require('../tools/agent-workflow');
+  assert.deepEqual(reviewedConclusions(state,'bind',['C1']).rules.map(r=>r.id),['HEADING']);
+  assert.deepEqual(reviewedConclusions(state,'bind',[]).rules,[]);
 });
 
 test('locks prevent concurrent mutation rather than automatically clearing uncertain executions', t => {
@@ -128,4 +209,27 @@ test('dry-run exit success is insufficient when selected cases are unexecutable 
 test('failed document acquisition is explicitly blocked rather than treated as understanding success', t => {
   const f = fixture(t); writeDocument(f.file('failed.json'), { operation: 'requirement_document_fetch', status: 'FAILED', requirement_documents: [] });
   assert.equal(recordArtifact(f.workflow, 'evidence', f.file('failed.json')).status, 'BLOCKED');
+});
+
+
+test('scope can precede knowledge and survives independent knowledge refresh', t => {
+  const f=fixture(t);
+  recordRaw(f.workflow,'evidence',f.file('document.json'));
+  const scopeFile=f.file('scope-independent.json');
+  writeDocument(scopeFile,{version:1,profile:'custom',review:{reviewer:'fixture',reason:'Heading scope'},sources:[{file:f.file('document.json'),sha256:sha256File(f.file('document.json'))}],stages:[{id:'heading',disposition:'required'}]});
+  const result=recordRaw(f.workflow,'scope',scopeFile);
+  assert.equal(result.stage,'knowledge');
+  assert.ok(result.planning.recordable_stages.includes('knowledge'));
+  const scopeRef=readDocument(f.workflow).artifacts.scope;
+  const out=f.file('independent-knowledge.json');
+  require('../tools/experience').retrieve({query:'fixture',scope:{systems:['demo'],business_lines:[],pages:['Project'],roles:[]},store:f.file('empty'),output:out,evidence:f.file('document.json')});
+  const packet=readDocument(out);packet.review={reviewer:'fixture',reason:'No candidates',decisions:[]};writeDocument(out,packet);
+  recordRaw(f.workflow,'knowledge',out);
+  packet.review.reason='Reviewed again';writeDocument(out,packet);
+  recordRaw(f.workflow,'knowledge',out);
+  assert.deepEqual(readDocument(f.workflow).artifacts.scope,scopeRef);
+  const changed=readDocument(f.file('document.json'));changed.note='new source';writeDocument(f.file('document.json'),changed);
+  recordRaw(f.workflow,'evidence',f.file('document.json'));
+  assert.equal(readDocument(f.workflow).artifacts.scope,undefined);
+  assert.equal(readDocument(f.workflow).artifacts.knowledge,undefined);
 });

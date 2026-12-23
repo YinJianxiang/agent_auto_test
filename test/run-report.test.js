@@ -20,6 +20,19 @@ function input() {
       { case_id:'B',title:'B',steps:['open'],expected:'value',actions:[] }] },
     summary:{outcome:'ERROR',counts:{PASS:0,FAIL:0,ERROR:0,BLOCKED:1,NO_DATA:0,SKIPPED:0,NOT_RUN:1,IN_PROGRESS:0},case_outcomes:{A:'BLOCKED',B:'NOT_RUN'}} };
 }
+
+test('highlights lead with reviewed failures and include unexecuted cases',()=>{
+  const data=input();
+  data.run.results.A={attempts:[{outcome:'BLOCKED',completed_at:'now',actual:{message:'Missing fixture',failed_step:0}}]};
+  data.diagnosis={findings:[{case_id:'A',actual:'No eligible account',reason:'Fixture account expired',cause_status:'confirmed'}],limitations:['B has not run']};
+  const report=renderRunReport(data),focus=report.slice(0,report.indexOf('## 执行统计与验收范围'));
+  assert.match(focus,/需要关注 2 条/);
+  assert.match(focus,/已确认：Fixture account expired/);
+  assert.match(focus,/第 1 步/);
+  assert.match(focus,/B.*未执行/);
+  assert.match(focus,/B has not run/);
+  assert.doesNotMatch(focus,/Run：/);
+});
 test('report separates unexecuted, blocked, cleanup error and unverified business scope',()=>{
   const data=input();data.run.results.A={attempts:[{outcome:'BLOCKED',completed_at:'now',actual:'no data',evidence:['../../outside.png']}]};
   const report=renderRunReport(data);
@@ -91,4 +104,16 @@ test('standard CLI writes a readable failure report with exact mismatch and scre
   for(const ref of attempt.evidence) assert.ok(fs.existsSync(path.join(ROOT,ref)));
   assert.notEqual(sha256File(path.join(ROOT,attempt.evidence[0])),sha256File(path.join(ROOT,attempt.evidence[2])));
   assert.deepEqual(attempt.actual.step_evidence.map(e=>e.index),[0,1,2,3]);
+});
+
+test('report separates selected checks, omitted cases and deferred obligations',()=>{
+  const d=input();
+  d.task.selection={mode:'ids',case_ids:['A']};
+  d.source.cases[0].metadata={first_generation_review:{deferred_checks:[
+    {id:'later',origin:'requirement',expected:'终态',reason:'缺初始状态'}]}};
+  d.run.results.A={attempts:[{outcome:'PASS',actual:'done',completed_at:'now'}]};
+  const report=renderRunReport(d);
+  assert.match(report,/1\/2（50%）/);
+  assert.match(report,/未选入本轮的用例包括 B/);
+  assert.match(report,/未验 终态.*缺初始状态/);
 });

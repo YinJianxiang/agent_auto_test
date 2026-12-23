@@ -96,8 +96,8 @@ AI 负责阅读正文和图片、提取规则、核对预期与出处、填写�
 Allure自动读取同一判定。业务部分通过按 `PARTIAL_VERIFICATION` 单独展示；手填 `passed` 不能把缺规则或缺证据的用例提升为业务通过。历史用例保留原执行结果，未接入新契约的记录显示业务覆盖未评估。
 
 ```powershell
-npm run cases -- audit cases/generated/example.json --output .test-workbench/reports/example-audit.json
-npm run cases -- audit cases/bound/example.json --run .test-workbench/runs/RUN-ID/run.yaml --output .test-workbench/reports/example-verification.json
+npm run cases -- audit "<本版生成用例路径>" --output "<本版用例目录>/example-audit.json"
+npm run cases -- audit "<本版绑定用例路径>" --run "<本轮返回的 run.yaml 路径>" --output "<本轮目录>/example-verification.json"
 ```
 
 `audit` 只读审核，不执行用例、不改原文或预期。缺版本/绑定时返回非零；业务覆盖和逐例问题写入输出。规则或绑定的语义仍由审核者根据需求确认，这套机制用于防止遗漏、无依据结论与执行证据缺失被静默当作通过。

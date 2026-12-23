@@ -1,14 +1,18 @@
 # Agent Auto Test
 
+[统一知识检索与六类业务 Skill](docs/knowledge.md) · [可复用场景](docs/case-templates/README.md)。运行 `npm run knowledge -- index` 查看本机覆盖，`npm run knowledge -- search --query "快手管控"` 试查；无需联网、模型或向量库。
+
 DSH 插件打包：运行 `npm run package:dsh` 或 `scripts/distribution/package.ps1`，生成可直接安装的 `.tgz` 包。安装与使用见 [DSH 插件说明](scripts/distribution/plugin/README.md)。独立工作目录包使用 `package.ps1 -Format workspace`。
 
 新增[需求匹配、冒烟、全量与本人卡片确认流程](docs/runtime/acceptance-workflow.md)：`npm run acceptance -- help`。冒烟未全过即暂停，确认提单或拒绝后都结束本轮，不自动重测。
 
-测试产物统一入口为本地 `output/index.html`：按需求查看用例、当前报告、历次执行及每条用例的尝试过程。目录命名、历史迁移和命令见[产物目录说明](docs/runtime/output-layout.md)。
+从本地 `output/index.html` 查看需求测试、专项测试、测试数据、需求分析和历史归档。需求测试按月归类，条目内分为需求文档、测试用例、执行记录和测试报告。用 CLI 返回路径继续；存储接口、迁移预演、备份校验及回滚见[产物目录说明](docs/runtime/output-layout.md)。
 
 目录职责与新增文件放置规则见[仓库目录约定](docs/repository-layout.md)。
 
 这是一个以 Playwright 为执行后端的任务级自动化测试框架。
+
+每次生成或优化用例后，Agent 自动按[生成后复核](docs/generation-review.md#生成后对照原文复核)核对原文与用例，补漏、修正并复核受影响场景。只交付完整用例和摘要时，`init` 加 `--cases-only`，不执行测试。
 
 [本地代码辅助测试](docs/runtime/code-assisted-testing.md)支持通过本地Git仓库定位页面、接口、数据依赖及变更影响。仓库路径配置保存在Git忽略的`.test-workbench/local/code-repositories.json`，不会写入知识库或发布包；新工作流使用`--with-code`启用审阅阶段。
 
@@ -58,25 +62,25 @@ npm run --silent cases -- validate cases/executable/example.json
 npm run --silent cases -- hash cases/executable/example.json
 ```
 
-创建 TestTask 和 Run：
+创建 TestTask 和 Run。以下占位符分别替换为 `tasks create`、`runs create` 返回的文件路径，路径中有空格时保留引号：
 
 ```powershell
 npm run --silent tasks -- create --file docs/examples/playwright-demo-test-task.yaml
 npm run --silent runs -- create `
-  --task .test-workbench/tasks/TEST-TASK-PLAYWRIGHT-DEMO/task.yaml `
+  --task "<task.yaml>" `
   --kind initial
 ```
 
 执行前检查：
 
 ```powershell
-npm run --silent execute -- --run <run.yaml> --dry-run
+npm run --silent execute -- --run "<run.yaml>" --dry-run
 ```
 
 真实执行：
 
 ```powershell
-npm run --silent execute -- --run <run.yaml>
+npm run --silent execute -- --run "<run.yaml>"
 ```
 
 详细说明见 `docs/runtime/playwright-framework.md`。
@@ -96,7 +100,7 @@ npm run --silent execute -- --run <run.yaml>
 # 需要先在 .env 中配置 TAPD_ACCESS_TOKEN（或 TAPD_API_USER/TAPD_API_PASSWORD）
 npm run --silent requirements -- analyze `
   --tapd-url "https://www.tapd.cn/<workspace>/stories/view/<story_id>" `
-  --output .test-workbench/requirements/tapd-analysis.yaml `
+  --output "<本次条目路径>/01-需求文档/工作流资料/tapd-analysis.yaml" `
   --notify-feishu
 ```
 
@@ -111,12 +115,12 @@ npm run --silent requirements -- analyze `
 ### 执行结果通知飞书
 
 ```powershell
-npm run --silent execute -- --run .test-workbench/runs/<RUN-ID>/run.yaml --notify-feishu
+npm run --silent execute -- --run "<run.yaml>" --notify-feishu
 ```
 
 这会在 Playwright Run 完成后发送用例级 PASS/FAIL/ERROR 汇总。未传 `--notify-feishu` 时不会产生外部调用。
 
-> TAPD 和飞书主链路分别使用 TAPD OpenAPI、飞书官方 HTTP API。`npm run requirements -- fetch --url "<TAPD或钉钉链接>" --output .test-workbench/requirements/document.json` 使用本项目内置读取器；TAPD 正文关联的钉钉链接会自动展开。钉钉通过已安装并登录的 DWS CLI 读取，可用 `DINGTALK_CLI_PROFILE` 固定组织与账号，无需 MCP 地址。报告投递配置见 [钉钉 CLI 接入](docs/runtime/dingtalk-cli.md)。`analyze --tapd-url` 仍是原有 TAPD 分析入口，不自动展开外链；需要关联正文时先用 `fetch`。读取技能随发布包提供于 `skills/requirement-document/SKILL.md`，图片链接需另行查看。
+> TAPD 和飞书主链路分别使用 TAPD OpenAPI、飞书官方 HTTP API。`npm run requirements -- fetch --url "<TAPD或钉钉链接>" --title "<需求短名>"` 使用本项目内置读取器；TAPD 正文关联的钉钉链接会自动展开。钉钉通过已安装并登录的 DWS CLI 读取，可用 `DINGTALK_CLI_PROFILE` 固定组织与账号，无需 MCP 地址。报告投递配置见 [钉钉 CLI 接入](docs/runtime/dingtalk-cli.md)。`analyze --tapd-url` 仍是原有 TAPD 分析入口，不自动展开外链；需要关联正文时先用 `fetch`。读取技能随发布包提供于 `skills/requirement-document/SKILL.md`，图片链接需另行查看。
 
 `fetch --output` 会下载图片及支持的附件，生成来源文档、行号、哈希和待审阅清单。正文是否完整与 `analysis_readiness` 分开记录；下载图片不等于已完成视觉理解。关联文档递归去重并检查数量/深度上限，服务截断和分页标记会保留为证据缺口。可使用 `--previous <旧快照.json>` 比较需求正文变化。详细处理步骤见项目内读取技能。
 

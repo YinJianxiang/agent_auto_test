@@ -63,7 +63,7 @@ test('invalid context, unknown tool, output override and path escapes fail befor
     { ...request, context: { ...request.context, case_id: '' } },
     { ...request, context: { ...request.context, requirement_dir: '..' } },
   ]) await assert.rejects(executeTool(changed, options));
-  assert.equal(fs.existsSync(path.join(options.root, 'output/REQ/02-analysis')), false);
+  assert.deepEqual(fs.readdirSync(path.join(options.root,'output/REQ')), []);
 });
 test('real material tool dry run creates receipt and input hashes without contacting service', async t => {
   const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
@@ -82,4 +82,47 @@ test('real material tool dry run creates receipt and input hashes without contac
   assert.equal(JSON.parse(fs.readFileSync(path.join(result.directory, 'receipt.json'))).status, 'dry-run');
   assert.match(result.inputs[0].sha256, /^[a-f0-9]{64}$/);
   assert.match(result.command.source_sha256, /^[a-f0-9]{64}$/);
+});
+
+test('registered ByteDance control tool dry run uses the real module and preserves scoped receipt', async t => {
+  const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  if (spawnSync(python, ['-c', 'import requests'], { windowsHide: true }).status !== 0) return t.skip('Python requests unavailable');
+  const { request, options } = fixture(t, '');
+  const target = path.join(options.root, 'ops-tools/market_job'); fs.mkdirSync(target);
+  fs.copyFileSync(path.resolve(__dirname, '../ops-tools/market_job/trigger_bytedance_data_control.py'),
+    path.join(target, 'trigger_bytedance_data_control.py'));
+  request.tool = 'bytedance-control-trigger';
+  request.args = ['--ids', '1,2', '--base-url', 'https://example.invalid/market-job', '--dry-run'];
+  request.timeout_ms = 15000; options.program = python; delete options.prefix;
+  const result = await executeTool(request, options);
+  const receipt = JSON.parse(fs.readFileSync(path.join(result.directory, 'receipt.json')));
+  assert.equal(result.status, 'SUCCEEDED'); assert.equal(result.verification, 'NOT_VERIFIED');
+  assert.equal(receipt.status, 'dry-run'); assert.equal(receipt.request_count, 0);
+  assert.deepEqual(receipt.rule_ids, ['1', '2']);
+  assert.match(receipt.url, /DataControlSchedule%23process0:1_2$/);
+  assert.match(result.command.source_sha256, /^[a-f0-9]{64}$/);
+  assert.equal(result.context.case_id, 'C1');
+});
+
+test('client ROI refresh preview uses the configured admin and never submits', async t => {
+  const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  if (spawnSync(python, ['-c', 'import requests'], { windowsHide: true }).status !== 0) return t.skip('Python requests unavailable');
+  const { request, options } = fixture(t, '');
+  const target = path.join(options.root, 'ops-tools/market_admin');
+  fs.mkdirSync(target, { recursive: true });
+  for (const file of ['__init__.py', 'client.py', 'refresh_client_pre_roi.py']) {
+    fs.copyFileSync(path.resolve(__dirname, '../ops-tools/market_admin', file), path.join(target, file));
+  }
+  request.tool = 'client-pre-roi-refresh';
+  request.args = ['--dry-run'];
+  request.timeout_ms = 15000;
+  options.program = python;
+  delete options.prefix;
+  options.env = { MARKET_ADMIN_BASE_URL: 'https://example.invalid/market-admin' };
+  const result = await executeTool(request, options);
+  assert.equal(result.status, 'SUCCEEDED');
+  const receipt = JSON.parse(fs.readFileSync(path.join(result.directory, 'receipt.json')));
+  assert.equal(receipt.request_count, 0);
+  assert.equal(receipt.status, 'dry-run');
+  assert.match(receipt.url, /ClientPreRoiRefreshSchedule%23run$/);
 });

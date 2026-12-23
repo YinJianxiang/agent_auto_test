@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const path = require('node:path');
 const { executeRun } = require('./playwright-runner');
@@ -20,7 +20,7 @@ function args(argv) {
 }
 
 function usage() {
-  console.log(`Usage:\n  npm run execute -- --run <run.yaml> [--dry-run] [--case-id <id>] [--base-url <url>] [--notify-feishu]`);
+  console.log(`Usage:\n  npm run execute -- --run <run.yaml> [--dry-run] [--case-id <id>] [--concurrency 1..8] [--base-url <url>] [--notify-feishu]`);
 }
 
 async function main() {
@@ -32,6 +32,7 @@ async function main() {
   try { result = await executeRun({
     runFile: path.resolve(cli.run), dryRun: Boolean(cli['dry-run']),
     caseId: cli['case-id'], baseURL: cli['base-url'],
+    concurrency: cli.concurrency === undefined ? undefined : Number(cli.concurrency),
   }); } catch (error) {
     if (!cli['dry-run']) {
       try { console.error(`测试报告：${writeRunReport(path.resolve(cli.run))}`); }
@@ -41,7 +42,7 @@ async function main() {
     }
     throw error;
   }
-  if (!result.dry_run) result.report_file = writeRunReport(path.resolve(cli.run));
+  if (!result.dry_run && !result.report_file) result.report_file = writeRunReport(path.resolve(cli.run));
   if (!result.dry_run) result.allure_results = require('./allure-report').exportRun(path.resolve(cli.run)).outputDir;
   if (cli['notify-feishu'] && !result.dry_run) {
     result.feishu_message_id = await sendAnalysis({

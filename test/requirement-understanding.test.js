@@ -26,12 +26,14 @@ function fixture(t) {
     generateCaseSource(input, output, { projectConfig: project });
     const result=readDocument(output);
     for(const c of result.cases) {
+      require('./helpers/first-generation-review')(c);
       c.test_design={version:1,prerequisites:[],review:{reviewer:'fixture',reason:'Synthetic gate fixture only'},steps:[{
         step_id:'HEADING',purpose:'Inspect the synthetic heading',requires:[],input:null,
         operation:{target:'Synthetic heading',description:'Open fixture and inspect heading',allowed_actions:['goto','click','expect-text']},
         completion:'Heading rendered in fixture',expected:c.expected,rule_ids:c.metadata.rule_ids,verification:'Compare literal heading to fixture expectation',evidence:['screenshot'],on_precondition_failure:'stop'}]};
       c.metadata.design_revision=require('../tools/requirement-understanding').caseDesignRevision(c);
     }
+    if(result.cases[0].metadata.design_status==='reviewed')require('./helpers/generation-review')(result);
     writeDocument(output,result);return result;
   }
   function plan() {
@@ -108,6 +110,30 @@ test('structured conflicts, unknown dependencies and unresolved questions block 
   assert.match(compileRequirementContract(f.catalog).rules[0].issues.join(), /RULE_DEPENDENCY_MISSING/);
   f.catalog.open_questions = [{ id: 'Q1', rule_ids: ['OTHER'], status: 'open' }];
   assert.doesNotMatch(compileRequirementContract(f.catalog).rules[0].issues.join(), /UNRESOLVED_QUESTION/);
+});
+
+test('generated cases require a fresh first-generation review before binding', t => {
+  const f = fixture(t); f.generate();
+  const source = readDocument(f.output), c = source.cases[0];
+  assert.equal(c.metadata.first_generation_review_required, true);
+  assert.equal(c.metadata.first_generation_review_version, 2);
+  delete c.metadata.first_generation_review;
+  c.metadata.design_revision = require('../tools/requirement-understanding').caseDesignRevision(c);
+  writeDocument(f.output, source);
+  const binding = path.join(f.dir, 'quality-binding.json'); writeDocument(binding, f.plan());
+  assert.throws(() => bindRequirementCases(f.output, binding, path.join(f.dir, 'quality-bound.json')), /FIRST_GENERATION_REVIEW_REQUIRED/);
+  assert.equal(fs.existsSync(path.join(f.dir, 'quality-bound.json')), false);
+});
+
+test('direct bind rejects summary alone even if a cached audit says ready',t=>{
+  const f=fixture(t),source=f.generate();
+  source.metadata.generation_review={version:2,summary:'OK'};
+  source.metadata.generation_review_audit={ready:true,status:'references-checked'};
+  writeDocument(f.output,source);
+  const binding=path.join(f.dir,'binding.json');writeDocument(binding,f.plan());
+  const prior=process.env.HARNESS_PROJECT_CONFIG;process.env.HARNESS_PROJECT_CONFIG=f.project;
+  try {assert.throws(()=>bindRequirementCases(f.output,binding,path.join(f.dir,'bound.json')),/GENERATION_REVIEW_REQUIRED/);}
+  finally {if(prior===undefined) delete process.env.HARNESS_PROJECT_CONFIG; else process.env.HARNESS_PROJECT_CONFIG=prior;}
 });
 
 test('actual generator and binding command accept reviewed source-backed cases', t => {

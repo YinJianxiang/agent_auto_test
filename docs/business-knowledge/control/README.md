@@ -6,7 +6,7 @@
 
 数据准备统一直接写环境指定测试数据库，只回读该写入库；不增加ADB写入、同步等待或读取端校验。最终记录缺失如实报告，内部专项诊断仅在用户明确要求时另行开展。
 
-管控下有两套易混淆能力，造数与验收前先选对入口：
+造数与验收前先按业务入口选择对应的管控类型。
 
 准备数据从[模块配方索引](../../test-data/README.md)进入；下表知识文档维护业务口径，模块配方维护母本选择、样本构造和清理方法。
 
@@ -14,6 +14,7 @@
 |---|---|---|
 | **配置自动执行任务**（暂停/删除） | `TtAutoPauseDeleteRule`：创建窗 + 负责人 + 窗口累计消耗 | [表路由与造数](auto-pause-delete-routing.md)（含 pline→day；**`cltmain`/`cltplay`→`client_pay_project_day`**）、[SQL 圈选测法](sql-selection-testing.md)、[分层验收](testing-method.md) |
 | **DataControl 字节广告管控** | `ad_control_skill`：多指标、小时、ROI、大盘等 | [字节主题](bytedance/README.md)、[造数方法](bytedance/seed-preparation.md)、[业务线盘点](bytedance/business-lines.md) |
+| **快手客户端免费短剧管控** | 广告组筛选、52 项单指标时间与判断方式矩阵、公式反例、定向触发和造数清理；渠道号维度执行尚未验收 | [快手主题](kuaishou/README.md) |
 
 自动暂停/删除知识已按2026-10-27的 `qat215` 核对。问「付费小说暂停用哪张表」时，分别看[项目与消耗表路由](auto-pause-delete-routing.md)：`cltmain`/`cltplay`/`syhplay`的标准智擎项目走uni中的STD行，创建窗使用 `media_create_time`；付费小说/短剧消耗走CLIENT_PAY，免费短剧走HM。旧案例的ubmax口径不作为当前默认。
 

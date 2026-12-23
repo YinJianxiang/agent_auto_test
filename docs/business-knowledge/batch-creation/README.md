@@ -1,10 +1,23 @@
 # 批创业务知识
 
+先确定媒体、业务线、创建方式、版本与验收终点，再读对应章节。**预览可能写入，受理不是建成，删除记录可能联动媒体。** 本次补充为 2026-12-19 静态审阅，不代表部署或业务验收。
+
+|问题|按需阅读|
+|---|---|
+|谁发起、对象如何关联、哪些可共享？|[业务全景与对象图](business-model.md) → [媒体与版本差异](platform-differences.md)；快手直接看[快手手动、自动剧单与规则触发](kuaishou.md)|
+|模板、切换、准备投放、预览与确认？|[配置到提交](creation-flow.md)，含头条常规、标准、全域、标准 CPS、广点通常规及客户端|
+|任务、项目、广告、素材位如何计算？|[拆分公式与三户两书算例](creation-rules.md)；付费小说半自动以[用户更正 H1](evidence-map.md)为准|
+|圈选、去重、分配或素材不足？|[素材分配与历史使用范围](material-allocation.md)，先核首次使用许可版本，再查旧智擎三池专项|
+|如何判终态、部分成功、重试、删除？|[任务及对象状态图](task-lifecycle.md) → [黑盒验收与对账](result-verification.md)|
+|如何选样本、判断证据强弱？|[典型场景静态推演](typical-scenarios.md) → [历史证据、冲突与缺口](evidence-map.md) → [业务 Skill](../../../skills/batch-creation-testing/SKILL.md)|
+
+**证据约定**：用户明确纠正/确认仅限原范围；需求正文是该版本预期，设计补充不自动升级。历史实测限同一轮、同一对象和实际证据层。源码观察仅说明本地实现；图示、数学下界和假设场景属于分析推演；未知或冲突不填默认值。旧文内技术定位、样本及本地归档指针不作为公共参数或执行依据；按[产物入口](../../runtime/output-layout.md)定位本机历史，不复用实例。旧文“落库优先”仅作既有专项方法，默认按用户流程与最终对象验收。
+
 测试方法从[测试方法索引](../methods/README.md)进入；账户授权和资产问题从[共用能力](../shared/README.md)进入。执行准备、绑定、项目内验收及仅删除创建记录的历史约定见[批创用例执行经验](execution-experience.md)，使用时核对本轮范围。
 
 归属：智投业务／批创。包括配置及资产准备、圈素材与分配、发起创建、结果追踪和媒体产物核对。
 
-主题主文档：[客户端付费小说](<client-paid-novel.md>)、[R3素材起量](<r3-material-boost.md>)、[头条智擎版素材圈选](<std-auto-material-selection.md>)（2026-10-20当前源码观察、三类圈选／分配／前端差异及36条无动作场景，非线上验收结论）。执行测法见[智擎素材圈选测试经验](<std-auto-material-selection-testing.md>)（落库优先、4421调试、三类造数与独立预期）。每个主题包含准备要求和验收方法，具体账号及数据实例归本次测试任务。
+主题主文档：[客户端付费小说](client-paid-novel.md)、[R3素材起量](r3-material-boost.md)、[头条智擎版素材圈选](std-auto-material-selection.md)（2026-10-20 版本，三类圈选、分配及前端差异，非线上验收结论）。
 
 | 已积累资料 | 分类及使用范围 |
 |---|---|
@@ -12,11 +25,8 @@
 | [半自动书单发起测试经验](semi-auto-launch-testing-experience.md) | 2026-10-21实测：书单/篇幅与账户关联、配置归属、明确选择渠道、跨页拆分、可见控件绑定、独立断言及Allure口径 |
 | [手动批创完整流程测试方法](../../testing/manual-batch-create-method.md) | 从数据准备到配置、预览、提交和媒体核验；含本次样本与已验证范围，样本不作为通用业务常量 |
 | [批创测试方法](../batch-creation-testing.md) | 通用业务方法：页面功能、正常发起创建、创建结果符合配置；生成时准备账号、数据、独立预期及媒体核对条件 |
+| [广点通客户端免费短剧批创](client-gdt-short-drama.md) | 三平台及两种投放方式、商品和频道产品、定向与创意参数、媒体逐对象验收及失败取证 |
 | [提交批创后触发素材圈选测试方法](material-selection-trigger-testing.md) | 2026-11-07用户指导：提交批创后发起圈选流程，记录任务关联，按独立素材ID集合核对圈选/分配；实际入口参数和环境自动消费配置需核实，不重复触发 |
-| [智擎素材圈选测试经验](<std-auto-material-selection-testing.md>) | 分层验收（UI mock／4421调试／落库优先）、三类造数、数量口径、`ad_tt_uni_project.video_material_ids` 断言；2026-10-20确认 |
-| [客户端付费小说需求整理](../../requirements/client-paid-novel-20261012/requirement-summary.md) | 具体业务规则及缺口；仍须结合原始正文，V2用例是设计草稿 |
-| [小说规则清单](../../requirements/client-paid-novel-20261012/rule-catalog.json) | 模块及创建主流程规则；阻塞项和清单不完整状态保留 |
-| [小说历史创建记录](../../requirements/client-paid-novel-20261012/creation-main-flow-execution-20261013.md) | 历史批次及项目关联，不代表媒体侧完整验收，也不能继承到新用例 |
-| [R3素材起量需求](../../requirements/r3-material-boost-20261013/README.md) | 2026-10-15用户确认属于批创；创建弹窗、看板入口、批量生效及下游结果均按该业务归属整理，原有证据状态保留 |
+| [智擎素材圈选测试经验](std-auto-material-selection-testing.md) | 三类造数、数量口径及专项诊断，不能用调试结果代替真实分配 |
 
 账户上传功能可作为创建前准备；账户分类资料放在[其他](../other/README.md)。圈素材指标条件属于批创选取规则，不等同于数据看板指标展示已验收。

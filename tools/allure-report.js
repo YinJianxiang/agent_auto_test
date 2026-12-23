@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const { ROOT, TASKS_ROOT, readDocument, writeDocument, sha256File, sha256Text, redact } = require('./common');
+const { ROOT, readDocument, writeDocument, sha256File, sha256Text, redact } = require('./common');
 
 const outcomeStatus = { PASS: 'passed', FAIL: 'failed', ERROR: 'broken', BLOCKED: 'skipped', NO_DATA: 'skipped', SKIPPED: 'skipped' };
 const businessLabel = { passed: '业务检查通过', partial: '部分验证通过', failed: '业务断言失败', blocked: '未执行／阻塞', 'not-evaluated': '业务覆盖未评估' };
@@ -18,7 +18,7 @@ function scrub(value) {
 
 function localFile(ref) {
   if (typeof ref !== 'string' || /^[a-z]+:\/\//i.test(ref)) return null;
-  const file = path.resolve(ROOT, ref);
+  const file = require('./output-store').resolve(path.resolve(ROOT, ref));
   const relative = path.relative(ROOT, file);
   return relative && !relative.startsWith('..') && !path.isAbsolute(relative) && fs.existsSync(file) ? file : null;
 }
@@ -107,7 +107,7 @@ function writeResult(input, outputDir) {
 
 function runContext(runFile) {
   const run = readDocument(path.resolve(runFile));
-  const task = readDocument(path.join(TASKS_ROOT, run.test_task_id, 'task.yaml'));
+  const task = readDocument(require('./output-store').taskFile(run.test_task_id));
   const file = localFile(task.case_source.ref);
   const verified = !!file && `sha256:${sha256File(file)}` === run.case_source_revision;
   return { run, task, source: verified ? readDocument(file) : null, verified };
@@ -123,7 +123,8 @@ function launchFiles(outputDir, title) {
   fs.writeFileSync(path.join(outputDir, 'environment.properties'), 'Framework=Harness Playwright\nCoverage=Execution PASS does not imply full business verification\n');
 }
 
-function exportRun(runFile, outputDir = path.join(path.dirname(path.resolve(runFile)), 'allure-results')) {
+function exportRun(runFile, outputDir = path.join(path.dirname(require('./output-store').resolve(runFile)), 'allure-results')) {
+  outputDir = require('./output-store').resolve(outputDir);
   const context = runContext(runFile);
   const cases = context.source?.cases.filter(c => context.task.selection.mode !== 'ids' || context.task.selection.case_ids.includes(c.case_id))
     || Object.keys(context.run.results || {}).map(case_id => ({ case_id, title: case_id }));
@@ -134,6 +135,7 @@ function exportRun(runFile, outputDir = path.join(path.dirname(path.resolve(runF
 }
 
 function exportAssessment(manifestFile, outputDir) {
+  outputDir = require('./output-store').resolve(outputDir);
   const manifest = readDocument(path.resolve(manifestFile));
   const source = readDocument(path.resolve(ROOT, manifest.case_source));
   if (manifest.case_source_revision && manifest.case_source_revision !== `sha256:${sha256File(path.resolve(ROOT, manifest.case_source))}`) throw new Error('ASSESSMENT_CASE_SOURCE_CHANGED');

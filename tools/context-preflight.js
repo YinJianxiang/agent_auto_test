@@ -1,5 +1,7 @@
 'use strict';
 
+const { waitForCondition } = require('./ui-wait');
+
 const SAFE_PREFIX_ACTIONS = new Set(['goto', 'goto-system', 'wait', 'screenshot',
   'expect-url', 'expect-visible', 'expect-text']);
 const KINDS = new Set(['route', 'text', 'visible', 'fixture']);
@@ -60,15 +62,18 @@ function getPath(value, dotted) {
   return String(dotted).split('.').reduce((current, key) => current?.[key], value);
 }
 
-async function verifyContext(page, checks, fixtureValues = {}) {
+async function verifyContext(page, checks, fixtureValues = {}, budget = Infinity) {
+  const deadline = performance.now() + budget;
   const failures = [];
   for (const check of checks || []) {
+    const remaining = Math.ceil(deadline - performance.now());
+    if (remaining <= 0) return [...failures, `${check.id}: check timed out`];
     if (check.kind === 'route') {
       const actual = new URL(page.url()).pathname + new URL(page.url()).hash;
       const expected = String(check.expected);
       if ((check.operator || 'equals') === 'equals' ? actual !== expected : !actual.includes(expected)) failures.push(`${check.id}: route mismatch`);
     } else if (check.kind === 'text') {
-      const actual = await page.locator(check.selector || 'body').innerText({ timeout: 200 }).catch(() => '');
+      const actual = await page.locator(check.selector || 'body').innerText({ timeout: Math.min(200, remaining) }).catch(() => '');
       if (!actual.includes(String(check.expected))) failures.push(`${check.id}: text missing`);
     } else if (check.kind === 'visible') {
       if (!await page.locator(check.selector).isVisible().catch(() => false)) failures.push(`${check.id}: element not visible`);
@@ -94,19 +99,18 @@ function contextBoundary(testCase) {
 }
 
 async function waitForPageReady(page, ready, values = {}) {
-  const deadline = Date.now() + (ready.timeout_ms ?? 10000);
-  let since = null, identity = null, failures = [];
-  while (Date.now() < deadline) {
-    failures = await verifyContext(page, ready.checks, values);
-    const current = page.url();
-    if (failures.length || current !== identity) { since = null; identity = current; }
-    if (!failures.length) {
-      since ??= Date.now();
-      if (Date.now() - since >= (ready.stable_ms ?? 500)) return;
-    }
-    await new Promise(resolve => setTimeout(resolve, 50));
-  }
-  throw new Error(`CONTEXT_PRECONDITION_FAILED: ${failures.join('; ') || 'page identity did not remain stable'}`);
+  let identity = page.url(), failures = [];
+  await waitForCondition(async remaining => {
+    const before = page.url();
+    failures = await verifyContext(page, ready.checks, values, remaining);
+    const after = page.url();
+    const unchanged = before === identity && before === after;
+    identity = after;
+    return unchanged && !failures.length;
+  }, {
+    timeout: ready.timeout_ms ?? 10000, stable: ready.stable_ms ?? 500,
+    message: () => `CONTEXT_PRECONDITION_FAILED: ${failures.join('; ') || 'page identity did not remain stable'}`,
+  });
 }
 
 module.exports.contextBoundary = contextBoundary;

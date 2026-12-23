@@ -8,7 +8,6 @@ const {
   readDocument,
   writeDocument,
   hashDefinition,
-  sha256File,
   resolveProjectPath,
   ensureDir,
   nowIso,
@@ -79,8 +78,7 @@ function validateTestTask(value, options = {}) {
   if (options.resolveSource && task.case_source.kind === 'file') {
     try {
       const source = pinnedSource(task, options.projectRoot || ROOT);
-      const actual = `sha256:${sha256File(source.file)}`;
-      if (actual !== task.case_source.revision) errors.push('CASE_SOURCE_CHANGED');
+      if (source.revision !== task.case_source.revision) errors.push('CASE_SOURCE_CHANGED');
       const selected = selectCases(source, task.selection);
       const missingIds = task.selection.mode === 'ids'
         ? (task.selection.case_ids || []).filter((id) => !selected.some((item) => item.case_id === id))
@@ -138,10 +136,10 @@ function createTestTask(input, runtimeRoot = TASKS_ROOT) {
     created_at: task.created_at || now,
     updated_at: now,
   };
+  if (runtimeRoot === TASKS_ROOT && fs.existsSync(require('./output-store').taskFile(stored.test_task_id))) throw new Error(`TEST_TASK_EXISTS: ${stored.test_task_id}`);
   const file = runtimeRoot === TASKS_ROOT
     ? path.join(require('./output-store').taskDirectory(stored), 'task.yaml')
     : path.join(runtimeRoot, stored.test_task_id, 'task.yaml');
-  if (runtimeRoot === TASKS_ROOT && fs.existsSync(require('./output-store').taskFile(stored.test_task_id))) throw new Error(`TEST_TASK_EXISTS: ${stored.test_task_id}`);
   if (fs.existsSync(file)) throw new Error(`TEST_TASK_EXISTS: ${stored.test_task_id}`);
   ensureDir(path.dirname(file));
   writeDocument(file, stored);
@@ -154,7 +152,10 @@ function listTestTasks(runtimeRoot = TASKS_ROOT) {
     .filter((entry) => entry.isDirectory())
     .map((entry) => path.join(runtimeRoot, entry.name, 'task.yaml'))
     .filter(fs.existsSync);
-  return [...new Set([...legacy,...(runtimeRoot === TASKS_ROOT ? Object.values(require('./output-store').registry().tasks).map(f=>path.join(ROOT,f)) : [])])]
+  const store = require('./output-store');
+  const registered = runtimeRoot === TASKS_ROOT ? Object.keys(store.registry().tasks).map(id=>store.taskFile(id)) : [];
+  return [...new Set([...legacy.map(file=>store.resolve(file)), ...registered])]
+    .filter(fs.existsSync)
     .map((file) => {
       const task = readDocument(file);
       return {
@@ -177,6 +178,4 @@ module.exports = {
   createTestTask,
   listTestTasks,
 };
-
-
 

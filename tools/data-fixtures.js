@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, '..');
 const { readDocument, writeDocument, hashDefinition } = require('./common');
 const { mysqlConnectionOptions, assertReadOnlySql } = require('./database');
 const quality = require('./fixture-quality');
+const { measure } = require('./execution-performance');
 
 const identifier = (value) => typeof value === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(value);
 const quote = (value) => { if (!identifier(value)) throw new Error('FIXTURE_INVALID_IDENTIFIER'); return `\`${value}\``; };
@@ -202,7 +203,7 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
       for (let index = 0; index < plan.fixtures.length; index++) {
         const fixture = plan.fixtures[index], mapping = plan.tables[index];
         const tablePolicy = plan.policy.tables[fixture.table];
-        const baseline = await quality.loadBaseline(connection, fixture, tablePolicy);
+        const baseline = await measure('data.prepare', () => quality.loadBaseline(connection, fixture, tablePolicy));
         const owned = [];
         manifest.data_snapshot[fixture.id] = {
           quality: tablePolicy.quality || 'synthetic',
@@ -217,10 +218,10 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
           values.row = `${lease}-${fixture.id}-${rowIndex}`;
           const row = { ...baseline, ...Object.fromEntries(Object.entries(fixture.rows[rowIndex]).map(([k, v]) => [k, expand(v, values)])) };
           if (tablePolicy.tenant_column && row[tablePolicy.tenant_column] !== tablePolicy.tenant_value) throw new Error('FIXTURE_TENANT_MISMATCH');
-          await quality.verifyRow(connection, row, tablePolicy, fixture.generated_id);
+          await measure('data.prepare', () => quality.verifyRow(connection, row, tablePolicy, fixture.generated_id));
           row[mapping.lease_column] = lease;
           const cols = Object.keys(row);
-          const [inserted] = await connection.query(`INSERT INTO ${quote(mapping.table)} (${cols.map(quote).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, Object.values(row));
+          const [inserted] = await measure('data.write', () => connection.query(`INSERT INTO ${quote(mapping.table)} (${cols.map(quote).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, Object.values(row)));
           if (inserted?.affectedRows !== 1 || inserted.warningStatus) throw Error('FIXTURE_INSERT_NOT_EXACT');
           if (fixture.generated_id) {
             const generated = inserted?.insertId;
@@ -231,7 +232,7 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
           owned.push(row);
         }
         // Verify inserted values, not only the affected-row count.
-        const [actual] = await connection.query(`SELECT * FROM ${quote(mapping.table)} WHERE ${quote(mapping.lease_column)} = ?`, [lease]);
+        const [actual] = await measure('data.readback', () => connection.query(`SELECT * FROM ${quote(mapping.table)} WHERE ${quote(mapping.lease_column)} = ?`, [lease]));
         const expectedAll = plan.tables.filter((m) => m.table === mapping.table && m.lease_column === mapping.lease_column && exports[m.id]).flatMap((m) => exports[m.id].rows);
         const unmatched = [...actual];
         for (const row of expectedAll) {
@@ -264,7 +265,7 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
       if (!plan.offline) await reader.readOnly();
       for (const mapping of plan.tables) {
         const wanted = plan.tables.filter((m) => m.table === mapping.table && m.lease_column === mapping.lease_column).reduce((n, m) => n + exports[m.id].rows.length, 0);
-        const [visible] = await reader.query(`SELECT COUNT(*) AS count FROM ${quote(mapping.table)} WHERE ${quote(mapping.lease_column)} = ?`, [lease]);
+        const [visible] = await measure('data.readback', () => reader.query(`SELECT COUNT(*) AS count FROM ${quote(mapping.table)} WHERE ${quote(mapping.lease_column)} = ?`, [lease]));
         if (Number(visible[0]?.count) !== wanted) throw new Error('FIXTURE_COMMITTED_ROWS_NOT_VISIBLE');
       }
       for (const fixture of plan.fixtures) for (const check of fixture.checks || []) {
@@ -272,7 +273,7 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
         const declaredReader = check.reader ? await connect(quality.readerConnection(plan.policy, check.reader)) : reader;
         try {
           if (!plan.offline && declaredReader !== reader) await declaredReader.readOnly();
-          const [rows] = await declaredReader.query(assertReadOnlySql(check.sql), (check.params || []).map((v) => expand(v, values)));
+          const [rows] = await measure('data.readback', () => declaredReader.query(assertReadOnlySql(check.sql), (check.params || []).map((v) => expand(v, values))));
           if (!Array.isArray(rows) || rows.length !== check.rowCount) throw new Error('FIXTURE_READINESS_CHECK_FAILED');
           manifest.data_snapshot[fixture.id].checks.push({
             reader: check.reader || 'writer', expected_count: check.rowCount, actual_count: rows.length,
@@ -292,7 +293,7 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
   // Cleanup runs on known insert failure, validation failure and execution failure.
   try {
     save('cleaning');
-    await cleanLease(plan, lease, connect);
+    await measure('data.cleanup', () => cleanLease(plan, lease, connect));
     manifest.cleanup = { status: 'verified', remaining_rows: 0, completed_at: new Date().toISOString() };
     save('cleaned');
   } catch (error) {
@@ -319,6 +320,7 @@ async function executeFixtureLifecycle({ task, environment, manifestDirectory, r
 async function withTaskFixtures(options) {
   const plan = fixturePlan(options.task, options.environment);
   if (!plan) return { result: await options.execute({}), fixture: null };
+  options = { ...options, manifestDirectory: require('./output-store').resolve(options.manifestDirectory) };
   fs.mkdirSync(options.manifestDirectory, { recursive: true });
   const lock = path.join(options.manifestDirectory, '.fixture.lock');
   let fd;
@@ -338,6 +340,7 @@ async function withTaskFixtures(options) {
 }
 
 async function recoverFixtures({ task, environment, manifestFile, expectedRunId, connect: injected }) {
+  manifestFile = require('./output-store').resolve(manifestFile);
   const plan = fixturePlan(task, environment), m = readDocument(manifestFile);
   if (!plan || m.schema_version !== 1 || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(m.lease || '')
     || (expectedRunId !== undefined && m.run_id !== expectedRunId)

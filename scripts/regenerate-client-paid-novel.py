@@ -1,11 +1,12 @@
 """Rebuild novel requirement design inputs; execution bindings remain separate."""
 import json
-from pathlib import Path
+from artifact_paths import resolve_paths
 
-ROOT = Path(__file__).resolve().parents[1]
-DIR = ROOT / 'docs/requirements/client-paid-novel-20261012'
-CATALOG = DIR / 'rule-catalog.json'
-SOURCE = ROOT / 'cases/sources/client-paid-novel.json'
+DIR, CATALOG, SOURCE = resolve_paths(
+    'docs/requirements/client-paid-novel-20261012',
+    'docs/requirements/client-paid-novel-20261012/rule-catalog.json',
+    'cases/sources/client-paid-novel.json',
+)
 
 def save(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

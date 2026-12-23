@@ -1,8 +1,9 @@
-﻿'use strict';
+'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
 const XLSX = require('xlsx');
+const { waitForCondition } = require('./ui-wait');
 
 const BUSINESS_ACTIONS = new Set([
   'expect-remote-options',
@@ -86,13 +87,15 @@ function rowMatches(row, headers, predicate) {
   });
 }
 async function waitSettled(page, timeout=15000) {
-  await page.waitForTimeout(300);
-  await page.waitForFunction(() => !document.querySelector('.el-loading-mask:not([style*="display: none"])'), null, {timeout}).catch(()=>{});
+  const masks = page.locator('.el-loading-mask:visible');
+  await waitForCondition(async () => (await masks.count()) === 0, {
+    timeout, stable: Math.min(300, timeout / 2),
+    message: 'UI_WAIT_TIMEOUT: loading masks did not remain hidden',
+  });
 }
 async function chooseOption(page, action, remote=false) {
   const input=locatorFor(page,action.selector,action); await input.click();
   if(remote) await input.fill(String(action.search));
-  if (!remote) await page.waitForTimeout(200);
   const option=page.locator('.el-select-dropdown:not([style*="display: none"]) .el-select-dropdown__item').filter({hasText:action.option}).last();
   await option.waitFor({state:'visible',timeout:action.timeout_ms || 15000}).catch(()=>{throw new Error(`ASSERTION_FAILED: option ${action.option} is not visible`);});
   const selectedText = await option.innerText();
@@ -130,7 +133,7 @@ function responseData(body){ if(Array.isArray(body)) return body; if(Array.isArr
 function apiKey(row){ return normalize(row.bookId ?? row.book_id ?? row['剧 ID']); }
 async function compareResponse(page, action, context){
   const captured=context.values.__capturedResponse; if(!captured) throw new Error('NETWORK_RESPONSE_NOT_CAPTURED');
-  const response=await captured.promise; const body=await response.json(); await page.waitForTimeout(500); const apiRows=responseData(body); const sec=sectionFor(page,action.table); const headers=await headersOf(sec); const rows=await rowsOf(sec);
+  const response=await captured.promise; const body=await response.json(); await waitSettled(page, action.timeout_ms ?? action.timeout); const apiRows=responseData(body); const sec=sectionFor(page,action.table); const headers=await headersOf(sec); const rows=await rowsOf(sec);
   if(rows.length!==apiRows.length) throw new Error(`ASSERTION_FAILED: table row count ${rows.length} != API ${apiRows.length}`);
   const idx=headers.indexOf('剧 ID'); const tableKeys=rows.map(r=>normalize(r[idx])); const apiKeys=apiRows.map(apiKey);
   if(tableKeys.join('|')!==apiKeys.join('|')) throw new Error('ASSERTION_FAILED: table primary keys differ from API response');
@@ -190,28 +193,31 @@ async function performBusinessAction(page, action, context) {
       return {type:action.action,search:action.search,option_ids:ids,present:action.present || [],absent:action.absent || []};
     }
     case 'ensure-authenticated-entry': await page.goto(action.url,{waitUntil:'domcontentloaded',timeout:30000}); if(action.selector && !(await locatorFor(page,action.selector,action).isVisible().catch(()=>false))) throw new Error('ASSERTION_FAILED: authenticated entry is not available'); return {type:action.action,url:page.url()};
-    case 'handoff-to-system': { const p=context.environment.systems?.[action.system]; if(!p) throw new Error(`SYSTEM_PROFILE_NOT_FOUND: ${action.system}`); await page.goto(p.baseURL,{waitUntil:'domcontentloaded',timeout:60000}); await page.waitForTimeout(1200); if(action.path){const hash=String(action.path).startsWith('#')?String(action.path):`#${action.path}`;await page.evaluate((value)=>{location.hash=value;},hash);} await page.locator('.process-section').first().waitFor({state:'visible',timeout:30000}); return {type:action.action,url:page.url()}; }
-    case 'reload': await page.reload({waitUntil:'domcontentloaded',timeout:30000}); await page.waitForTimeout(700); return null;
+    case 'handoff-to-system': { const p=context.environment.systems?.[action.system]; if(!p) throw new Error(`SYSTEM_PROFILE_NOT_FOUND: ${action.system}`); await page.goto(p.baseURL,{waitUntil:'domcontentloaded',timeout:60000}); await waitSettled(page, action.timeout_ms ?? action.timeout); if(action.path){const hash=String(action.path).startsWith('#')?String(action.path):`#${action.path}`;await page.evaluate((value)=>{location.hash=value;},hash);} await page.locator('.process-section').first().waitFor({state:'visible',timeout:30000}); return {type:action.action,url:page.url()}; }
+    case 'reload': await page.reload({waitUntil:'domcontentloaded',timeout:30000}); await waitSettled(page, action.timeout_ms ?? action.timeout); return null;
     case 'set-date-range': await setDateRange(page,action); return null;
     case 'inspect-table': {const s=locatorFor(page,action.selector,action);const h=await headersOf(s),r=await rowsOf(s),empty=await s.locator(action.stable_children?.empty||'.el-table__empty-text').isVisible().catch(()=>false);if(!h.length)throw new Error('ASSERTION_FAILED: table headers are missing');if(action.mode==='row-format'&&!r.length)throw new Error('ASSERTION_FAILED: expected table rows but none found');if(action.mode==='row-format'&&r.some(x=>x.length<h.length))throw new Error('ASSERTION_FAILED: table row format does not match headers');if(action.mode==='empty-state'&&!r.length&&!empty)throw new Error('ASSERTION_FAILED: neither rows nor empty state is rendered');return{type:action.action,headers:h,row_count:r.length,empty,...(action.captureRows ? {rows:r,evidence_kind:'observation-not-business-acceptance'} : {})};}
     case 'assert-all-table-dates-in-range': {await waitSettled(page);const [min,max]=action.value;const snap=await snapshotAll(page);for(const [t,v] of Object.entries(snap)){const i=v.headers.indexOf('日期');for(const r of v.rows)if(i>=0&&(r[i]<min||r[i]>max))throw new Error(`ASSERTION_FAILED: ${t} date ${r[i]} outside range`);}return null;}
     case 'remote-select': return chooseOption(page,action,true);
     case 'assert-three-table-filter-linkage': {
-      const deadline = Date.now() + (action.timeout_ms ?? 15000);
       let actual;
-      do {
+      await waitForCondition(async () => {
         const snap = await snapshotAll(page);
         actual = Object.values(snap).map(v => v.rows.length);
-        if (actual.length === action.expected_rows.length && actual.every((v,i) => v === Number(action.expected_rows[i]))) {
-          return {type:action.action,row_counts:actual};
-        }
-        await page.waitForTimeout(200);
-      } while (Date.now() < deadline);
-      throw new Error(`ASSERTION_FAILED: linked row counts ${actual} != ${action.expected_rows}`);
+        return actual.length === action.expected_rows.length && actual.every((v,i) => v === Number(action.expected_rows[i]));
+      }, { timeout: action.timeout_ms ?? action.timeout, interval: 200,
+        message: () => `ASSERTION_FAILED: linked row counts ${actual} != ${action.expected_rows}` });
+      return {type:action.action,row_counts:actual};
     }
     case 'assert-all-rows': {await waitSettled(page);const snap=await snapshotAll(page);for(const [t,v] of Object.entries(snap))for(const r of v.rows)if(!rowMatches(r,v.headers,action.predicate))throw new Error(`ASSERTION_FAILED: ${t} contains a row that does not match filter`);return null;}
     case 'assert-column-range': {await waitSettled(page);const s=sectionFor(page,action.table),h=await headersOf(s),rows=await rowsOf(s),i=h.indexOf(action.column);if(i<0)throw new Error(`ASSERTION_FAILED: column ${action.column} missing`);for(const r of rows){const n=numberOf(r[i]);if(n===null||(action.min!==null&&action.min!==undefined&&n<Number(action.min))||(action.max!==null&&action.max!==undefined&&n>Number(action.max)))throw new Error(`ASSERTION_FAILED: ${action.column} value ${r[i]} outside range`);}return null;}
-    case 'expect-message': {await page.waitForTimeout(300);const text=await page.locator('body').innerText();if(!text.includes(action.text))throw new Error(`ASSERTION_FAILED: message ${action.text} not found`);return null;}
+    case 'expect-message': {
+      const body = page.locator('body');
+      await waitForCondition(async timeout => (await body.innerText({ timeout })).includes(action.text), {
+        timeout: action.timeout_ms ?? action.timeout, message: `ASSERTION_FAILED: message ${action.text} not found`,
+      });
+      return null;
+    }
     case 'assert-query-result-unchanged': {await waitSettled(page);const now=await snapshotAll(page);if(JSON.stringify(now)!==JSON.stringify(context.values.__beforeQuery))throw new Error('ASSERTION_FAILED: query result changed after invalid input');return null;}
     case 'assert-row': {await waitSettled(page);const s=sectionFor(page,action.table),h=await headersOf(s),rows=await rowsOf(s);if(!rows.some(r=>rowMatches(r,h,action.predicate)))throw new Error('ASSERTION_FAILED: expected row not found');return null;}
     case 'assert-linked-row': {const target=sectionFor(page,action.table),th=await headersOf(target),tr=await rowsOf(target),source=sectionFor(page,'测剧'),sh=await headersOf(source),sr=await rowsOf(source);const keys=action.keys.map(fieldHeader);for(const r of tr){const sig=keys.map(k=>r[th.indexOf(k)]).join('|');if(!sr.some(x=>keys.map(k=>x[sh.indexOf(k)]).join('|')===sig))throw new Error(`ASSERTION_FAILED: linked row ${sig} not found`);}return null;}
@@ -225,14 +231,16 @@ async function performBusinessAction(page, action, context) {
     case 'inspect-workbook': return inspectWorkbook(page,action,context);
     case 'mock-network': for(const u of action.urls)await page.route(`**${u}**`,r=>r.fulfill({status:action.status||500,contentType:'application/json',body:JSON.stringify({code:action.status||500,message:'mock error',data:[]})}),{times:1});return null;
     case 'mock-network-delay': for(const u of action.urls)await page.route(`**${u}**`,async r=>{await new Promise(res=>setTimeout(res,action.delay_ms));await r.fulfill({status:504,contentType:'application/json',body:JSON.stringify({code:504,message:'timeout',data:[]})});},{times:1});return null;
-    case 'expect-loading-closed': await page.waitForFunction(()=>document.querySelectorAll('.el-loading-mask').length===0||[...document.querySelectorAll('.el-loading-mask')].every(e=>getComputedStyle(e).display==='none'),null,{timeout:45000});return null;
-    case 'expect-recoverable-error': {await page.waitForTimeout(500);const body=await page.locator('body').innerText();if(/SQLSyntax|SQLException|syntax error|数据库异常/i.test(body))throw new Error('ASSERTION_FAILED: fatal backend error leaked to page');if(!(await page.getByRole('button',{name:'查询',exact:true}).isEnabled()))throw new Error('ASSERTION_FAILED: page is not recoverable');return null;}
+    case 'expect-loading-closed': await waitSettled(page, action.timeout_ms ?? action.timeout ?? 45000);return null;
+    case 'expect-recoverable-error': {await waitSettled(page, action.timeout_ms ?? action.timeout);const body=await page.locator('body').innerText();if(/SQLSyntax|SQLException|syntax error|数据库异常/i.test(body))throw new Error('ASSERTION_FAILED: fatal backend error leaked to page');if(!(await page.getByRole('button',{name:'查询',exact:true}).isEnabled()))throw new Error('ASSERTION_FAILED: page is not recoverable');return null;}
     case 'expect-count': {
       const locator=locatorFor(page,action.selector,action),wanted=Number(action.value);
-      const deadline=Date.now()+Number(action.timeout_ms??action.timeout??3000);
       let n;
-      do{n=await locator.count();if(n===wanted)return null;if(Date.now()>=deadline)break;await page.waitForTimeout(100);}while(true);
-      throw new Error(`ASSERTION_FAILED: count ${n} != ${action.value}`);
+      await waitForCondition(async () => { n=await locator.count(); return n===wanted; }, {
+        timeout: Number(action.timeout_ms ?? action.timeout ?? 3000), interval: 100,
+        message: () => `ASSERTION_FAILED: count ${n} != ${action.value}`,
+      });
+      return null;
     }
     case 'expect-enabled': if(!(await locatorFor(page,action.selector,action).isEnabled()))throw new Error('ASSERTION_FAILED: element is disabled');return null;
     case 'expect-no-dialog': if(await page.getByRole('dialog').isVisible().catch(()=>false))throw new Error('ASSERTION_FAILED: unexpected dialog visible');return null;
